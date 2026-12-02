@@ -21,7 +21,9 @@ import com.postpole.spoonfile.pro.NoOpProPromptSignals
 import com.postpole.spoonfile.pro.ProPromptSignals
 import com.postpole.spoonfile.data.RecipeSort
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -120,9 +122,35 @@ class RecipeListViewModel @Inject constructor(
         val sort: RecipeSort = RecipeSort.RECENT,
         val grid: Boolean = false,
         val categoryId: Long? = null,
+        val restored: Boolean = false,
+        val sortTouched: Boolean = false,
+        val gridTouched: Boolean = false,
     )
 
     private val filters = MutableStateFlow(Filters())
+
+    init {
+        viewModelScope.launch {
+            var savedSort = RecipeSort.RECENT
+            var savedGrid = false
+            try {
+                savedSort = settings.recipeSort.first()
+                savedGrid = settings.recipeGrid.first()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                savedSort = RecipeSort.RECENT
+                savedGrid = false
+            }
+            filters.update {
+                it.copy(
+                    sort = if (it.sortTouched) it.sort else savedSort,
+                    grid = if (it.gridTouched) it.grid else savedGrid,
+                    restored = true,
+                )
+            }
+        }
+    }
 
     private val recipes = filters.flatMapLatest {
         repository.observeList(it.query, it.categoryId, it.favoritesOnly, it.sort)
@@ -155,7 +183,7 @@ class RecipeListViewModel @Inject constructor(
             categories = categories,
             count = count,
             isPro = isPro,
-            loaded = true,
+            loaded = f.restored,
         )
     }
 
@@ -181,9 +209,16 @@ class RecipeListViewModel @Inject constructor(
 
     fun toggleFavoritesOnly() = filters.update { it.copy(favoritesOnly = !it.favoritesOnly) }
 
-    fun setSort(sort: RecipeSort) = filters.update { it.copy(sort = sort) }
+    fun setSort(sort: RecipeSort) {
+        filters.update { it.copy(sort = sort, sortTouched = true) }
+        viewModelScope.launch { settings.setRecipeSort(sort) }
+    }
 
-    fun toggleGrid() = filters.update { it.copy(grid = !it.grid) }
+    fun toggleGrid() {
+        filters.update { it.copy(grid = !it.grid, gridTouched = true) }
+        val grid = filters.value.grid
+        viewModelScope.launch { settings.setRecipeGrid(grid) }
+    }
 
     /** Tapping the selected category again clears the filter. */
     fun selectCategory(id: Long?) = filters.update { it.copy(categoryId = if (it.categoryId == id) null else id) }

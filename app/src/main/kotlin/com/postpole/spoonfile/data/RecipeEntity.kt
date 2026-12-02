@@ -6,7 +6,14 @@ import androidx.room.PrimaryKey
 
 enum class RecipeOrigin { MANUAL, WEB, OCR, PAPRIKA, PASTE }
 
-enum class RecipeSort { RECENT, AZ, RATING, LAST_COOKED }
+enum class RecipeSort {
+    RECENT, AZ, RATING, LAST_COOKED;
+
+    companion object {
+        /** The saved sort, or [RECENT] for null, empty or an unknown name. */
+        fun fromStored(value: String?): RecipeSort = entries.firstOrNull { it.name == value } ?: RECENT
+    }
+}
 
 @Entity(
     tableName = "recipes",

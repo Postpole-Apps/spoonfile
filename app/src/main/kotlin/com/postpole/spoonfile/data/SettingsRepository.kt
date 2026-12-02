@@ -57,6 +57,20 @@ class SettingsRepository @Inject constructor(
 
     val nudgeDismissedAt: Flow<Long?> = dataStore.data.map { it[NUDGE_DISMISSED_AT] }
 
+    /** The Recipes list sort, kept between launches. Unknown stored values read as Recent. */
+    val recipeSort: Flow<RecipeSort> = dataStore.data.map { RecipeSort.fromStored(it[RECIPE_SORT]) }
+
+    /** True when the Recipes list is shown as a grid. */
+    val recipeGrid: Flow<Boolean> = dataStore.data.map { it[RECIPE_GRID] ?: false }
+
+    suspend fun setRecipeSort(sort: RecipeSort) {
+        dataStore.edit { it[RECIPE_SORT] = sort.name }
+    }
+
+    suspend fun setRecipeGrid(grid: Boolean) {
+        dataStore.edit { it[RECIPE_GRID] = grid }
+    }
+
     suspend fun setThemeMode(mode: ThemeMode) {
         dataStore.edit { it[THEME_MODE] = mode.name }
     }
@@ -82,6 +96,8 @@ class SettingsRepository @Inject constructor(
         val LAST_BACKUP_AT = longPreferencesKey("last_backup_at")
         val LAST_RECIPE_FILE_AT = longPreferencesKey("last_recipe_file_at")
         val REMIND_BACKUP = booleanPreferencesKey("remind_backup")
-        val NUDGE_DISMISSED_AT = longPreferencesKey("backup_nudge_dismissed_at")
+        val RECIPE_SORT = stringPreferencesKey("recipe_sort")
+        val RECIPE_GRID = booleanPreferencesKey("recipe_grid")
+        val NUDGE_DISMISSED_AT =longPreferencesKey("backup_nudge_dismissed_at")
     }
 }
