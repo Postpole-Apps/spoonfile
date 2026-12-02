@@ -43,6 +43,12 @@ object AnalyticsEvents {
     /** A recipe was added to the plan. */
     const val MEAL_PLAN_ADD = "meal_plan_add"
 
+    /** A planned recipe was moved to another day. No params. */
+    const val MEAL_PLAN_MOVE = "meal_plan_move"
+
+    /** Undo was tapped after removing a planned recipe. No params. */
+    const val MEAL_PLAN_REMOVE_UNDO = "meal_plan_remove_undo"
+
     /** A recipe was duplicated from its detail menu. [AnalyticsParams.HAS_PHOTO] says whether the copy has a photo. */
     const val RECIPE_DUPLICATED = "recipe_duplicated"
 

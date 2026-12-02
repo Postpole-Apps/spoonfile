@@ -12,6 +12,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -41,6 +42,13 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.foundation.clickable
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarResult
+import androidx.compose.ui.semantics.Role
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -82,6 +90,7 @@ fun MealPlanScreen(
     val dateFormat = remember { DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM) }
     val weekdayFormat = remember { DateTimeFormatter.ofPattern("EEEE") }
     val currentState by rememberUpdatedState(state)
+    var moveEntryId by rememberSaveable { mutableStateOf<Long?>(null) }
     LaunchedEffect(viewModel) {
         viewModel.events.collectLatest { event ->
             when (event) {
@@ -109,6 +118,19 @@ fun MealPlanScreen(
                 is MealPlanEvent.Repeated -> snackbar.showLatestSnackbar(
                     context.resources.getQuantityString(R.plurals.meal_plan_repeated, event.count, event.count),
                 )
+                is MealPlanEvent.Removed -> {
+                    val result = snackbar.showLatestSnackbar(
+                        context.getString(R.string.meal_plan_removed, truncateTitle(event.title)),
+                        actionLabel = context.getString(R.string.meal_plan_undo),
+                        withDismissAction = true,
+                        duration = SnackbarDuration.Long,
+                    )
+                    if (result == SnackbarResult.ActionPerformed) viewModel.undoRemove(event.entry)
+                }
+                is MealPlanEvent.Moved -> snackbar.showLatestSnackbar(
+                    context.getString(R.string.meal_plan_moved, event.date.format(weekdayFormat)),
+                )
+                MealPlanEvent.MoveAlreadyPlanned -> snackbar.showLatestSnackbar(context.getString(R.string.detail_meal_plan_already))
                 MealPlanEvent.OpenPro -> onOpenPro()
                 is MealPlanEvent.AddedToShopping -> snackbar.showLatestSnackbar(
                     if (event.count == 0) emptyMessage else context.resources.getQuantityString(R.plurals.meal_plan_shopping_added, event.count, event.count),
@@ -174,6 +196,27 @@ fun MealPlanScreen(
                     viewModel = viewModel,
                     onOpenRecipe = onOpenRecipe,
                     onCook = onCook,
+                    onMove = { moveEntryId = it },
+                )
+            }
+        }
+        val movingId = moveEntryId
+        if (movingId != null) {
+            val sourceDay = state.days.firstOrNull { day -> day.entries.any { it.entry.id == movingId } }
+            if (sourceDay == null) {
+                // Week changed or the entry was removed: close the sheet.
+                LaunchedEffect(movingId) { moveEntryId = null }
+            } else {
+                MoveToDaySheet(
+                    days = state.days,
+                    excludeDate = sourceDay.date,
+                    weekdayLabel = { it.format(weekdayFormat) },
+                    dateLabel = { it.format(dateFormat) },
+                    onPick = { date ->
+                        moveEntryId = null
+                        viewModel.move(movingId, date)
+                    },
+                    onDismiss = { moveEntryId = null },
                 )
             }
         }
@@ -237,6 +280,7 @@ private fun DayCard(
     viewModel: MealPlanViewModel,
     onOpenRecipe: (Long) -> Unit,
     onCook: (Long) -> Unit,
+    onMove: (Long) -> Unit,
 ) {
     Surface(
         shape = MaterialTheme.shapes.large,
@@ -261,7 +305,7 @@ private fun DayCard(
                 )
             } else {
                 day.entries.forEach { row ->
-                    EntryRow(row, viewModel, onOpenRecipe, onCook)
+                    EntryRow(row, viewModel, onOpenRecipe, onCook, onMove)
                 }
             }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -278,8 +322,15 @@ private fun DayCard(
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun EntryRow(row: MealPlanRow, viewModel: MealPlanViewModel, onOpenRecipe: (Long) -> Unit, onCook: (Long) -> Unit) {
+private fun EntryRow(
+    row: MealPlanRow,
+    viewModel: MealPlanViewModel,
+    onOpenRecipe: (Long) -> Unit,
+    onCook: (Long) -> Unit,
+    onMove: (Long) -> Unit,
+) {
     Surface(
         onClick = { onOpenRecipe(row.entry.recipeId) },
         shape = MaterialTheme.shapes.medium,
@@ -304,12 +355,79 @@ private fun EntryRow(row: MealPlanRow, viewModel: MealPlanViewModel, onOpenRecip
                     modifier = Modifier.weight(1f),
                 )
             }
-            Row(horizontalArrangement = Arrangement.spacedBy(0.dp)) {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(0.dp)) {
                 TextButton(onClick = { onCook(row.entry.recipeId) }) { Text(stringResource(R.string.detail_cook_mode)) }
                 TextButton(onClick = { viewModel.addEntryToShopping(row.entry.recipeId) }) {
                     Text(stringResource(R.string.meal_plan_add_to_shopping))
                 }
-                TextButton(onClick = { viewModel.remove(row.entry.id) }) { Text(stringResource(R.string.meal_plan_remove)) }
+                TextButton(onClick = { viewModel.remove(row) }) { Text(stringResource(R.string.meal_plan_remove)) }
+                val moveCd = stringResource(R.string.meal_plan_move_cd, row.recipeTitle)
+                TextButton(onClick = { onMove(row.entry.id) }, modifier = Modifier.semantics { contentDescription = moveCd }) {
+                    Text(stringResource(R.string.meal_plan_move))
+                }
+            }
+        }
+    }
+}
+
+/** [title] cut to [max] characters plus an ellipsis when longer. */
+internal fun truncateTitle(title: String, max: Int = 40): String =
+    if (title.length <= max) title else title.take(max) + "…"
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun MoveToDaySheet(
+    days: List<MealPlanDay>,
+    excludeDate: LocalDate,
+    weekdayLabel: (LocalDate) -> String,
+    dateLabel: (LocalDate) -> String,
+    onPick: (LocalDate) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    ModalBottomSheet(onDismissRequest = onDismiss) {
+        Text(
+            stringResource(R.string.meal_plan_move_title),
+            style = MaterialTheme.typography.titleLarge,
+            modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp),
+        )
+        MoveToDaySheetContent(days, excludeDate, weekdayLabel, dateLabel, onPick)
+    }
+}
+
+/** One row per day other than [excludeDate], in week order. Scrolls when the rows do not fit. */
+@Composable
+internal fun MoveToDaySheetContent(
+    days: List<MealPlanDay>,
+    excludeDate: LocalDate,
+    weekdayLabel: (LocalDate) -> String,
+    dateLabel: (LocalDate) -> String,
+    onPick: (LocalDate) -> Unit,
+) {
+    LazyColumn(Modifier.fillMaxWidth(), contentPadding = PaddingValues(bottom = 16.dp)) {
+        items(days.filter { it.date != excludeDate }, key = { it.date.toString() }) { day ->
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 56.dp)
+                    .clickable(role = Role.Button) { onPick(day.date) }
+                    .padding(horizontal = 24.dp, vertical = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Column(Modifier.weight(1f)) {
+                    Text(weekdayLabel(day.date), style = MaterialTheme.typography.titleMedium)
+                    Text(
+                        dateLabel(day.date),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                if (day.isToday) {
+                    Text(
+                        stringResource(R.string.meal_plan_today),
+                        style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.primary,
+                    )
+                }
             }
         }
     }

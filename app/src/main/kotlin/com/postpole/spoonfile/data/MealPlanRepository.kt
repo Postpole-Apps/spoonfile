@@ -1,5 +1,6 @@
 package com.postpole.spoonfile.data
 
+import android.database.sqlite.SQLiteConstraintException
 import androidx.room.withTransaction
 import kotlinx.coroutines.flow.Flow
 import java.time.LocalDate
@@ -33,6 +34,20 @@ class MealPlanRepository @Inject constructor(
         dao.copyWeek(fromStart, toStart, now)
 
     suspend fun remove(entryId: Long) = dao.delete(entryId)
+
+    /**
+     * Puts a removed [entry] back with its original id, day, position and createdAt. Returns false (and
+     * writes nothing) when its recipe was deleted in the meantime.
+     */
+    suspend fun restore(entry: MealPlanEntryEntity): Boolean = try {
+        dao.insert(entry)
+        true
+    } catch (e: SQLiteConstraintException) {
+        false
+    }
+
+    /** See [MealPlanDao.move]: one Room transaction. */
+    suspend fun move(entryId: Long, to: LocalDate): MoveResult = dao.move(entryId, to.toString())
 
     /**
      * Adds the ingredients (default servings, headers skipped) of each of [recipeIds], in order, to the

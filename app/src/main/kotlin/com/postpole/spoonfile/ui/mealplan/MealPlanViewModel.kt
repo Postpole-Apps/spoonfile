@@ -8,8 +8,10 @@ import com.postpole.spoonfile.analytics.Analytics
 import com.postpole.spoonfile.analytics.AnalyticsEvents
 import com.postpole.spoonfile.analytics.AnalyticsParams
 import com.postpole.spoonfile.billing.BillingRepository
+import com.postpole.spoonfile.data.MealPlanEntryEntity
 import com.postpole.spoonfile.data.MealPlanRepository
 import com.postpole.spoonfile.data.MealPlanRow
+import com.postpole.spoonfile.data.MoveResult
 import com.postpole.spoonfile.data.RecipeEntity
 import com.postpole.spoonfile.data.RecipeRepository
 import com.postpole.spoonfile.pro.NoOpProPromptSignals
@@ -67,6 +69,15 @@ sealed interface MealPlanEvent {
 
     /** Last week has no meals, so nothing was written. */
     data object RepeatEmpty : MealPlanEvent
+
+    /** A planned recipe was removed; [entry] and [title] let the screen offer Undo. */
+    data class Removed(val entry: MealPlanEntryEntity, val title: String) : MealPlanEvent
+
+    /** A planned recipe was moved to [date]. */
+    data class Moved(val date: LocalDate) : MealPlanEvent
+
+    /** The target day already has the same recipe, so nothing was written. */
+    data object MoveAlreadyPlanned : MealPlanEvent
 
     /** The user asked to share the visible week as text (Pro only). */
     data object ShareWeek : MealPlanEvent
@@ -218,6 +229,38 @@ class MealPlanViewModel @Inject constructor(
     fun remove(entryId: Long) {
         if (!requirePro()) return
         viewModelScope.launch { plan.remove(entryId) }
+    }
+
+    /** Removes [row]'s entry, then offers Undo through [MealPlanEvent.Removed]. */
+    fun remove(row: MealPlanRow) {
+        if (!requirePro()) return
+        viewModelScope.launch {
+            plan.remove(row.entry.id)
+            _events.send(MealPlanEvent.Removed(row.entry, row.recipeTitle))
+        }
+    }
+
+    /** Puts a removed [entry] back where it was. Quietly does nothing if its recipe is gone. */
+    fun undoRemove(entry: MealPlanEntryEntity) {
+        if (!requirePro()) return
+        viewModelScope.launch {
+            if (plan.restore(entry)) analytics.logEvent(AnalyticsEvents.MEAL_PLAN_REMOVE_UNDO)
+        }
+    }
+
+    /** Moves entry [entryId] to the end of day [to]. */
+    fun move(entryId: Long, to: LocalDate) {
+        if (!requirePro()) return
+        viewModelScope.launch {
+            when (plan.move(entryId, to)) {
+                MoveResult.MOVED -> {
+                    analytics.logEvent(AnalyticsEvents.MEAL_PLAN_MOVE)
+                    _events.send(MealPlanEvent.Moved(to))
+                }
+                MoveResult.ALREADY_PLANNED -> _events.send(MealPlanEvent.MoveAlreadyPlanned)
+                MoveResult.UNCHANGED -> Unit
+            }
+        }
     }
 
     /** Adds one planned recipe's ingredients to the shopping list at default servings. */

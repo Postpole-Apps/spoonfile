@@ -172,4 +172,98 @@ class MealPlanDaoTest {
         assertEquals("boom", thrown?.message)
         assertEquals(0, real.getAll().size)
     }
+
+    @Test
+    fun move_appendsToEndOfTargetDay() = runBlocking {
+        val soup = recipe("Soup")
+        val salad = recipe("Salad")
+        val stew = recipe("Stew")
+        val moving = plan.add(monday, soup)
+        plan.add(monday.plusDays(1), salad)
+        plan.add(monday.plusDays(1), stew)
+
+        assertEquals(MoveResult.MOVED, plan.move(moving, monday.plusDays(1)))
+
+        assertEquals(listOf("Salad", "Stew", "Soup"), week().filter { it.entry.date == monday.plusDays(1).toString() }.map { it.recipeTitle })
+        assertEquals(0, week().count { it.entry.date == monday.toString() })
+    }
+
+    @Test
+    fun move_keepsIdAndCreatedAt() = runBlocking {
+        val soup = recipe("Soup")
+        val id = plan.add(monday, soup, now = 777)
+
+        plan.move(id, monday.plusDays(3))
+
+        val moved = db.mealPlanDao().getById(id)!!
+        assertEquals(id, moved.id)
+        assertEquals(777L, moved.createdAt)
+        assertEquals(monday.plusDays(3).toString(), moved.date)
+    }
+
+    @Test
+    fun move_sameDay_isUnchanged() = runBlocking {
+        val id = plan.add(monday, recipe("Soup"))
+
+        assertEquals(MoveResult.UNCHANGED, plan.move(id, monday))
+        assertEquals(1, week().size)
+    }
+
+    @Test
+    fun move_missingEntry_isUnchanged() = runBlocking {
+        assertEquals(MoveResult.UNCHANGED, plan.move(12345, monday))
+        assertEquals(0, db.mealPlanDao().getAll().size)
+    }
+
+    @Test
+    fun move_sameRecipeAlreadyOnTargetDay_isAlreadyPlanned_andWritesNothing() = runBlocking {
+        val soup = recipe("Soup")
+        val id = plan.add(monday, soup)
+        plan.add(monday.plusDays(1), soup)
+        val before = db.mealPlanDao().getAll()
+
+        assertEquals(MoveResult.ALREADY_PLANNED, plan.move(id, monday.plusDays(1)))
+
+        assertEquals(before, db.mealPlanDao().getAll())
+    }
+
+    @Test
+    fun move_sameRecipeTwiceOnSourceDay_movesOnlyOne() = runBlocking {
+        val soup = recipe("Soup")
+        val first = plan.add(monday, soup)
+        val second = plan.add(monday, soup)
+
+        assertEquals(MoveResult.MOVED, plan.move(first, monday.plusDays(1)))
+
+        assertEquals(monday.plusDays(1).toString(), db.mealPlanDao().getById(first)!!.date)
+        assertEquals(monday.toString(), db.mealPlanDao().getById(second)!!.date)
+    }
+
+    @Test
+    fun restore_putsBackSameIdDayPositionAndCreatedAt() = runBlocking {
+        val soup = recipe("Soup")
+        plan.add(monday, soup, now = 5)
+        val id = plan.add(monday, soup, now = 9)
+        plan.add(monday, soup, now = 11)
+        val entry = db.mealPlanDao().getById(id)!!
+
+        plan.remove(id)
+        assertEquals(true, plan.restore(entry))
+
+        assertEquals(entry, db.mealPlanDao().getById(id))
+        assertEquals(listOf(5L, 9L, 11L), week().map { it.entry.createdAt })
+    }
+
+    @Test
+    fun restore_afterRecipeDeleted_returnsFalse_andDoesNotThrow() = runBlocking {
+        val soup = recipe("Soup")
+        val id = plan.add(monday, soup)
+        val entry = db.mealPlanDao().getById(id)!!
+
+        plan.remove(id)
+        db.recipeDao().delete(soup)
+
+        assertEquals(false, plan.restore(entry))
+        assertEquals(0, db.mealPlanDao().getAll().size)
+    }
 }
