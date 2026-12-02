@@ -98,6 +98,10 @@ abstract class RecipeDao {
     @Query("UPDATE recipes SET lastCookedAt = :nowMillis WHERE id = :id")
     abstract suspend fun markCooked(id: Long, nowMillis: Long)
 
+    /** Sets only `rating` and `notes` (Cook mode feedback); `updatedAt` and children are left alone. */
+    @Query("UPDATE recipes SET rating = :rating, notes = :notes WHERE id = :id")
+    abstract suspend fun setRatingAndNotes(id: Long, rating: Int, notes: String?)
+
     @Query("DELETE FROM recipes WHERE id = :id")
     abstract suspend fun delete(id: Long)
 

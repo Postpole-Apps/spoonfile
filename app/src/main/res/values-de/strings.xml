@@ -254,6 +254,19 @@
     <string name="cook_exit">Kochmodus beenden</string>
     <string name="cook_no_steps">Dieses Rezept hat noch keine Schritte.</string>
     <string name="cook_progress_cd">Fortschritt der Schritte</string>
+    <!-- Cook feedback sheet (NEEDS NATIVE REVIEW) -->
+    <string name="cook_feedback_title">Wie ist es geworden?</string>
+    <string name="cook_feedback_rating_label">Deine Bewertung</string>
+    <string name="cook_feedback_note_label">Notiz fürs nächste Mal</string>
+    <string name="cook_feedback_note_hint">Zum Beispiel: weniger Salz, 5 Minuten länger</string>
+    <string name="cook_feedback_skip">Überspringen</string>
+    <string name="cook_feedback_note_entry">%1$s: %2$s</string>
+    <string name="cook_feedback_star_selected">Ausgewählt</string>
+    <string name="cook_feedback_star_not_selected">Nicht ausgewählt</string>
+    <plurals name="cook_feedback_star_cd">
+        <item quantity="one">%d Stern</item>
+        <item quantity="other">%d Sterne</item>
+    </plurals>
     <string name="pro_unavailable">Pro ist gerade nicht verfügbar. Bitte versuche es später erneut.</string>
     <string name="pro_error_purchase">Der Kauf ist nicht zustande gekommen. Bitte versuche es erneut.</string>
     <string name="pro_error_launch">Google Play konnte nicht geöffnet werden. Bitte versuche es erneut.</string>
