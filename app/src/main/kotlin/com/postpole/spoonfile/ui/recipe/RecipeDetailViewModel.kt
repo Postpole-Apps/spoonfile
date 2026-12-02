@@ -7,6 +7,8 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.postpole.spoonfile.analytics.Analytics
 import com.postpole.spoonfile.analytics.AnalyticsEvents
+import com.postpole.spoonfile.analytics.AnalyticsParams
+import com.postpole.spoonfile.analytics.CookFeedbackDismissMethod
 import com.postpole.spoonfile.billing.BillingRepository
 import com.postpole.spoonfile.data.MealPlanRepository
 import com.postpole.spoonfile.data.RecipeRepository
@@ -30,6 +32,8 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import java.time.DayOfWeek
 import java.time.LocalDate
+import java.time.format.DateTimeFormatter
+import java.time.format.FormatStyle
 import java.time.temporal.WeekFields
 import java.util.Locale
 import javax.inject.Inject
@@ -147,6 +151,38 @@ class RecipeDetailViewModel @Inject constructor(
     suspend fun onCookCompleted() {
         repository.markCooked(recipeId, System.currentTimeMillis())
         proPrompts.recordEngaged()
+    }
+
+    /**
+     * Saves the rating and appends a dated note from the Cook mode feedback sheet, then calls [onDone].
+     * Nothing is written (and no event logged) when the rating is unchanged and the note is blank.
+     * Only rating and notes are touched, so `updatedAt` and `lastCookedAt` stay as they are.
+     */
+    fun saveCookFeedback(rating: Int, note: String, entryFormat: (String, String) -> String, onDone: () -> Unit) {
+        viewModelScope.launch {
+            val recipe = repository.observeDetails(recipeId).first()?.recipe
+            if (recipe != null) {
+                val newRating = rating.coerceIn(MIN_RATING, MAX_RATING)
+                val merged = CookFeedback.mergedNotes(
+                    recipe.notes,
+                    note,
+                    today(),
+                    entryFormat,
+                    DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM),
+                )
+                val fields = CookFeedback.fieldsValue(newRating != recipe.rating, merged != recipe.notes)
+                if (fields != null) {
+                    repository.saveCookFeedback(recipeId, newRating, merged)
+                    analytics.logEvent(AnalyticsEvents.COOK_FEEDBACK_SAVED, mapOf(AnalyticsParams.FIELDS to fields))
+                }
+            }
+            onDone()
+        }
+    }
+
+    /** The feedback sheet was closed without saving. [method] is a [CookFeedbackDismissMethod] value. */
+    fun skipCookFeedback(method: String) {
+        analytics.logEvent(AnalyticsEvents.COOK_FEEDBACK_SKIPPED, mapOf(AnalyticsParams.METHOD to method))
     }
 
     fun toggleFavorite() = update { it.copy(favorite = !it.favorite) }

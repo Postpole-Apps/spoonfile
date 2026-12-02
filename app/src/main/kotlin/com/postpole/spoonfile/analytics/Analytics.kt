@@ -48,6 +48,12 @@ object AnalyticsEvents {
     /** A tap on the Today's plan card. [AnalyticsParams.TARGET] is a [TodayPlanTarget] value. */
     const val TODAY_PLAN_TAP = "today_plan_tap"
 
+    /** Cook feedback sheet saved something. [AnalyticsParams.FIELDS] is a [CookFeedbackFields] value. */
+    const val COOK_FEEDBACK_SAVED = "cook_feedback_saved"
+
+    /** Cook feedback sheet closed without saving. [AnalyticsParams.METHOD] is a [CookFeedbackDismissMethod] value. */
+    const val COOK_FEEDBACK_SKIPPED = "cook_feedback_skipped"
+
     // --- Automatic Pro prompts. Params: TRIGGER and SURFACE (and METHOD on dismiss); enums only. ---
 
     /** An automatic Pro prompt (card or sheet) was put on screen. */
@@ -99,8 +105,11 @@ object AnalyticsParams {
     /** `card` or `sheet`. */
     const val SURFACE = "surface"
 
-    /** A [ProPromptDismissMethod] value. */
+    /** A [ProPromptDismissMethod] or [CookFeedbackDismissMethod] value. */
     const val METHOD = "method"
+
+    /** A [CookFeedbackFields] value on `cook_feedback_saved`. */
+    const val FIELDS = "fields"
 
     /** A [TodayPlanTarget] value on `today_plan_tap`. */
     const val TARGET = "target"
@@ -119,6 +128,21 @@ object ProPromptDismissMethod {
     const val NOT_NOW = "not_now"
 
     /** Scrim tap or system back. */
+    const val SWIPE = "swipe"
+}
+
+/** Values for [AnalyticsParams.FIELDS] on `cook_feedback_saved`. */
+object CookFeedbackFields {
+    const val RATING = "rating"
+    const val NOTE = "note"
+    const val RATING_AND_NOTE = "rating_and_note"
+}
+
+/** Values for [AnalyticsParams.METHOD] on `cook_feedback_skipped`. */
+object CookFeedbackDismissMethod {
+    const val SKIP = "skip"
+
+    /** Scrim tap, swipe down or system back. */
     const val SWIPE = "swipe"
 }
 

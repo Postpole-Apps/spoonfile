@@ -2,6 +2,20 @@ package com.postpole.spoonfile.ui.recipe
 
 import android.view.WindowManager
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material.icons.filled.Star
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.input.KeyboardCapitalization
+import com.postpole.spoonfile.analytics.CookFeedbackDismissMethod
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -116,7 +130,23 @@ fun CookModeScreen(onBack: () -> Unit, viewModel: RecipeDetailViewModel = hiltVi
                 TextButton(onClick = onBack) { Text(stringResource(R.string.cook_exit), color = content) }
             }
         } else {
-            CookPager(details, pages, state.scale, content, background, onBack, onCompleted = viewModel::onCookCompleted)
+            val noteEntry = stringResource(R.string.cook_feedback_note_entry)
+            CookPager(
+                details,
+                pages,
+                state.scale,
+                content,
+                background,
+                onBack,
+                onCompleted = viewModel::onCookCompleted,
+                onSaveFeedback = { rating, note ->
+                    viewModel.saveCookFeedback(rating, note, { date, text -> noteEntry.format(date, text) }) { onBack() }
+                },
+                onSkipFeedback = { method ->
+                    viewModel.skipCookFeedback(method)
+                    onBack()
+                },
+            )
         }
     }
 }
@@ -131,10 +161,13 @@ private fun CookPager(
     background: Color,
     onBack: () -> Unit,
     onCompleted: suspend () -> Unit,
+    onSaveFeedback: (rating: Int, note: String) -> Unit,
+    onSkipFeedback: (method: String) -> Unit,
 ) {
     val pagerState = rememberPagerState { pages.size }
     val scope = rememberCoroutineScope()
     var showIngredients by rememberSaveable { mutableStateOf(false) }
+    var showFeedback by rememberSaveable { mutableStateOf(false) }
     val page = pagerState.currentPage
     val last = page == pages.lastIndex
     // One timer per cook-mode session; it lives here so it survives step swipes and rotation.
@@ -207,12 +240,20 @@ private fun CookPager(
                 Text(stringResource(R.string.cook_ingredients), color = content)
             }
             Button(
-                // "Done" on the last step is a completion; Exit / back is not. Recorded before leaving so the
-                // list sees it when it decides on an automatic Pro prompt.
-                onClick = { if (last) scope.launch { onCompleted(); onBack() } else scope.launch { pagerState.animateScrollToPage(page + 1) } },
+                // "Done" on the last step is a completion; Exit / back is not. Recorded first, so a cook counts
+                // even if the feedback sheet is skipped.
+                onClick = { if (last) scope.launch { onCompleted(); showFeedback = true } else scope.launch { pagerState.animateScrollToPage(page + 1) } },
                 modifier = Modifier.height(56.dp).weight(1f),
             ) { Text(stringResource(if (last) R.string.cook_done else R.string.cook_next)) }
         }
+    }
+
+    if (showFeedback) {
+        CookFeedbackSheet(
+            currentRating = details.recipe.rating,
+            onSave = onSaveFeedback,
+            onSkip = onSkipFeedback,
+        )
     }
 
     if (showIngredients) {
@@ -243,6 +284,104 @@ private fun CookPager(
                     }
                 }
                 item { Spacer(Modifier.height(24.dp)) }
+            }
+        }
+    }
+}
+
+/**
+ * "How did it go?" after the last step: optional star rating and a note for next time. Each way out calls
+ * exactly one of [onSave] / [onSkip], once.
+ */
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
+@Composable
+internal fun CookFeedbackSheet(currentRating: Int, onSave: (Int, String) -> Unit, onSkip: (method: String) -> Unit) {
+    var rating by rememberSaveable { mutableIntStateOf(currentRating) }
+    var note by rememberSaveable { mutableStateOf("") }
+    var closing by rememberSaveable { mutableStateOf(false) }
+    val selectedLabel = stringResource(R.string.cook_feedback_star_selected)
+    val notSelectedLabel = stringResource(R.string.cook_feedback_star_not_selected)
+
+    ModalBottomSheet(
+        onDismissRequest = {
+            if (!closing) {
+                closing = true
+                onSkip(CookFeedbackDismissMethod.SWIPE)
+            }
+        },
+        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+    ) {
+        Column(
+            Modifier
+                .navigationBarsPadding()
+                .imePadding()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 24.dp, vertical = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
+        ) {
+            Text(
+                stringResource(R.string.cook_feedback_title),
+                style = MaterialTheme.typography.headlineSmall,
+                color = MaterialTheme.colorScheme.onSurface,
+            )
+            Text(
+                stringResource(R.string.cook_feedback_rating_label),
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
+                for (star in 1..RecipeDetailViewModel.MAX_RATING) {
+                    val starCd = pluralStringResource(R.plurals.cook_feedback_star_cd, star, star)
+                    IconButton(
+                        onClick = { rating = if (rating == star) 0 else star },
+                        modifier = Modifier.size(48.dp).semantics {
+                            contentDescription = starCd
+                            stateDescription = if (star <= rating) selectedLabel else notSelectedLabel
+                            role = Role.RadioButton
+                        },
+                    ) {
+                        Icon(
+                            Icons.Filled.Star,
+                            contentDescription = null,
+                            tint = if (star <= rating) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.outline,
+                            modifier = Modifier.size(32.dp),
+                        )
+                    }
+                }
+            }
+            OutlinedTextField(
+                value = note,
+                onValueChange = { note = it.take(CookFeedback.NOTE_MAX) },
+                label = { Text(stringResource(R.string.cook_feedback_note_label)) },
+                placeholder = { Text(stringResource(R.string.cook_feedback_note_hint)) },
+                minLines = 2,
+                maxLines = 5,
+                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
+                modifier = Modifier.fillMaxWidth(),
+            )
+            FlowRow(
+                Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                TextButton(
+                    onClick = {
+                        if (!closing) {
+                            closing = true
+                            onSkip(CookFeedbackDismissMethod.SKIP)
+                        }
+                    },
+                    modifier = Modifier.heightIn(min = 48.dp),
+                ) { Text(stringResource(R.string.cook_feedback_skip)) }
+                Button(
+                    onClick = {
+                        if (!closing) {
+                            closing = true
+                            onSave(rating, note)
+                        }
+                    },
+                    modifier = Modifier.heightIn(min = 48.dp),
+                ) { Text(stringResource(R.string.save)) }
             }
         }
     }
