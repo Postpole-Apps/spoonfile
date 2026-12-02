@@ -3,7 +3,11 @@ package com.postpole.spoonfile.data
 import android.content.Context
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -24,7 +28,7 @@ class MealPlanDaoTest {
         val context = ApplicationProvider.getApplicationContext<Context>()
         db = Room.inMemoryDatabaseBuilder(context, AppDatabase::class.java).allowMainThreadQueries().build()
         shopping = ShoppingRepository(db.shoppingDao())
-        plan = MealPlanRepository(db.mealPlanDao(), db.recipeDao(), shopping)
+        plan = MealPlanRepository(db, db.mealPlanDao(), db.recipeDao(), shopping)
     }
 
     @After
@@ -128,5 +132,44 @@ class MealPlanDaoTest {
     fun addToShopping_withNothingToAddIsZero() = runBlocking {
         assertEquals(0, plan.addToShopping(emptyList()))
         assertEquals(0, plan.addToShopping(listOf(recipe("Empty"))))
+    }
+
+    @Test
+    fun addToShopping_concurrentCalls_giveContiguousNonDuplicatePositions() = runBlocking {
+        val soup = recipe("Soup", "2 tomatoes", "1 onion")
+        val salad = recipe("Salad", "1 lettuce")
+
+        val counts = withContext(Dispatchers.Default) {
+            List(8) { async { plan.addToShopping(listOf(soup, salad)) } }.awaitAll()
+        }
+
+        assertEquals(List(8) { 3 }, counts)
+        val rows = db.shoppingDao().getAll()
+        assertEquals(24, rows.size)
+        assertEquals((0 until 24).toList(), rows.map { it.position }.sorted())
+        // Each call's three lines stay together, in order.
+        rows.sortedBy { it.position }.chunked(3).forEach { chunk ->
+            assertEquals(listOf("2 tomatoes", "1 onion", "1 lettuce"), chunk.map { it.text })
+        }
+    }
+
+    @Test
+    fun addToShopping_failurePartwayRollsBackEveryRow() = runBlocking {
+        val soup = recipe("Soup", "2 tomatoes")
+        val salad = recipe("Salad", "1 lettuce")
+        val real = db.shoppingDao()
+        var inserts = 0
+        val failing = object : ShoppingDao by real {
+            override suspend fun insertAll(items: List<ShoppingItemEntity>) {
+                if (++inserts == 2) error("boom")
+                real.insertAll(items)
+            }
+        }
+        val flaky = MealPlanRepository(db, db.mealPlanDao(), db.recipeDao(), ShoppingRepository(failing))
+
+        val thrown = runCatching { flaky.addToShopping(listOf(soup, salad)) }.exceptionOrNull()
+
+        assertEquals("boom", thrown?.message)
+        assertEquals(0, real.getAll().size)
     }
 }

@@ -23,7 +23,10 @@ import com.postpole.spoonfile.data.ImageStore
 import com.postpole.spoonfile.data.MealPlanRepository
 import com.postpole.spoonfile.data.RecipeEntity
 import com.postpole.spoonfile.data.RecipeRepository
+import com.postpole.spoonfile.data.ShoppingDao
+import com.postpole.spoonfile.data.ShoppingItemEntity
 import com.postpole.spoonfile.data.ShoppingRepository
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -118,7 +121,7 @@ class MealPlanViewModelTest {
     private fun newVm(): MealPlanViewModel {
         val billing = BillingRepository(IdleBillingGateway(), dataStore, scope, log = {})
         val shopping = ShoppingRepository(db.shoppingDao())
-        val plan = MealPlanRepository(db.mealPlanDao(), db.recipeDao(), shopping)
+        val plan = MealPlanRepository(db, db.mealPlanDao(), db.recipeDao(), shopping)
         return MealPlanViewModel(plan, recipes, billing, analytics).also {
             it.today = { monday.plusDays(2) } // a Wednesday
             it.firstDayOfWeek = DayOfWeek.MONDAY
@@ -366,7 +369,7 @@ class MealPlanViewModelTest {
         val other = recipes.upsertWithChildren(RecipeEntity(uid = "u2", title = "Stew", createdAt = 1, updatedAt = 1), emptyList(), emptyList(), emptyList())
         planEntry(monday.minusDays(7), recipeId)
         planEntry(monday.minusDays(7), other)
-        val plan = MealPlanRepository(db.mealPlanDao(), db.recipeDao(), ShoppingRepository(db.shoppingDao()))
+        val plan = MealPlanRepository(db, db.mealPlanDao(), db.recipeDao(), ShoppingRepository(db.shoppingDao()))
 
         val results = withContext(Dispatchers.Default) {
             List(8) { async { plan.copyWeek(monday.minusWeeks(1), monday, now = 5) } }.awaitAll()
@@ -376,6 +379,40 @@ class MealPlanViewModelTest {
         val thisWeek = db.mealPlanDao().getAll().filter { it.date == monday.toString() }
         assertEquals(listOf(recipeId, other), thisWeek.map { it.recipeId })
         assertEquals(listOf(0, 1), thisWeek.map { it.position })
+    }
+
+    @Test
+    fun addWeekToShopping_secondTapWhileWriteInFlight_isIgnored() = runTest {
+        makePro()
+        planEntry(monday, recipeId)
+        val gate = CompletableDeferred<Unit>()
+        val real = db.shoppingDao()
+        val gated = object : ShoppingDao by real {
+            override suspend fun insertAll(items: List<ShoppingItemEntity>) {
+                gate.await() // hold the first write in flight
+                real.insertAll(items)
+            }
+        }
+        val billing = BillingRepository(IdleBillingGateway(), dataStore, scope, log = {})
+        val plan = MealPlanRepository(db, db.mealPlanDao(), db.recipeDao(), ShoppingRepository(gated))
+        vm = MealPlanViewModel(plan, recipes, billing, analytics).also {
+            it.today = { monday.plusDays(2) }
+            it.firstDayOfWeek = DayOfWeek.MONDAY
+            it.thisWeek()
+        }
+        awaitState { it.isPro && it.days.any { d -> d.entries.isNotEmpty() } }
+
+        vm.addWeekToShopping()
+        vm.addWeekToShopping() // ignored: first write still in flight
+        gate.complete(Unit)
+
+        assertEquals(MealPlanEvent.AddedToShopping(1), vm.events.first())
+        assertEquals(1, db.shoppingDao().getAll().size)
+
+        // The guard is released afterwards: a later tap works again.
+        vm.addWeekToShopping()
+        assertEquals(MealPlanEvent.AddedToShopping(1), vm.events.first())
+        assertEquals(2, db.shoppingDao().getAll().size)
     }
 
     @Test

@@ -30,6 +30,7 @@ import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.sync.Mutex
 import java.time.DayOfWeek
 import java.time.LocalDate
@@ -241,12 +242,20 @@ class MealPlanViewModel @Inject constructor(
 
     private fun shop(recipeIds: List<Long>) {
         if (recipeIds.isEmpty() || !requirePro()) return
-        viewModelScope.launch {
-            val count = plan.addToShopping(recipeIds)
-            analytics.logEvent(AnalyticsEvents.MEAL_PLAN_SHOP, mapOf(AnalyticsParams.ITEM_COUNT to count))
-            _events.send(MealPlanEvent.AddedToShopping(count))
+        if (!shopLock.tryLock()) return // a write is already in flight: ignore the tap
+        // ATOMIC: the body always starts, so the lock is released even if the scope is cancelled first.
+        viewModelScope.launch(start = CoroutineStart.ATOMIC) {
+            try {
+                val count = plan.addToShopping(recipeIds)
+                analytics.logEvent(AnalyticsEvents.MEAL_PLAN_SHOP, mapOf(AnalyticsParams.ITEM_COUNT to count))
+                _events.send(MealPlanEvent.AddedToShopping(count))
+            } finally {
+                shopLock.unlock()
+            }
         }
     }
+
+    private val shopLock = Mutex()
 
     private fun requirePro(): Boolean {
         if (billing.isPro.value) return true

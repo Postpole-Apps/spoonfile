@@ -63,7 +63,7 @@ internal fun detailViewModel(
     signals: ProPromptSignals = CountingSignals(),
 ): RecipeDetailViewModel {
     val shopping = ShoppingRepository(db.shoppingDao())
-    val plan = MealPlanRepository(db.mealPlanDao(), db.recipeDao(), shopping)
+    val plan = MealPlanRepository(db, db.mealPlanDao(), db.recipeDao(), shopping)
     val billing = BillingRepository(IdleGateway(), dataStore, scope, log = {})
     return RecipeDetailViewModel(
         androidx.lifecycle.SavedStateHandle(mapOf("id" to recipeId)),

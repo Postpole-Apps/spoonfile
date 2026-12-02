@@ -1,5 +1,6 @@
 package com.postpole.spoonfile.data
 
+import androidx.room.withTransaction
 import kotlinx.coroutines.flow.Flow
 import java.time.LocalDate
 import javax.inject.Inject
@@ -10,6 +11,7 @@ data class CopyWeekResult(val sourceCount: Int, val copied: Int)
 
 @Singleton
 class MealPlanRepository @Inject constructor(
+    private val db: AppDatabase,
     private val dao: MealPlanDao,
     private val recipes: RecipeDao,
     private val shopping: ShoppingRepository,
@@ -39,10 +41,14 @@ class MealPlanRepository @Inject constructor(
      */
     suspend fun addToShopping(recipeIds: List<Long>, now: Long = System.currentTimeMillis()): Int {
         val ingredients = recipes.allIngredients().filter { !it.isHeader }.groupBy { it.recipeId }
-        var added = 0
-        for (id in recipeIds) {
-            added += shopping.addRecipeLines(id, ingredients[id].orEmpty().map { it.text }, now)
+        // One transaction: every recipe's lines are added or none are, and concurrent calls are
+        // serialised so positions stay contiguous.
+        return db.withTransaction {
+            var added = 0
+            for (id in recipeIds) {
+                added += shopping.addRecipeLines(id, ingredients[id].orEmpty().map { it.text }, now)
+            }
+            added
         }
-        return added
     }
 }
