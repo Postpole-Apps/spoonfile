@@ -86,7 +86,7 @@ class RecipeListViewModelTest {
         repo = RecipeRepository(db.recipeDao(), ImageStore(File(tmp.root, "images")), Dispatchers.Unconfined)
         scope = CoroutineScope(Dispatchers.Unconfined + Job())
         dataStore = PreferenceDataStoreFactory.create(scope = scope) { File(tmp.root, "t.preferences_pb") }
-        plan = MealPlanRepository(db.mealPlanDao(), db.recipeDao(), ShoppingRepository(db.shoppingDao()))
+        plan = MealPlanRepository(db, db.mealPlanDao(), db.recipeDao(), ShoppingRepository(db.shoppingDao()))
         vm = newVm(BillingRepository(IdleGateway(), dataStore, scope, log = {}))
     }
 
