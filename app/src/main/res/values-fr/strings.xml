@@ -200,6 +200,10 @@
     <string name="detail_share">Partager</string>
     <string name="detail_edit">Modifier</string>
     <string name="detail_more">Plus</string>
+    <!-- NEEDS NATIVE REVIEW -->
+    <string name="detail_duplicate">Dupliquer la recette</string>
+    <string name="detail_duplicate_title">%1$s (copie)</string>
+    <string name="detail_duplicate_failed">Impossible de dupliquer la recette. Veuillez réessayer.</string>
     <string name="detail_delete">Supprimer la recette</string>
     <string name="detail_delete_title">Supprimer cette recette ?</string>
     <string name="detail_delete_message">La recette et sa photo sont supprimées de votre appareil. Cette action est irréversible.</string>

@@ -191,6 +191,9 @@
     <string name="detail_share">Share</string>
     <string name="detail_edit">Edit</string>
     <string name="detail_more">More</string>
+    <string name="detail_duplicate">Duplicate recipe</string>
+    <string name="detail_duplicate_title">%1$s (copy)</string>
+    <string name="detail_duplicate_failed">Couldn\'t duplicate the recipe. Please try again.</string>
     <string name="detail_delete">Delete recipe</string>
     <string name="detail_delete_title">Delete this recipe?</string>
     <string name="detail_delete_message">This removes the recipe and its photo from your device. This can\'t be undone.</string>

@@ -200,6 +200,10 @@
     <string name="detail_share">Compartir</string>
     <string name="detail_edit">Editar</string>
     <string name="detail_more">Más</string>
+    <!-- NEEDS NATIVE REVIEW -->
+    <string name="detail_duplicate">Duplicar receta</string>
+    <string name="detail_duplicate_title">%1$s (copia)</string>
+    <string name="detail_duplicate_failed">No se ha podido duplicar la receta. Inténtalo de nuevo.</string>
     <string name="detail_delete">Eliminar receta</string>
     <string name="detail_delete_title">¿Eliminar esta receta?</string>
     <string name="detail_delete_message">Esto elimina la receta y su foto de tu dispositivo. No se puede deshacer.</string>

@@ -2,6 +2,7 @@ package com.postpole.spoonfile.ui.recipe
 
 import android.content.Intent
 import androidx.compose.foundation.clickable
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import com.postpole.spoonfile.exporter.RecipeTextFormatter
 import androidx.compose.foundation.layout.Arrangement
@@ -21,6 +22,8 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.materialIcon
+import androidx.compose.material.icons.materialPath
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Favorite
@@ -90,6 +93,21 @@ import java.time.format.FormatStyle
 import java.time.format.TextStyle
 import java.util.Locale
 
+/** Material "content copy" glyph; the extended icon set is not a dependency of this app. */
+private val ContentCopyIcon: ImageVector = materialIcon("ContentCopy") {
+    materialPath {
+        moveTo(16f, 1f); horizontalLineTo(4f)
+        curveToRelative(-1.1f, 0f, -2f, 0.9f, -2f, 2f); verticalLineToRelative(14f); horizontalLineToRelative(2f)
+        verticalLineTo(3f); horizontalLineToRelative(12f); verticalLineTo(1f); close()
+        moveTo(19f, 5f); horizontalLineTo(8f)
+        curveToRelative(-1.1f, 0f, -2f, 0.9f, -2f, 2f); verticalLineToRelative(14f)
+        curveToRelative(0f, 1.1f, 0.9f, 2f, 2f, 2f); horizontalLineToRelative(11f)
+        curveToRelative(1.1f, 0f, 2f, -0.9f, 2f, -2f); verticalLineTo(7f)
+        curveToRelative(0f, -1.1f, -0.9f, -2f, -2f, -2f); close()
+        moveTo(19f, 21f); horizontalLineTo(8f); verticalLineTo(7f); horizontalLineToRelative(11f); verticalLineToRelative(14f); close()
+    }
+}
+
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun RecipeDetailScreen(
@@ -114,6 +132,7 @@ fun RecipeDetailScreen(
     val viewList = stringResource(R.string.shopping_view_list)
     var showPickDay by rememberSaveable { mutableStateOf(false) }
     val currentOnOpenPro by rememberUpdatedState(onOpenPro)
+    val currentOnEdit by rememberUpdatedState(onEdit)
     val currentOnOpenMealPlan by rememberUpdatedState(onOpenMealPlan)
     LaunchedEffect(viewModel) {
         viewModel.events.collectLatest { event ->
@@ -183,6 +202,25 @@ fun RecipeDetailScreen(
                                     onClick = {
                                         menu = false
                                         showPickDay = true
+                                    },
+                                )
+                                DropdownMenuItem(
+                                    text = { Text(stringResource(R.string.detail_duplicate)) },
+                                    leadingIcon = { Icon(ContentCopyIcon, contentDescription = null) },
+                                    onClick = {
+                                        menu = false
+                                        viewModel.duplicate(
+                                            titleFormat = { context.getString(R.string.detail_duplicate_title, it) },
+                                            onCreated = currentOnEdit,
+                                            onCapReached = currentOnOpenPro,
+                                            onFailed = {
+                                                scope.launch {
+                                                    snackbar.showLatestSnackbar(
+                                                        context.getString(R.string.detail_duplicate_failed),
+                                                    )
+                                                }
+                                            },
+                                        )
                                     },
                                 )
                                 DropdownMenuItem(

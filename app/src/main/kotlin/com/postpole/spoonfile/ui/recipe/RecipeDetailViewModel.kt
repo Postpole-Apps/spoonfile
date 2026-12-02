@@ -19,6 +19,7 @@ import com.postpole.spoonfile.data.ShoppingRepository
 import com.postpole.spoonfile.domain.QuantityScaler
 import com.postpole.spoonfile.ui.mealplan.weekStartOf
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -77,6 +78,8 @@ class RecipeDetailViewModel @Inject constructor(
 
     /** Overridable in tests. */
     internal var today: () -> LocalDate = { LocalDate.now() }
+    internal var clock: () -> Long = System::currentTimeMillis
+    private var duplicating = false
     internal var firstDayOfWeek: DayOfWeek = WeekFields.of(Locale.getDefault()).firstDayOfWeek
 
     private val _events = Channel<RecipeDetailEvent>(Channel.BUFFERED)
@@ -144,6 +147,39 @@ class RecipeDetailViewModel @Inject constructor(
             mealPlan.add(date, recipeId)
             analytics.logEvent(AnalyticsEvents.MEAL_PLAN_ADD)
             _events.send(RecipeDetailEvent.AddedToMealPlan(date))
+        }
+    }
+
+    /**
+     * Copies this recipe and calls [onCreated] with the new id. At the recipe cap this takes the same hard-gate path
+     * as a new recipe ([onCapReached]); a double tap makes one copy. Not a save milestone, so no engaged/review signal.
+     */
+    fun duplicate(titleFormat: (String) -> String, onCreated: (Long) -> Unit, onCapReached: () -> Unit, onFailed: () -> Unit) {
+        if (duplicating) return
+        duplicating = true
+        viewModelScope.launch {
+            try {
+                if (!repository.canAdd(billing.isPro.value)) {
+                    proPrompts.recordHardGate()
+                    onCapReached()
+                    return@launch
+                }
+                val newId = repository.duplicate(recipeId, titleFormat, clock())
+                if (newId == null) {
+                    onFailed()
+                    return@launch
+                }
+                val hasPhoto = repository.observeDetails(newId).first()?.recipe?.imageFile != null
+                analytics.logEvent(AnalyticsEvents.RECIPE_DUPLICATED, mapOf(AnalyticsParams.HAS_PHOTO to hasPhoto))
+                onCreated(newId)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                analytics.recordNonFatal(e)
+                onFailed()
+            } finally {
+                duplicating = false
+            }
         }
     }
 

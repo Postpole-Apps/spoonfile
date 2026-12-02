@@ -40,6 +40,9 @@ object AnalyticsEvents {
     /** A recipe was added to the plan. */
     const val MEAL_PLAN_ADD = "meal_plan_add"
 
+    /** A recipe was duplicated from its detail menu. [AnalyticsParams.HAS_PHOTO] says whether the copy has a photo. */
+    const val RECIPE_DUPLICATED = "recipe_duplicated"
+
     /** Plan ingredients were added to the shopping list. [AnalyticsParams.ITEM_COUNT] = lines added. */
     const val MEAL_PLAN_SHOP = "meal_plan_shop"
 
@@ -113,6 +116,9 @@ object AnalyticsParams {
 
     /** A [TodayPlanTarget] value on `today_plan_tap`. */
     const val TARGET = "target"
+
+    /** Boolean on `recipe_duplicated`: the copy has a photo. */
+    const val HAS_PHOTO = "has_photo"
 }
 
 /** Values for [AnalyticsParams.TARGET] on `today_plan_tap`. */

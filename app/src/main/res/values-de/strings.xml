@@ -193,6 +193,10 @@
     <string name="detail_share">Teilen</string>
     <string name="detail_edit">Bearbeiten</string>
     <string name="detail_more">Mehr</string>
+    <!-- NEEDS NATIVE REVIEW -->
+    <string name="detail_duplicate">Rezept duplizieren</string>
+    <string name="detail_duplicate_title">%1$s (Kopie)</string>
+    <string name="detail_duplicate_failed">Das Rezept konnte nicht dupliziert werden. Bitte versuche es noch einmal.</string>
     <string name="detail_delete">Rezept löschen</string>
     <string name="detail_delete_title">Dieses Rezept löschen?</string>
     <string name="detail_delete_message">Das Rezept und sein Foto werden von deinem Gerät entfernt. Das lässt sich nicht rückgängig machen.</string>
