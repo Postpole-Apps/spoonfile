@@ -14,7 +14,19 @@ import javax.inject.Inject
 import javax.inject.Singleton
 
 /** The backup file is not valid, or was written by a newer app version. */
-class InvalidBackupException(message: String, cause: Throwable? = null) : Exception(message, cause)
+class InvalidBackupException(
+    message: String,
+    cause: Throwable? = null,
+    val reason: BackupRejection = BackupRejection.INVALID_DATA,
+) : Exception(message, cause)
+
+/** Why a backup file was rejected; [id] is the analytics value. */
+enum class BackupRejection(val id: String) {
+    NOT_BACKUP("not_backup"),
+    NEWER_VERSION("newer_version"),
+    INVALID_DATA("invalid_data"),
+    TOO_LARGE("too_large"),
+}
 
 /** Everything a backup holds, already validated. */
 internal class BackupData(
@@ -146,34 +158,37 @@ class BackupRepository @Inject constructor(
     internal fun parse(text: String, availableImages: Set<String>): BackupData {
         try {
             val root = JSONObject(text)
-            if (root.optString("format") != FORMAT_NAME) throw InvalidBackupException("Not a backup file")
-            val version = root.getInt("version")
-            if (version < 1 || version > FORMAT_VERSION) {
-                throw InvalidBackupException("Unsupported backup version $version")
+            if (root.optString("format") != FORMAT_NAME) {
+                throw InvalidBackupException("Not a backup file", reason = BackupRejection.NOT_BACKUP)
             }
+            val version = root.getInt("version")
+            if (version > FORMAT_VERSION) {
+                throw InvalidBackupException("Unsupported backup version $version", reason = BackupRejection.NEWER_VERSION)
+            }
+            if (version < 1) throw InvalidBackupException("Unsupported backup version $version")
 
-            val recipes = root.getJSONArray("recipes").objects().map { o ->
+            val recipes = root.boundedArray("recipes", MAX_RECIPES).objects().map { o ->
                 val image = o.optNullableString("imageFile")
                 if (image != null && !RecipeBackupZip.isPlainFileName(image)) throw InvalidBackupException("Bad photo name")
                 RecipeEntity(
                     id = o.getLong("id"),
-                    uid = o.getString("uid").also { if (it.isBlank()) throw InvalidBackupException("Blank recipe uid") },
-                    title = o.getString("title"),
+                    uid = o.string("uid").also { if (it.isBlank()) throw InvalidBackupException("Blank recipe uid") },
+                    title = o.string("title", MAX_TITLE_CHARS),
                     description = o.optNullableString("description"),
                     servingsText = o.optNullableString("servingsText"),
-                    servings = if (o.isNull("servings")) null else o.getDouble("servings"),
-                    prepMinutes = o.optNullableInt("prepMinutes"),
-                    cookMinutes = o.optNullableInt("cookMinutes"),
-                    totalMinutes = o.optNullableInt("totalMinutes"),
+                    servings = if (o.isNull("servings")) null else o.getDouble("servings").takeIf { it.isFinite() && it > 0 && it <= MAX_SERVINGS },
+                    prepMinutes = o.optNullableMinutes("prepMinutes"),
+                    cookMinutes = o.optNullableMinutes("cookMinutes"),
+                    totalMinutes = o.optNullableMinutes("totalMinutes"),
                     notes = o.optNullableString("notes"),
                     nutritionText = o.optNullableString("nutritionText"),
                     sourceName = o.optNullableString("sourceName"),
                     sourceUrl = o.optNullableString("sourceUrl"),
                     // A photo the archive doesn't carry is dropped rather than failing the whole restore.
                     imageFile = image?.takeIf { it in availableImages },
-                    rating = o.getInt("rating"),
+                    rating = o.getInt("rating").coerceIn(0, 5),
                     favorite = o.getBoolean("favorite"),
-                    origin = RecipeOrigin.entries.firstOrNull { it.name == o.getString("origin") } ?: RecipeOrigin.MANUAL,
+                    origin = RecipeOrigin.entries.firstOrNull { it.name == o.string("origin") } ?: RecipeOrigin.MANUAL,
                     createdAt = o.getLong("createdAt"),
                     updatedAt = o.getLong("updatedAt"),
                     lastCookedAt = if (o.isNull("lastCookedAt")) null else o.getLong("lastCookedAt"),
@@ -183,25 +198,25 @@ class BackupRepository @Inject constructor(
             requireUnique(recipes.map { it.uid }, "recipe uid")
             val recipeIds = recipes.mapTo(HashSet()) { it.id }
 
-            val ingredients = root.getJSONArray("ingredients").objects().map { o ->
-                IngredientEntity(o.getLong("id"), o.getLong("recipeId"), o.getInt("position"), o.getString("text"), o.getBoolean("isHeader"))
+            val ingredients = root.boundedArray("ingredients", MAX_ROWS).objects().map { o ->
+                IngredientEntity(o.getLong("id"), o.getLong("recipeId"), o.getInt("position"), o.string("text", MAX_LINE_CHARS), o.getBoolean("isHeader"))
             }
-            val steps = root.getJSONArray("steps").objects().map { o ->
-                StepEntity(o.getLong("id"), o.getLong("recipeId"), o.getInt("position"), o.getString("text"), o.getBoolean("isHeader"))
+            val steps = root.boundedArray("steps", MAX_ROWS).objects().map { o ->
+                StepEntity(o.getLong("id"), o.getLong("recipeId"), o.getInt("position"), o.string("text", MAX_LINE_CHARS), o.getBoolean("isHeader"))
             }
             requireUnique(ingredients.map { it.id }, "ingredient id")
             requireUnique(steps.map { it.id }, "step id")
             if (ingredients.any { it.recipeId !in recipeIds }) throw InvalidBackupException("Ingredient for an unknown recipe")
             if (steps.any { it.recipeId !in recipeIds }) throw InvalidBackupException("Step for an unknown recipe")
 
-            val categories = root.getJSONArray("categories").objects().map { o ->
-                CategoryEntity(o.getLong("id"), o.getString("name"), o.getInt("sortOrder"))
+            val categories = root.boundedArray("categories", MAX_CATEGORIES).objects().map { o ->
+                CategoryEntity(o.getLong("id"), o.string("name"), o.getInt("sortOrder"))
             }
             requireUnique(categories.map { it.id }, "category id")
             requireUnique(categories.map { it.name.lowercase() }, "category name")
             val categoryIds = categories.mapTo(HashSet()) { it.id }
 
-            val links = root.getJSONArray("recipeCategories").objects().map { o ->
+            val links = root.boundedArray("recipeCategories", MAX_ROWS).objects().map { o ->
                 RecipeCategoryCrossRef(o.getLong("recipeId"), o.getLong("categoryId"))
             }
             requireUnique(links.map { it.recipeId to it.categoryId }, "category link")
@@ -209,10 +224,10 @@ class BackupRepository @Inject constructor(
                 throw InvalidBackupException("Category link to an unknown recipe or category")
             }
 
-            val shopping = root.getJSONArray("shoppingItems").objects().map { o ->
+            val shopping = root.boundedArray("shoppingItems", MAX_ROWS).objects().map { o ->
                 ShoppingItemEntity(
                     id = o.getLong("id"),
-                    text = o.getString("text"),
+                    text = o.string("text"),
                     checked = o.getBoolean("checked"),
                     recipeId = if (o.isNull("recipeId")) null else o.getLong("recipeId"),
                     position = o.getInt("position"),
@@ -225,8 +240,8 @@ class BackupRepository @Inject constructor(
             }
 
             // Absent in v1 backups: the plan is then empty.
-            val plan = (root.optJSONArray("mealPlanEntries") ?: JSONArray()).objects().map { o ->
-                val date = o.getString("date")
+            val plan = (root.optJSONArray("mealPlanEntries")?.also { requireMaxRows(it, MAX_ROWS) } ?: JSONArray()).objects().map { o ->
+                val date = o.string("date")
                 try {
                     LocalDate.parse(date)
                 } catch (e: DateTimeParseException) {
@@ -256,9 +271,21 @@ class BackupRepository @Inject constructor(
 
     private fun JSONArray.objects(): List<JSONObject> = List(length()) { getJSONObject(it) }
 
-    private fun JSONObject.optNullableString(key: String): String? = if (isNull(key)) null else getString(key)
+    /** The array under [key], rejected before any row is mapped when it holds more than [max] rows. */
+    private fun JSONObject.boundedArray(key: String, max: Int): JSONArray = getJSONArray(key).also { requireMaxRows(it, max) }
 
-    private fun JSONObject.optNullableInt(key: String): Int? = if (isNull(key)) null else getInt(key)
+    private fun requireMaxRows(array: JSONArray, max: Int) {
+        if (array.length() > max) throw InvalidBackupException("Too many rows")
+    }
+
+    private fun JSONObject.string(key: String, max: Int = MAX_STRING_CHARS): String =
+        getString(key).also { if (it.length > max) throw InvalidBackupException("A text value is too long") }
+
+    private fun JSONObject.optNullableString(key: String): String? = if (isNull(key)) null else string(key)
+
+    /** Minutes are display-only: an out-of-range value becomes null instead of failing the restore. */
+    private fun JSONObject.optNullableMinutes(key: String): Int? =
+        if (isNull(key)) null else getInt(key).takeIf { it in 0..MAX_MINUTES }
 
     private fun lineJson(id: Long, recipeId: Long, position: Int, text: String, isHeader: Boolean) =
         JSONObject().put("id", id).put("recipeId", recipeId).put("position", position).put("text", text).put("isHeader", isHeader)
@@ -288,5 +315,14 @@ class BackupRepository @Inject constructor(
     companion object {
         const val FORMAT_NAME = "postpole-backup"
         const val FORMAT_VERSION = 3
+
+        private const val MAX_RECIPES = 20_000
+        private const val MAX_CATEGORIES = 5_000
+        private const val MAX_ROWS = 500_000
+        private const val MAX_TITLE_CHARS = 2_000
+        private const val MAX_LINE_CHARS = 50_000
+        private const val MAX_STRING_CHARS = 500_000
+        private const val MAX_SERVINGS = 100_000.0
+        private const val MAX_MINUTES = 1_000_000
     }
 }

@@ -374,9 +374,9 @@ private fun DetailContent(state: RecipeDetailUiState, viewModel: RecipeDetailVie
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(recipe.title, style = MaterialTheme.typography.displayMedium)
                 if (recipe.rating > 0) {
-                    val cd = stringResource(R.string.detail_rating_stars, recipe.rating)
+                    val cd = stringResource(R.string.detail_rating_stars, recipe.rating.coerceIn(0, 5))
                     Text(
-                        "★".repeat(recipe.rating) + "☆".repeat(5 - recipe.rating),
+                        ratingStars(recipe.rating),
                         style = MaterialTheme.typography.titleMedium,
                         color = MaterialTheme.colorScheme.tertiary,
                         modifier = Modifier.semantics { contentDescription = cd },

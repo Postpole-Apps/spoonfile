@@ -360,6 +360,8 @@
     <string name="backup_imported_generic">Backup restaurado.</string>
     <string name="backup_import_invalid">Este não é um arquivo de backup válido ou é de uma versão mais recente do aplicativo. Nada foi alterado.</string>
     <string name="backup_import_failed">Não foi possível ler o arquivo. Nada foi alterado.</string>
+    <!-- NEEDS NATIVE REVIEW -->
+    <string name="backup_import_too_large">Esse backup é grande demais para ser restaurado neste telefone. Nada foi alterado.</string>
     <string name="update_ready_title">Atualização pronta</string>
     <string name="update_ready_message">Uma nova versão foi baixada. Reinicie para concluir a instalação.</string>
     <string name="update_restart">Reiniciar</string>

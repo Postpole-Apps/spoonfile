@@ -642,10 +642,10 @@ private fun RecipeGridCard(recipe: RecipeEntity, viewModel: RecipeListViewModel,
 }
 
 @Composable
-private fun RecipeMeta(recipe: RecipeEntity) {
+internal fun RecipeMeta(recipe: RecipeEntity) {
     val minutes = recipe.totalMinutes ?: recipe.cookMinutes
     val parts = buildList {
-        if (recipe.rating > 0) add("★".repeat(recipe.rating))
+        if (recipe.rating > 0) add("★".repeat(recipe.rating.coerceIn(0, 5)))
         if (minutes != null) add(stringResource(R.string.detail_minutes, minutes))
     }
     if (parts.isNotEmpty()) {

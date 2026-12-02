@@ -68,3 +68,9 @@ fun connectedShape(index: Int, count: Int): Shape {
 }
 
 val ConnectedListGap: Dp = ConnectedGap
+
+/** "★★★☆☆" for [rating], always five characters: the value is clamped to 0..5 before drawing. */
+fun ratingStars(rating: Int): String {
+    val n = rating.coerceIn(0, 5)
+    return "★".repeat(n) + "☆".repeat(5 - n)
+}

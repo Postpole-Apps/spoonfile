@@ -444,6 +444,7 @@ private fun rememberEventMessages(): (SettingsEvent) -> String {
     val imported = stringResource(R.string.backup_imported_generic)
     val importInvalid = stringResource(R.string.backup_import_invalid)
     val importFailed = stringResource(R.string.backup_import_failed)
+    val importTooLarge = stringResource(R.string.backup_import_too_large)
     return { event ->
         when (event) {
             is SettingsEvent.Exported -> exported
@@ -451,6 +452,7 @@ private fun rememberEventMessages(): (SettingsEvent) -> String {
             is SettingsEvent.Imported -> imported
             SettingsEvent.ImportInvalid -> importInvalid
             SettingsEvent.ImportFailed -> importFailed
+            SettingsEvent.ImportTooLarge -> importTooLarge
         }
     }
 }

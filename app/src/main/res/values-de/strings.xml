@@ -351,6 +351,8 @@
     <string name="backup_imported_generic">Sicherung wiederhergestellt.</string>
     <string name="backup_import_invalid">Das ist keine gültige Sicherungsdatei oder sie stammt von einer neueren Version der App. Es wurde nichts geändert.</string>
     <string name="backup_import_failed">Die Datei konnte nicht gelesen werden. Es wurde nichts geändert.</string>
+    <!-- NEEDS NATIVE REVIEW -->
+    <string name="backup_import_too_large">Diese Sicherung ist zu groß, um sie auf diesem Telefon wiederherzustellen. Es wurde nichts geändert.</string>
     <string name="update_ready_title">Update bereit</string>
     <string name="update_ready_message">Eine neue Version wurde heruntergeladen. Starte neu, um die Installation abzuschließen.</string>
     <string name="update_restart">Neu starten</string>
