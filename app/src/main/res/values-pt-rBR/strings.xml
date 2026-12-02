@@ -293,7 +293,8 @@
     <string name="upgrade_to_pro">Fazer upgrade para o Pro</string>
     <string name="pro_unlocked">Pro desbloqueado</string>
     <string name="settings_pro_card_hint">Receitas ilimitadas e importação de arquivos completos. Pague uma vez.</string>
-    <string name="settings_pro_card_hint_with_no_ads">Receitas ilimitadas, importação de arquivos completos e sem anúncios. Pague uma vez.</string>
+    <!-- NEEDS NATIVE REVIEW -->
+    <string name="settings_pro_card_hint_with_no_ads">Receitas ilimitadas, importação de arquivos completos e anúncios removidos. Pague uma vez.</string>
     <!-- NEEDS NATIVE REVIEW -->
     <string name="pro_feature_no_ads">Remover anúncios</string>
     <string name="pro_feature_no_ads_hint">Remove todos os anúncios do Spoonfile, para sempre</string>

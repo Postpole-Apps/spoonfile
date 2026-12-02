@@ -285,7 +285,8 @@
     <string name="upgrade_to_pro">Auf Pro upgraden</string>
     <string name="pro_unlocked">Pro freigeschaltet</string>
     <string name="settings_pro_card_hint">Unbegrenzt viele Rezepte und Import ganzer Dateien. Einmal zahlen.</string>
-    <string name="settings_pro_card_hint_with_no_ads">Unbegrenzt viele Rezepte, Import ganzer Dateien und keine Werbung. Einmal zahlen.</string>
+    <!-- NEEDS NATIVE REVIEW -->
+    <string name="settings_pro_card_hint_with_no_ads">Unbegrenzt viele Rezepte, Import ganzer Dateien und Werbung entfernt. Einmal zahlen.</string>
     <!-- NEEDS NATIVE REVIEW -->
     <string name="pro_feature_no_ads">Werbung entfernen</string>
     <string name="pro_feature_no_ads_hint">Entfernt jede Werbung in Spoonfile, für immer</string>
