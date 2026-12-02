@@ -90,8 +90,12 @@ class RecipeListViewModel @Inject constructor(
     private val analytics: Analytics = NoOpAnalytics,
 ) : ViewModel() {
 
-    /** Today's date; replaceable in tests. */
+    /** Today's date; replaceable in tests. Replacing it re-seeds [todayDate] so the new clock applies at once. */
     internal var today: () -> LocalDate = { LocalDate.now() }
+        set(value) {
+            field = value
+            todayDate.value = value()
+        }
 
     private val todayDate = MutableStateFlow(today())
 
