@@ -30,11 +30,13 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
+import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
@@ -330,6 +332,128 @@ class RecipeListViewModelTest {
             listOf(AnalyticsEvents.TODAY_PLAN_TAP to mapOf<String, Any>(AnalyticsParams.TARGET to "cook")),
             analytics.events.toList(),
         )
+    }
+
+    private val settings get() = SettingsRepository(dataStore)
+
+    private suspend fun awaitStoredSort(sort: RecipeSort) {
+        withContext(Dispatchers.Default) { withTimeout(10_000) { settings.recipeSort.first { it == sort } } }
+    }
+
+    private suspend fun awaitStoredGrid(grid: Boolean) {
+        withContext(Dispatchers.Default) { withTimeout(10_000) { settings.recipeGrid.first { it == grid } } }
+    }
+
+    @Test
+    fun savedSortAndGrid_areAppliedOnStart() = runTest {
+        settings.setRecipeSort(RecipeSort.AZ)
+        settings.setRecipeGrid(true)
+        vm = newVm(BillingRepository(IdleGateway(), dataStore, scope, log = {}))
+        val job = launchCollect { it.loaded }
+        assertEquals(RecipeSort.AZ, vm.state.value.sort)
+        assertTrue(vm.state.value.grid)
+        job.cancel()
+    }
+
+    @Test
+    fun listIsNotLoadedUntilSavedChoicesAreApplied() = runTest {
+        settings.setRecipeSort(RecipeSort.AZ)
+        val main = StandardTestDispatcher()
+        Dispatchers.setMain(main)
+        vm = newVm(BillingRepository(IdleGateway(), dataStore, scope, log = {}))
+        val job = scope.launch { vm.state.collect { } }
+        assertFalse(vm.state.value.loaded)
+        main.scheduler.advanceUntilIdle()
+        val state = awaitState { it.loaded }
+        assertEquals(RecipeSort.AZ, state.sort)
+        job.cancel()
+    }
+
+    @Test
+    fun userTapBeforeSavedValuesArrive_wins() = runTest {
+        settings.setRecipeSort(RecipeSort.AZ)
+        settings.setRecipeGrid(true)
+        val main = StandardTestDispatcher()
+        Dispatchers.setMain(main)
+        vm = newVm(BillingRepository(IdleGateway(), dataStore, scope, log = {}))
+        val job = scope.launch { vm.state.collect { } }
+        vm.setSort(RecipeSort.RATING)
+        vm.toggleGrid()
+        main.scheduler.advanceUntilIdle()
+        val state = awaitState { it.loaded }
+        assertEquals(RecipeSort.RATING, state.sort)
+        assertTrue(state.grid)
+        awaitStoredSort(RecipeSort.RATING)
+        awaitStoredGrid(true)
+        job.cancel()
+    }
+
+    @Test
+    fun setSort_persistsTheChoice() = runTest {
+        val job = launchCollect { it.loaded }
+        vm.setSort(RecipeSort.LAST_COOKED)
+        awaitStoredSort(RecipeSort.LAST_COOKED)
+        assertEquals(RecipeSort.LAST_COOKED, awaitState { it.sort == RecipeSort.LAST_COOKED }.sort)
+        job.cancel()
+    }
+
+    @Test
+    fun toggleGrid_persistsTheChoice() = runTest {
+        val job = launchCollect { it.loaded }
+        vm.toggleGrid()
+        awaitStoredGrid(true)
+        vm.toggleGrid()
+        awaitStoredGrid(false)
+        job.cancel()
+    }
+
+    @Test
+    fun favoritesQueryAndCategory_areNotPersisted() = runTest {
+        val id = db.categoryDao().getOrCreate("soup")
+        val job = launchCollect { it.loaded }
+        vm.setQuery("x")
+        vm.toggleFavoritesOnly()
+        vm.selectCategory(id)
+        awaitState { it.query == "x" && it.favoritesOnly && it.selectedCategoryId == id }
+        job.cancel()
+
+        vm = newVm(BillingRepository(IdleGateway(), dataStore, scope, log = {}))
+        val job2 = launchCollect { it.loaded }
+        assertEquals("", vm.state.value.query)
+        assertFalse(vm.state.value.favoritesOnly)
+        assertEquals(null, vm.state.value.selectedCategoryId)
+        job2.cancel()
+    }
+
+    @Test
+    fun settingsReadFailure_stillMarksLoaded() = runTest {
+        // Only the first read (the saved sort) fails; the other settings flows keep working.
+        val reads = java.util.concurrent.atomic.AtomicInteger()
+        val broken = object : androidx.datastore.core.DataStore<androidx.datastore.preferences.core.Preferences> {
+            override val data: Flow<androidx.datastore.preferences.core.Preferences> =
+                kotlinx.coroutines.flow.flow {
+                    if (reads.getAndIncrement() == 0) throw java.io.IOException("corrupt")
+                    emitAll(dataStore.data)
+                }
+
+            override suspend fun updateData(
+                transform: suspend (androidx.datastore.preferences.core.Preferences) -> androidx.datastore.preferences.core.Preferences,
+            ) = dataStore.updateData(transform)
+        }
+        val failing = RecipeListViewModel(
+            repo,
+            db.categoryDao(),
+            BillingRepository(IdleGateway(), dataStore, scope, log = {}),
+            SettingsRepository(broken),
+            mealPlan = plan,
+            analytics = analytics,
+        )
+        vm = failing
+        val job = scope.launch { vm.state.collect { } }
+        val state = awaitState { it.loaded }
+        assertEquals(RecipeSort.RECENT, state.sort)
+        assertFalse(state.grid)
+        job.cancel()
     }
 
     /** Room emits on its own threads, so wait (in real time) for the state to settle. */

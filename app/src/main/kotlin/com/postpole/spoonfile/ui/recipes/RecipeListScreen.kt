@@ -1,5 +1,6 @@
 package com.postpole.spoonfile.ui.recipes
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -98,6 +99,18 @@ import com.postpole.spoonfile.ui.recipe.connectedShape
 import com.postpole.spoonfile.ui.theme.ConnectedGap
 import com.postpole.spoonfile.ui.theme.FabShape
 import com.postpole.spoonfile.ui.theme.SpoonfilePolygons
+
+@StringRes
+internal fun sortLabelRes(sort: RecipeSort): Int = when (sort) {
+    RecipeSort.RECENT -> R.string.sort_recent
+    RecipeSort.AZ -> R.string.sort_az
+    RecipeSort.RATING -> R.string.sort_rating
+    RecipeSort.LAST_COOKED -> R.string.sort_last_cooked
+}
+
+@StringRes
+internal fun sortHeadingRes(sort: RecipeSort): Int =
+    if (sort == RecipeSort.RECENT) R.string.recipes_recent else sortLabelRes(sort)
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -204,13 +217,15 @@ fun RecipeListScreen(
                 // (which pad for it themselves) must not add it a second time.
                 .then(if (showBanner) Modifier.consumeWindowInsets(WindowInsets.navigationBars) else Modifier),
         ) {
-            if (state.isEmptyLibrary) {
+            // Blank until the saved Sort / List-Grid are applied, so the default Recent / List never flashes.
+            val body = recipesBody(state.loaded, state.isEmptyLibrary)
+            if (body == RecipesBody.EMPTY) {
                 EmptyState(
                     onPasteLink = { viewModel.onAddAction(AddAction.PASTE_LINK) },
                     onScan = { viewModel.onAddAction(AddAction.SCAN_PAGE) },
                     onImport = { viewModel.onAddAction(AddAction.IMPORT_FILE) },
                 )
-            } else {
+            } else if (body == RecipesBody.LIST) {
                 RecipeGrid(
                     state,
                     viewModel,
@@ -307,12 +322,7 @@ private fun ListToolbar(state: RecipeListUiState, viewModel: RecipeListViewModel
             Icon(painterResource(R.drawable.ic_sort), contentDescription = stringResource(R.string.toolbar_sort))
         }
         DropdownMenu(expanded = sortMenu, onDismissRequest = { sortMenu = false }) {
-            listOf(
-                RecipeSort.RECENT to R.string.sort_recent,
-                RecipeSort.AZ to R.string.sort_az,
-                RecipeSort.RATING to R.string.sort_rating,
-                RecipeSort.LAST_COOKED to R.string.sort_last_cooked,
-            ).forEach { (sort, label) ->
+            RecipeSort.entries.map { it to sortLabelRes(it) }.forEach { (sort, label) ->
                 DropdownMenuItem(
                     text = { Text(stringResource(label)) },
                     onClick = {
@@ -409,7 +419,7 @@ private fun RecipeGrid(
             }
         }
         item(span = full) {
-            Text(stringResource(R.string.recipes_recent), style = MaterialTheme.typography.titleLarge)
+            Text(stringResource(sortHeadingRes(state.sort)), style = MaterialTheme.typography.titleLarge)
         }
         if (state.recipes.isEmpty()) {
             item(span = full) {
@@ -659,6 +669,15 @@ internal fun RecipeMeta(recipe: RecipeEntity) {
     lastCookedText(recipe.lastCookedAt)?.let {
         Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
+}
+
+/** What the Recipes body shows. [BLANK] until the saved choices are restored. */
+internal enum class RecipesBody { BLANK, EMPTY, LIST }
+
+internal fun recipesBody(loaded: Boolean, isEmptyLibrary: Boolean): RecipesBody = when {
+    !loaded -> RecipesBody.BLANK
+    isEmptyLibrary -> RecipesBody.EMPTY
+    else -> RecipesBody.LIST
 }
 
 @Composable

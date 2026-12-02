@@ -3,6 +3,8 @@ package com.postpole.spoonfile.data
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.stringPreferencesKey
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.Dispatchers
@@ -45,7 +47,48 @@ class SettingsRepositoryTest {
     }
 
     @Test
-    fun savedThemeSurvivesARestart() = runBlocking {
+    fun recipeSort_defaultsToRecent() = runBlocking {
+        val repo = SettingsRepository(openStore(File(tmp.root, "prefs.preferences_pb")))
+        assertEquals(RecipeSort.RECENT, repo.recipeSort.first())
+    }
+
+    @Test
+    fun recipeSort_savedSortSurvivesARestart() = runBlocking {
+        val file = File(tmp.root, "prefs.preferences_pb")
+        for (sort in RecipeSort.entries) {
+            SettingsRepository(openStore(file)).setRecipeSort(sort)
+            restart()
+            assertEquals(sort, SettingsRepository(openStore(file)).recipeSort.first())
+            restart()
+        }
+    }
+
+    @Test
+    fun recipeSort_unknownStoredValue_fallsBackToRecent() = runBlocking {
+        val store = openStore(File(tmp.root, "prefs.preferences_pb"))
+        val repo = SettingsRepository(store)
+        for (bad in listOf("BOGUS", "")) {
+            store.edit { it[stringPreferencesKey("recipe_sort")] = bad }
+            assertEquals(RecipeSort.RECENT, repo.recipeSort.first())
+        }
+    }
+
+    @Test
+    fun recipeGrid_defaultsToFalse() = runBlocking {
+        val repo = SettingsRepository(openStore(File(tmp.root, "prefs.preferences_pb")))
+        assertEquals(false, repo.recipeGrid.first())
+    }
+
+    @Test
+    fun recipeGrid_savedValueSurvivesARestart() = runBlocking {
+        val file = File(tmp.root, "prefs.preferences_pb")
+        SettingsRepository(openStore(file)).setRecipeGrid(true)
+        restart()
+        assertEquals(true, SettingsRepository(openStore(file)).recipeGrid.first())
+    }
+
+    @Test
+    fun savedThemeSurvivesARestart()= runBlocking {
         val file = File(tmp.root, "prefs.preferences_pb")
         for (mode in listOf(ThemeMode.LIGHT, ThemeMode.DARK)) {
             SettingsRepository(openStore(file)).setThemeMode(mode)
