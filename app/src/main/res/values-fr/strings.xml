@@ -360,6 +360,8 @@
     <string name="backup_imported_generic">Sauvegarde restaurée.</string>
     <string name="backup_import_invalid">Ce n\'est pas un fichier de sauvegarde valide, ou il provient d\'une version plus récente de l\'appli. Rien n\'a été modifié.</string>
     <string name="backup_import_failed">Impossible de lire le fichier. Rien n\'a été modifié.</string>
+    <!-- NEEDS NATIVE REVIEW -->
+    <string name="backup_import_too_large">Cette sauvegarde est trop volumineuse pour être restaurée sur ce téléphone. Rien n\'a été modifié.</string>
     <string name="update_ready_title">Mise à jour prête</string>
     <string name="update_ready_message">Une nouvelle version a été téléchargée. Redémarrez pour terminer l\'installation.</string>
     <string name="update_restart">Redémarrer</string>

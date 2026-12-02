@@ -12,6 +12,9 @@ object AnalyticsEvents {
     const val BACKUP_EXPORTED = "backup_exported"
     const val BACKUP_IMPORTED = "backup_imported"
 
+    /** A Restore was rejected. Params: REASON only (a BackupRejection id). */
+    const val BACKUP_IMPORT_REJECTED = "backup_import_rejected"
+
     // --- Remove ads (see docs/ads-analytics.md). Params: PRODUCT_ID, PRICE_MICROS, CURRENCY only. ---
 
     /** The Remove ads offer was shown to the user. */
@@ -89,6 +92,7 @@ object AnalyticsParams {
     const val FORMAT = "format"
     const val IMPORT_SOURCE = "import_source"
     const val RESULT = "result"
+    const val REASON = "reason"
     const val PRODUCT_ID = "product_id"
     const val PRICE_MICROS = "price_micros"
 

@@ -11,6 +11,7 @@ import com.postpole.spoonfile.analytics.AnalyticsParams
 import com.postpole.spoonfile.billing.BillingProduct
 import com.postpole.spoonfile.billing.BillingRepository
 import com.postpole.spoonfile.data.BackupRepository
+import com.postpole.spoonfile.data.BackupRejection
 import com.postpole.spoonfile.data.InvalidBackupException
 import com.postpole.spoonfile.data.RecipeRepository
 import com.postpole.spoonfile.data.SettingsRepository
@@ -37,6 +38,16 @@ sealed interface SettingsEvent {
     data class Imported(val count: Int) : SettingsEvent
     data object ImportInvalid : SettingsEvent
     data object ImportFailed : SettingsEvent
+    data object ImportTooLarge : SettingsEvent
+}
+
+/** The snackbar for a failed Restore; null when the coroutine was cancelled (nothing to show). */
+internal fun restoreFailureEvent(e: Throwable): SettingsEvent? = when {
+    e is CancellationException -> null
+    e is InvalidBackupException ->
+        if (e.reason == BackupRejection.TOO_LARGE) SettingsEvent.ImportTooLarge else SettingsEvent.ImportInvalid
+    e is OutOfMemoryError -> SettingsEvent.ImportTooLarge
+    else -> SettingsEvent.ImportFailed
 }
 
 @HiltViewModel
@@ -136,25 +147,44 @@ class SettingsViewModel @Inject constructor(
     /** Restore is never limited by the free recipe cap. */
     fun restoreBackup(resolver: ContentResolver, uri: Uri) {
         viewModelScope.launch {
-            try {
-                val count = withContext(Dispatchers.IO) {
+            val event = runRestore(analytics) {
+                withContext(Dispatchers.IO) {
                     val input = resolver.openInputStream(uri) ?: error("Could not open $uri for reading")
                     input.use { backup.importZip(it) }
                 }
-                analytics.logEvent(AnalyticsEvents.BACKUP_IMPORTED, mapOf(AnalyticsParams.ITEM_COUNT to count))
-                _events.trySend(SettingsEvent.Imported(count))
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: InvalidBackupException) {
-                // User picked a wrong/newer file: expected, not a crash-worthy event.
-                _events.trySend(SettingsEvent.ImportInvalid)
-            } catch (e: Exception) {
-                analytics.recordNonFatal(BackupException("Import failed", e))
-                _events.trySend(SettingsEvent.ImportFailed)
             }
+            _events.trySend(event)
         }
     }
 }
+
+/**
+ * Runs a Restore and turns its outcome into the snackbar event, logging analytics on the way. Rethrows
+ * cancellation; an [OutOfMemoryError] is caught so a huge file never kills the app.
+ */
+internal suspend fun runRestore(analytics: Analytics, restore: suspend () -> Int): SettingsEvent =
+    try {
+        val count = restore()
+        analytics.logEvent(AnalyticsEvents.BACKUP_IMPORTED, mapOf(AnalyticsParams.ITEM_COUNT to count))
+        SettingsEvent.Imported(count)
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: InvalidBackupException) {
+        // User picked a wrong/newer/too large file: expected, not a crash-worthy event.
+        analytics.logEvent(AnalyticsEvents.BACKUP_IMPORT_REJECTED, mapOf(AnalyticsParams.REASON to e.reason.id))
+        restoreFailureEvent(e) ?: SettingsEvent.ImportInvalid
+    } catch (e: OutOfMemoryError) {
+        // The repository already removed its temp photo folder; nothing was changed.
+        analytics.recordNonFatal(BackupException("Import ran out of memory", e))
+        analytics.logEvent(
+            AnalyticsEvents.BACKUP_IMPORT_REJECTED,
+            mapOf(AnalyticsParams.REASON to BackupRejection.TOO_LARGE.id),
+        )
+        restoreFailureEvent(e) ?: SettingsEvent.ImportTooLarge
+    } catch (e: Exception) {
+        analytics.recordNonFatal(BackupException("Import failed", e))
+        restoreFailureEvent(e) ?: SettingsEvent.ImportFailed
+    }
 
 /**
  * Decides whether the Settings Remove ads row is shown, and logs `remove_ads_paywall_view` only when it is.

@@ -248,4 +248,114 @@ class BackupRepositoryTest {
         assertEquals(1, import(zipOf("backup.json" to json)))
         assertEquals(null, db.recipeDao().allRecipes().single().imageFile)
     }
+
+    // --- bounds and rejection reasons ---
+
+    private fun recipeJson(id: Long, edit: JSONObject.() -> Unit = {}) = JSONObject()
+        .put("id", id).put("uid", "u$id").put("title", "T").put("rating", 3).put("favorite", false)
+        .put("origin", "MANUAL").put("createdAt", 1).put("updatedAt", 1).also(edit)
+
+    private fun backupJson(recipe: JSONObject.() -> Unit = {}, edit: JSONObject.() -> Unit = {}) = JSONObject()
+        .put("format", "postpole-backup").put("version", 3).put("exportedAt", 1)
+        .put("recipes", org.json.JSONArray().put(recipeJson(1, recipe)))
+        .put("ingredients", org.json.JSONArray()).put("steps", org.json.JSONArray())
+        .put("categories", org.json.JSONArray()).put("recipeCategories", org.json.JSONArray())
+        .put("shoppingItems", org.json.JSONArray()).put("mealPlanEntries", org.json.JSONArray())
+        .also(edit)
+
+    private fun parseRecipe(edit: JSONObject.() -> Unit) = repo.parse(backupJson(edit).toString(), emptySet()).recipes.single()
+
+    private fun assertRejected(reason: BackupRejection, json: JSONObject) {
+        val e = assertThrows(InvalidBackupException::class.java) { repo.parse(json.toString(), emptySet()) }
+        assertEquals(reason, e.reason)
+    }
+
+    @Test fun parse_ratingAboveFive_isClampedToFive() = assertEquals(5, parseRecipe { put("rating", 9) }.rating)
+
+    @Test fun parse_negativeRating_isClampedToZero() = assertEquals(0, parseRecipe { put("rating", -1) }.rating)
+
+    @Test fun parse_hugeRating_isClampedToFive() = assertEquals(5, parseRecipe { put("rating", 2_000_000_000) }.rating)
+
+    @Test fun parse_servingsZeroNegativeOrHuge_becomeNull() {
+        for (v in listOf(0.0, -4.0, 1e300, 100_000.5)) assertEquals(null, parseRecipe { put("servings", v) }.servings)
+    }
+
+    @Test fun parse_servingsValid_isKept() {
+        assertEquals(4.0, parseRecipe { put("servings", 4.0) }.servings)
+        assertEquals(100_000.0, parseRecipe { put("servings", 100_000.0) }.servings)
+    }
+
+    @Test fun parse_negativeOrHugeMinutes_becomeNull() {
+        val r = parseRecipe { put("prepMinutes", -1).put("cookMinutes", 1_000_001).put("totalMinutes", Int.MAX_VALUE) }
+        assertEquals(listOf(null, null, null), listOf(r.prepMinutes, r.cookMinutes, r.totalMinutes))
+    }
+
+    @Test fun parse_validMinutes_areKept() {
+        val r = parseRecipe { put("prepMinutes", 0).put("cookMinutes", 25).put("totalMinutes", 1_000_000) }
+        assertEquals(listOf(0, 25, 1_000_000), listOf(r.prepMinutes, r.cookMinutes, r.totalMinutes))
+    }
+
+    @Test fun parse_titleOver2000Chars_isInvalidData() {
+        assertEquals(2000, parseRecipe { put("title", "a".repeat(2000)) }.title.length)
+        assertRejected(BackupRejection.INVALID_DATA, backupJson({ put("title", "a".repeat(2001)) }))
+    }
+
+    @Test fun parse_stepOver50000Chars_isInvalidData() {
+        fun withStep(n: Int) = backupJson().also {
+            it.put("steps", org.json.JSONArray().put(
+                JSONObject().put("id", 1).put("recipeId", 1).put("position", 0).put("text", "a".repeat(n)).put("isHeader", false),
+            ))
+        }
+        assertEquals(1, repo.parse(withStep(50_000).toString(), emptySet()).steps.size)
+        assertRejected(BackupRejection.INVALID_DATA, withStep(50_001))
+    }
+
+    @Test fun parse_noteOver500000Chars_isInvalidData() {
+        assertEquals(500_000, parseRecipe { put("notes", "a".repeat(500_000)) }.notes!!.length)
+        assertRejected(BackupRejection.INVALID_DATA, backupJson({ put("notes", "a".repeat(500_001)) }))
+    }
+
+    @Test fun parse_moreThanMaxRecipes_isInvalidData() {
+        fun withRecipes(n: Int) = backupJson().put("recipes", org.json.JSONArray().also { a -> for (i in 1..n) a.put(JSONObject().put("id", i)) })
+        // Rows are not even mapped (they lack required fields), so only the count check can reject them as such.
+        assertRejected(BackupRejection.INVALID_DATA, withRecipes(20_001))
+        val e = assertThrows(InvalidBackupException::class.java) { repo.parse(withRecipes(20_001).toString(), emptySet()) }
+        assertEquals("Too many rows", e.message)
+    }
+
+    @Test fun parse_moreThanMaxIngredients_isInvalidData() {
+        val rows = org.json.JSONArray().also { a -> repeat(500_001) { a.put(JSONObject()) } }
+        val e = assertThrows(InvalidBackupException::class.java) { repo.parse(backupJson().put("ingredients", rows).toString(), emptySet()) }
+        assertEquals("Too many rows", e.message)
+        assertEquals(BackupRejection.INVALID_DATA, e.reason)
+    }
+
+    @Test fun parse_newerVersion_reasonIsNewerVersion() = assertRejected(BackupRejection.NEWER_VERSION, backupJson(edit = { put("version", 4) }))
+
+    @Test fun parse_wrongFormat_reasonIsNotBackup() = assertRejected(BackupRejection.NOT_BACKUP, backupJson(edit = { put("format", "other") }))
+
+    @Test fun parse_malformedJson_reasonIsInvalidData() {
+        val e = assertThrows(InvalidBackupException::class.java) { repo.parse("not json", emptySet()) }
+        assertEquals(BackupRejection.INVALID_DATA, e.reason)
+    }
+
+    @Test fun parse_versionZero_reasonIsInvalidData() = assertRejected(BackupRejection.INVALID_DATA, backupJson(edit = { put("version", 0) }))
+
+    @Test
+    fun importZip_rejectedFile_leavesDatabaseAndPhotosUntouched_andRemovesTempFolder() = runBlocking {
+        File(imagesDir, "keep.jpg").writeBytes(byteArrayOf(4, 2))
+        addRecipe("keep", "Keep", image = "keep.jpg")
+        val before = snapshot()
+        val bad = zipOf(
+            "images/new.jpg" to byteArrayOf(1, 2, 3),
+            "backup.json" to backupJson(edit = { put("version", 99) }).toString().toByteArray(),
+        )
+
+        val e = assertThrows(InvalidBackupException::class.java) { runBlocking { import(bad) } }
+
+        assertEquals(BackupRejection.NEWER_VERSION, e.reason)
+        assertEquals(before, snapshot())
+        assertArrayEquals(byteArrayOf(4, 2), File(imagesDir, "keep.jpg").readBytes())
+        assertEquals(listOf("images"), imagesDir.parentFile!!.list()!!.toList())
+    }
 }
