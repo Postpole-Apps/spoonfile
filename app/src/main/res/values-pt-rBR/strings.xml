@@ -200,6 +200,10 @@
     <string name="detail_share">Compartilhar</string>
     <string name="detail_edit">Editar</string>
     <string name="detail_more">Mais</string>
+    <!-- NEEDS NATIVE REVIEW -->
+    <string name="detail_duplicate">Duplicar receita</string>
+    <string name="detail_duplicate_title">%1$s (cópia)</string>
+    <string name="detail_duplicate_failed">Não foi possível duplicar a receita. Tente novamente.</string>
     <string name="detail_delete">Excluir receita</string>
     <string name="detail_delete_title">Excluir esta receita?</string>
     <string name="detail_delete_message">Isso remove a receita e a foto dela do seu dispositivo. Não é possível desfazer.</string>

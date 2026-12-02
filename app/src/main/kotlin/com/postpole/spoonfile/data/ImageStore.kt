@@ -19,6 +19,26 @@ open class ImageStore(val dir: File) {
 
     open fun delete(name: String): Boolean = resolve(name).delete()
 
+    /**
+     * Copies the stored photo [name] to a new `<uuid>.jpg` in [dir] and returns the new name. Null if the source is
+     * missing or the copy fails (a partial file is removed). The copy is a separate file so deleting one recipe's
+     * photo never removes another's.
+     */
+    open fun copy(name: String): String? {
+        val source = resolve(name)
+        if (!source.isFile) return null
+        dir.mkdirs()
+        val newName = "${UUID.randomUUID()}.jpg"
+        val target = File(dir, newName)
+        return try {
+            source.inputStream().use { input -> target.outputStream().use { input.copyTo(it) } }
+            newName
+        } catch (_: java.io.IOException) {
+            target.delete()
+            null
+        }
+    }
+
     /** Decodes image bytes, downsamples to at most [MAX_EDGE] px on the long edge, saves as JPEG. */
     open fun save(bytes: ByteArray): String {
         val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }

@@ -4,7 +4,9 @@ import com.postpole.spoonfile.di.IoDispatcher
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
+import java.util.UUID
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlin.math.max
@@ -51,6 +53,39 @@ class RecipeRepository @Inject constructor(
         return id
     }
 
+    /**
+     * Copies recipe [id] (text, source, ingredients, steps, categories and a separate photo file) into a new recipe
+     * titled `titleFormat(title)` capped at [TITLE_MAX]. Rating, favourite and last-cooked are reset. Null if the
+     * recipe is gone. The recipe-count cap is the caller's job.
+     */
+    suspend fun duplicate(id: Long, titleFormat: (String) -> String, now: Long): Long? = withContext(io) {
+        val source = dao.observeDetails(id).first() ?: return@withContext null
+        val r = source.recipe
+        val photo = r.imageFile?.let(images::copy)
+        val copy = r.copy(
+            id = 0,
+            uid = UUID.randomUUID().toString(),
+            title = titleFormat(r.title).take(TITLE_MAX),
+            imageFile = photo,
+            rating = 0,
+            favorite = false,
+            lastCookedAt = null,
+            createdAt = now,
+            updatedAt = now,
+        )
+        try {
+            upsertWithChildren(
+                copy,
+                source.ingredients.map { it.copy(id = 0, recipeId = 0) },
+                source.steps.map { it.copy(id = 0, recipeId = 0) },
+                source.categories.map { it.id },
+            )
+        } catch (e: Exception) {
+            photo?.let { images.delete(it) }
+            throw e
+        }
+    }
+
     /** Records that Cook mode was finished for [id]. One timestamp (overwrites); does not touch `updatedAt`. */
     suspend fun markCooked(id: Long, nowMillis: Long = System.currentTimeMillis()) = dao.markCooked(id, nowMillis)
 
@@ -93,6 +128,8 @@ class RecipeRepository @Inject constructor(
     suspend fun canAdd(isPro: Boolean, n: Int = 1): Boolean = remainingSlots(isPro) >= n
 
     companion object {
+        const val TITLE_MAX = 200
+
         /** Escapes backslash, `%` and `_` so text matches literally under `LIKE ... ESCAPE '\'`. */
         fun escapeLike(query: String): String =
             query.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
