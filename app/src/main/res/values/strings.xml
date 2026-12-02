@@ -82,6 +82,13 @@
         <item quantity="one">%d item added to your shopping list</item>
         <item quantity="other">%d items added to your shopping list</item>
     </plurals>
+    <string name="shopping_remove_item_cd">Remove %1$s</string>
+    <string name="shopping_item_removed">%1$s removed</string>
+    <string name="shopping_undo">Undo</string>
+    <plurals name="shopping_cleared">
+        <item quantity="one">%d checked item cleared</item>
+        <item quantity="other">%d checked items cleared</item>
+    </plurals>
     <string name="toolbar_grid">Grid view</string>
     <string name="toolbar_list">List view</string>
     <string name="toolbar_favorites">Favourites only</string>

@@ -61,6 +61,14 @@ object AnalyticsEvents {
 
     /** The Play In-App Review flow was requested. Param: [AnalyticsParams.TRIGGER] (`recipes_10`) only. */
     const val REVIEW_PROMPT_REQUESTED = "review_prompt_requested"
+
+    // --- Shopping list remove / undo. Params: SOURCE (a [ShoppingRemoveSource] value) and ITEM_COUNT only. ---
+
+    /** One row was removed, or checked rows were cleared. [AnalyticsParams.ITEM_COUNT] = rows removed. */
+    const val SHOPPING_ITEMS_REMOVED = "shopping_items_removed"
+
+    /** The Undo after a remove / clear was tapped. [AnalyticsParams.ITEM_COUNT] = rows restored. */
+    const val SHOPPING_REMOVE_UNDONE = "shopping_remove_undone"
 }
 
 object AnalyticsParams {
@@ -74,6 +82,11 @@ object AnalyticsParams {
     const val RESULT = "result"
     const val PRODUCT_ID = "product_id"
     const val PRICE_MICROS = "price_micros"
+
+    /**
+     * An [AdPaywallSource] value on `ad_paywall_entry`; a [ShoppingRemoveSource] value on
+     * `shopping_items_removed` and `shopping_remove_undone`.
+     */
     const val SOURCE = "source"
 
     /**
@@ -114,6 +127,12 @@ object AdPaywallSource {
     const val SETTINGS_ROW = "settings_row"
     const val INTERSTITIAL_CLOSE = "interstitial_close"
     const val BANNER_OVERFLOW = "banner_overflow"
+}
+
+/** Values for [AnalyticsParams.SOURCE] on `shopping_items_removed` and `shopping_remove_undone`. */
+object ShoppingRemoveSource {
+    const val ROW = "row"
+    const val CLEAR_CHECKED = "clear_checked"
 }
 
 /** Values for [AnalyticsParams.RESULT] on `remove_ads_purchase_fail`. */

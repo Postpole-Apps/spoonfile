@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -21,6 +22,15 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import com.postpole.spoonfile.ui.findActivity
+import com.postpole.spoonfile.ui.showLatestSnackbar
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -62,13 +72,56 @@ import com.postpole.spoonfile.domain.QuantityScaler
 fun ShoppingListScreen(
     onBack: () -> Unit,
     viewModel: ShoppingListViewModel = hiltViewModel(),
+    banner: @Composable () -> Unit = { AdBanner(BuildConfig.AD_UNIT_BANNER_SHOPPING) },
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val otherLabel = stringResource(R.string.shopping_other)
     val shareTitle = stringResource(R.string.shopping_share)
+    val pendingUndo by viewModel.pendingUndo.collectAsStateWithLifecycle()
+    val snackbarHostState = remember { SnackbarHostState() }
+    val undoLabel = stringResource(R.string.shopping_undo)
+
+    LaunchedEffect(pendingUndo) {
+        val pending = pendingUndo ?: return@LaunchedEffect
+        val message = when (pending.kind) {
+            UndoKind.REMOVE -> {
+                val text = pending.items.single().text
+                val capped = if (text.length > MAX_SNACKBAR_ITEM_CHARS) text.take(MAX_SNACKBAR_ITEM_CHARS) + "…" else text
+                context.getString(R.string.shopping_item_removed, capped)
+            }
+            UndoKind.CLEAR_CHECKED -> context.resources.getQuantityString(
+                R.plurals.shopping_cleared,
+                pending.items.size,
+                pending.items.size,
+            )
+        }
+        val result = snackbarHostState.showLatestSnackbar(
+            message,
+            actionLabel = undoLabel,
+            withDismissAction = true,
+            duration = SnackbarDuration.Long,
+        )
+        when (result) {
+            SnackbarResult.ActionPerformed -> viewModel.undo()
+            SnackbarResult.Dismissed -> viewModel.clearUndo()
+        }
+    }
+    // Leaving the screen drops any pending Undo so coming back never shows a stale one.
+    // onDispose also runs on rotation/config change, but the ViewModel survives that and the
+    // Undo (and its snackbar, re-shown by the LaunchedEffect above) must survive too, so skip
+    // the clear then. Do not remove this check.
+    val activity = context.findActivity()
+    DisposableEffect(Unit) {
+        onDispose {
+            if (activity?.isChangingConfigurations != true) {
+                viewModel.clearUndo()
+            }
+        }
+    }
 
     Scaffold(
+        snackbarHost = { SnackbarHost(snackbarHostState) },
         topBar = {
             TopAppBar(
                 title = { Text(stringResource(R.string.nav_shopping_list)) },
@@ -102,7 +155,7 @@ fun ShoppingListScreen(
                 // Banner above the add-item field, hidden while the keyboard is open so it never rides up
                 // over what the user is typing. The add bar below owns the navigation-bar inset.
                 if (WindowInsets.ime.getBottom(LocalDensity.current) == 0) {
-                    AdBanner(BuildConfig.AD_UNIT_BANNER_SHOPPING)
+                    banner()
                 }
                 AddItemBar(onAdd = viewModel::addItem)
             }
@@ -131,7 +184,11 @@ fun ShoppingListScreen(
                             )
                         }
                         items(group.items, key = { "i${it.id}" }) { item ->
-                            ShoppingItemRow(item,onChecked = { viewModel.setChecked(item.id, it) })
+                            ShoppingItemRow(
+                                item,
+                                onChecked = { viewModel.setChecked(item.id, it) },
+                                onRemove = { viewModel.removeItem(item.id) },
+                            )
                         }
                     }
                 }
@@ -141,7 +198,7 @@ fun ShoppingListScreen(
 }
 
 @Composable
-private fun ShoppingItemRow(item: ShoppingItemEntity, onChecked: (Boolean) -> Unit) {
+internal fun ShoppingItemRow(item: ShoppingItemEntity, onChecked: (Boolean) -> Unit, onRemove: () -> Unit) {
     val (quantity, name) = remember(item.text) { QuantityScaler.split(item.text) }
     val decoration = if (item.checked) TextDecoration.LineThrough else TextDecoration.None
     val color = if (item.checked) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface
@@ -162,8 +219,17 @@ private fun ShoppingItemRow(item: ShoppingItemEntity, onChecked: (Boolean) -> Un
             color = color,
             modifier = Modifier.weight(1f).padding(vertical = 8.dp),
         )
+        IconButton(onClick = onRemove, modifier = Modifier.size(48.dp)) {
+            Icon(
+                Icons.Filled.Close,
+                contentDescription = stringResource(R.string.shopping_remove_item_cd, item.text),
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
     }
 }
+
+private const val MAX_SNACKBAR_ITEM_CHARS = 40
 
 /** Docked at the bottom: a 56 dp pill. New items go to "Other". */
 @Composable

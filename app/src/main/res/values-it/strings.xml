@@ -85,6 +85,15 @@
         <item quantity="many">%d elementi aggiunti alla tua lista della spesa</item>
         <item quantity="other">%d elementi aggiunti alla tua lista della spesa</item>
     </plurals>
+    <!-- Shopping list remove / undo (NEEDS NATIVE REVIEW) -->
+    <string name="shopping_remove_item_cd">Rimuovi %1$s</string>
+    <string name="shopping_item_removed">%1$s: rimosso dalla lista</string>
+    <string name="shopping_undo">Annulla</string>
+    <plurals name="shopping_cleared">
+        <item quantity="one">%d elemento spuntato rimosso</item>
+        <item quantity="many">%d elementi spuntati rimossi</item>
+        <item quantity="other">%d elementi spuntati rimossi</item>
+    </plurals>
     <string name="toolbar_grid">Vista a griglia</string>
     <string name="toolbar_list">Vista a elenco</string>
     <string name="toolbar_favorites">Solo preferite</string>
