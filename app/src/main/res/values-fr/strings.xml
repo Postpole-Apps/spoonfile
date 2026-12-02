@@ -294,8 +294,9 @@
     <string name="pro_unlocked">Pro débloqué</string>
     <string name="settings_pro_card_hint">Recettes illimitées et import de fichiers entiers. Un seul paiement.</string>
     <string name="settings_pro_card_hint_with_no_ads">Recettes illimitées, import de fichiers entiers et aucune publicité. Un seul paiement.</string>
-    <string name="pro_feature_no_ads">Aucune publicité</string>
-    <string name="pro_feature_no_ads_hint">Spoonfile reste sans publicité</string>
+    <!-- NEEDS NATIVE REVIEW -->
+    <string name="pro_feature_no_ads">Supprimer les publicités</string>
+    <string name="pro_feature_no_ads_hint">Supprime toutes les publicités de Spoonfile, définitivement</string>
     <string name="settings_remove_ads">Supprimer les publicités — %1$s</string>
     <string name="settings_remove_ads_no_price">Supprimer les publicités</string>
     <string name="settings_remove_ads_hint">Masque uniquement les publicités. Pro lève aussi la limite de recettes et ajoute l\'import de fichiers entiers.</string>
