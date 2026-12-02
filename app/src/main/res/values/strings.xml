@@ -281,7 +281,7 @@
     <string name="upgrade_to_pro">Upgrade to Pro</string>
     <string name="pro_unlocked">Pro unlocked</string>
     <string name="settings_pro_card_hint">Unlimited recipes and whole-file import. Pay once.</string>
-    <string name="settings_pro_card_hint_with_no_ads">Unlimited recipes, whole-file import and no ads. Pay once.</string>
+    <string name="settings_pro_card_hint_with_no_ads">Unlimited recipes, whole-file import and ads removed. Pay once.</string>
     <string name="pro_feature_no_ads">Remove ads</string>
     <string name="pro_feature_no_ads_hint">Removes every ad in Spoonfile, for good</string>
     <string name="settings_remove_ads">Remove ads — %1$s</string>

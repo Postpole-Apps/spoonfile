@@ -210,6 +210,17 @@ class CopyRulesTest {
     }
 
     @Test
+    fun settingsProCardHint_makesNoNoAdsClaim_inAnyLanguage() {
+        for (file in stringsFiles()) {
+            val lines = file.readLines().filter { it.contains("<string name=\"settings_pro_card_hint_with_no_ads\">") }
+            assertEquals("${file.path}: settings_pro_card_hint_with_no_ads must appear exactly once", 1, lines.size)
+            val line = lines.single()
+            assertEquals(file.path, emptyList<String>(), CopyRules.noAdsClaims(line))
+            assertFalse("${file.path}: hard-coded price: $line", CopyRules.hasPrice(line))
+        }
+    }
+
+    @Test
     fun noAdsClaimsAreCaughtInEveryLanguage() {
         listOf("No ads", "An AD-FREE app", "Without ads", "Free of ads", "Keine Werbung", "Ohne Werbung", "werbefrei",
             "aucune publicité", "Sans publicité", "sin anuncios", "Sin publicidad",
