@@ -57,8 +57,8 @@ android {
         applicationId = "com.postpole.spoonfile"
         minSdk = 26
         targetSdk = 36
-        versionCode = 4
-        versionName = "1.0.3"
+        versionCode = 5
+        versionName = "1.0.4"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
         // One-time in-app product id for the Pro unlock. Override with -PproProductId=... if needed.
