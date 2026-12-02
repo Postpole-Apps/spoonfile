@@ -54,8 +54,6 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.postpole.spoonfile.R
 import com.postpole.spoonfile.data.CategoryEntity
-import com.postpole.spoonfile.review.launchInAppReview
-import com.postpole.spoonfile.ui.findActivity
 import com.postpole.spoonfile.ui.theme.RecipePhotoShape
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
@@ -69,7 +67,6 @@ fun RecipeEditScreen(
     val form by viewModel.form.collectAsStateWithLifecycle()
     val categories by viewModel.categories.collectAsStateWithLifecycle()
     val context = LocalContext.current
-    val activity = context.findActivity()
     val photoFailed = stringResource(R.string.edit_photo_failed)
 
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
@@ -79,10 +76,7 @@ fun RecipeEditScreen(
     LaunchedEffect(viewModel) {
         viewModel.events.collect { event ->
             when (event) {
-                is RecipeEditEvent.Saved -> {
-                    if (event.showReview && activity != null) launchInAppReview(activity)
-                    onSaved(event.id)
-                }
+                is RecipeEditEvent.Saved -> onSaved(event.id)
                 RecipeEditEvent.OpenPro -> onOpenPro()
                 RecipeEditEvent.PhotoFailed -> Toast.makeText(context, photoFailed, Toast.LENGTH_SHORT).show()
             }

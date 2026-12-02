@@ -150,14 +150,14 @@ class AdsController @Inject constructor(
     /**
      * The user just arrived back on the Recipes list. After a settle delay (so a tap meant for the list can't
      * land on the ad) shows the interstitial if [stillOnList] is still true, the activity is resumed, and every
-     * cap and entitlement check passes. Cancel the calling coroutine to abandon it.
+     * cap and entitlement check passes. Returns true if the ad was shown. Cancel the calling coroutine to abandon it.
      */
-    suspend fun showAfterRecipe(activity: Activity, stillOnList: () -> Boolean) {
+    suspend fun showAfterRecipe(activity: Activity, stillOnList: () -> Boolean): Boolean {
         delay(SETTLE_DELAY_MS)
-        if (!stillOnList()) return
-        if (!activity.isResumed() || interstitialShowing) return
-        val ad = interstitial?.takeIf { hasFreshInterstitial() } ?: return
-        if (!interstitialDue()) return
+        if (!stillOnList()) return false
+        if (!activity.isResumed() || interstitialShowing) return false
+        val ad = interstitial?.takeIf { hasFreshInterstitial() } ?: return false
+        if (!interstitialDue()) return false
         interstitial = null
         ad.fullScreenContentCallback = object : FullScreenContentCallback() {
             override fun onAdShowedFullScreenContent() {
@@ -175,6 +175,7 @@ class AdsController @Inject constructor(
         }
         interstitialShowing = true
         ad.show(activity)
+        return true
     }
 
     private fun hasFreshInterstitial() =

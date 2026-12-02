@@ -17,7 +17,6 @@ import com.postpole.spoonfile.data.ImageStore
 import com.postpole.spoonfile.data.RecipeEntity
 import com.postpole.spoonfile.data.RecipeRepository
 import com.postpole.spoonfile.data.RecipeSort
-import com.postpole.spoonfile.review.ReviewPrompter
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -100,9 +99,7 @@ class RecipeEditRestoreTest {
     }
 
     private fun newVm(handle: SavedStateHandle) =
-        RecipeEditViewModel(handle, repo, db.categoryDao(), billing, object : ReviewPrompter {
-            override suspend fun recordPositiveAction() = false
-        })
+        RecipeEditViewModel(handle, repo, db.categoryDao(), billing)
 
     @Test
     fun restoredDraftOfExistingRecipeUpdatesSameRow() = runBlocking {

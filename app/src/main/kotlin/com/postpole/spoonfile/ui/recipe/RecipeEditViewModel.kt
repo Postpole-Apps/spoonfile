@@ -15,7 +15,6 @@ import com.postpole.spoonfile.data.RecipeRepository
 import com.postpole.spoonfile.pro.NoOpProPromptSignals
 import com.postpole.spoonfile.pro.ProPromptSignals
 import com.postpole.spoonfile.data.StepEntity
-import com.postpole.spoonfile.review.ReviewPrompter
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
@@ -94,8 +93,7 @@ internal fun RecipeEditForm.stepEntities(): List<StepEntity> =
     parseLines(steps).map { (t, h) -> StepEntity(position = 0, text = t, isHeader = h) }
 
 sealed interface RecipeEditEvent {
-    /** Saved; [showReview] is true when the Play review prompt should be offered. */
-    data class Saved(val id: Long, val showReview: Boolean) : RecipeEditEvent
+    data class Saved(val id: Long) : RecipeEditEvent
     data object OpenPro : RecipeEditEvent
     data object PhotoFailed : RecipeEditEvent
 }
@@ -106,7 +104,6 @@ class RecipeEditViewModel @Inject constructor(
     private val repository: RecipeRepository,
     private val categoryDao: CategoryDao,
     private val billing: BillingRepository,
-    private val review: ReviewPrompter,
     private val proPrompts: ProPromptSignals = NoOpProPromptSignals,
 ) : ViewModel() {
     /** 0 means a new recipe. */
@@ -253,8 +250,7 @@ class RecipeEditViewModel @Inject constructor(
             val id = repository.upsertWithChildren(f.applyTo(base, now), f.ingredientEntities(), f.stepEntities(), f.categoryIds.toList())
             originalImage = f.imageFile
             proPrompts.recordEngaged()
-            val showReview = review.recordPositiveAction()
-            _events.trySend(RecipeEditEvent.Saved(id, showReview))
+            _events.trySend(RecipeEditEvent.Saved(id))
         }
     }
 

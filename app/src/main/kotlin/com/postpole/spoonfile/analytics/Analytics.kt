@@ -58,6 +58,9 @@ object AnalyticsEvents {
 
     /** The prompt's call to action (open the Pro screen) was tapped. */
     const val PRO_PROMPT_CTA_TAP = "pro_prompt_cta_tap"
+
+    /** The Play In-App Review flow was requested. Param: [AnalyticsParams.TRIGGER] (`recipes_10`) only. */
+    const val REVIEW_PROMPT_REQUESTED = "review_prompt_requested"
 }
 
 object AnalyticsParams {
@@ -76,6 +79,7 @@ object AnalyticsParams {
     /**
      * Why the Pro screen was opened: `auto_<trigger>` for an automatic prompt, or the bare trigger on `pro_prompt_*`
      * events. Triggers: `recipes_milestone`, `cook_or_save_milestone`, `recipe_cap_near`, `imports_3`.
+     * On `review_prompt_requested`: `recipes_10`.
      */
     const val TRIGGER = "trigger"
 

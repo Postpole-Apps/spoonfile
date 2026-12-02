@@ -9,6 +9,8 @@ import android.net.Uri
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.postpole.spoonfile.ads.rememberAdsController
 import com.postpole.spoonfile.pro.ProPromptViewModel
+import com.postpole.spoonfile.review.ReviewScreen
+import com.postpole.spoonfile.review.ReviewViewModel
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import androidx.navigation.NavController
@@ -77,9 +79,10 @@ fun AppNavHost(
     val navController = rememberNavController()
     val ads = rememberAdsController()
     val proPrompts = hiltViewModel<ProPromptViewModel>().controller
+    val review = hiltViewModel<ReviewViewModel>().prompter
     val activity = LocalActivity.current
     val scope = rememberCoroutineScope()
-    DisposableEffect(navController, ads, proPrompts, activity) {
+    DisposableEffect(navController, ads, proPrompts, review, activity) {
         var previousRoute: String? = null
         var pendingInterstitial: Job? = null
         val listener = NavController.OnDestinationChangedListener { _, destination, arguments ->
@@ -99,14 +102,33 @@ fun AppNavHost(
                     val afterRecipe = previousRoute == Routes.RECIPE || previousRoute == Routes.COOK
                     pendingInterstitial = scope.launch {
                         val promptShown = proPrompts.onListArrival(atRestPoint = returning)
+                        var interstitialShown = false
                         if (!promptShown && afterRecipe && activity != null) {
-                            ads.showAfterRecipe(
+                            interstitialShown = ads.showAfterRecipe(
                                 activity,
                                 stillOnList = { navController.currentDestination?.route == Routes.RECIPES },
                             )
                         }
+                        // The Play review comes last: only when nothing else was put in front of the user.
+                        if (!promptShown && activity != null) {
+                            review.onListArrival(
+                                activity,
+                                atRestPoint = returning,
+                                interstitialAttempted = interstitialShown,
+                                currentScreen = {
+                                    when (navController.currentDestination?.route) {
+                                        Routes.RECIPES -> ReviewScreen.RECIPES_LIST
+                                        Routes.RECIPE -> ReviewScreen.RECIPE_DETAIL
+                                        Routes.COOK -> ReviewScreen.COOK_MODE
+                                        else -> ReviewScreen.OTHER
+                                    }
+                                },
+                            )
+                        }
                     }
                 }
+                // The Pro screen is the paywall: no review request for the rest of this session.
+                route == Routes.PRO -> review.onPaywallShown()
             }
             previousRoute = route
         }

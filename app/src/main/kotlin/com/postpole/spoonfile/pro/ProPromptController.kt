@@ -55,6 +55,11 @@ class ProPromptController @Inject constructor(
     var shownThisSession: Boolean = false
         private set
 
+    /** A Play review was requested: no Pro prompt (and so no interstitial) for the rest of this session. */
+    fun suppressForSession() {
+        shownThisSession = true
+    }
+
     /** Foreground: pick up Remote Config changes. */
     fun onForeground() = configSource.refresh()
 

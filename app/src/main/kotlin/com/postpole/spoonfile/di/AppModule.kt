@@ -20,8 +20,6 @@ import com.postpole.spoonfile.pro.ProPromptConfigSource
 import com.postpole.spoonfile.pro.ProPromptRepository
 import com.postpole.spoonfile.pro.ProPromptSignals
 import com.postpole.spoonfile.pro.createProPromptConfig
-import com.postpole.spoonfile.review.ReviewPolicy
-import com.postpole.spoonfile.review.ReviewPrompter
 import com.postpole.spoonfile.billing.BillingGateway
 import com.postpole.spoonfile.billing.BillingRepository
 import com.postpole.spoonfile.billing.PlayBillingGateway
@@ -102,9 +100,6 @@ object AppModule {
 
     @Provides
     fun provideProPromptSignals(repository: ProPromptRepository): ProPromptSignals = repository
-
-    @Provides
-    fun provideReviewPrompter(policy: ReviewPolicy): ReviewPrompter = policy
 
     @Provides
     fun provideOcrEngine(engine: MlKitOcrEngine): OcrEngine = engine
