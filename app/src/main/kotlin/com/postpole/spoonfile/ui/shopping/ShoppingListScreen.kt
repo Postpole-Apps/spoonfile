@@ -29,6 +29,7 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import com.postpole.spoonfile.ui.findActivity
 import com.postpole.spoonfile.ui.showLatestSnackbar
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.Checkbox
@@ -107,7 +108,17 @@ fun ShoppingListScreen(
         }
     }
     // Leaving the screen drops any pending Undo so coming back never shows a stale one.
-    DisposableEffect(Unit) { onDispose { viewModel.clearUndo() } }
+    // onDispose also runs on rotation/config change, but the ViewModel survives that and the
+    // Undo (and its snackbar, re-shown by the LaunchedEffect above) must survive too, so skip
+    // the clear then. Do not remove this check.
+    val activity = context.findActivity()
+    DisposableEffect(Unit) {
+        onDispose {
+            if (activity?.isChangingConfigurations != true) {
+                viewModel.clearUndo()
+            }
+        }
+    }
 
     Scaffold(
         snackbarHost = { SnackbarHost(snackbarHostState) },
