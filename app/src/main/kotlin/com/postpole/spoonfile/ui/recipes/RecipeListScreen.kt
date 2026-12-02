@@ -217,13 +217,15 @@ fun RecipeListScreen(
                 // (which pad for it themselves) must not add it a second time.
                 .then(if (showBanner) Modifier.consumeWindowInsets(WindowInsets.navigationBars) else Modifier),
         ) {
-            if (state.isEmptyLibrary) {
+            // Blank until the saved Sort / List-Grid are applied, so the default Recent / List never flashes.
+            val body = recipesBody(state.loaded, state.isEmptyLibrary)
+            if (body == RecipesBody.EMPTY) {
                 EmptyState(
                     onPasteLink = { viewModel.onAddAction(AddAction.PASTE_LINK) },
                     onScan = { viewModel.onAddAction(AddAction.SCAN_PAGE) },
                     onImport = { viewModel.onAddAction(AddAction.IMPORT_FILE) },
                 )
-            } else {
+            } else if (body == RecipesBody.LIST) {
                 RecipeGrid(
                     state,
                     viewModel,
@@ -667,6 +669,15 @@ internal fun RecipeMeta(recipe: RecipeEntity) {
     lastCookedText(recipe.lastCookedAt)?.let {
         Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
+}
+
+/** What the Recipes body shows. [BLANK] until the saved choices are restored. */
+internal enum class RecipesBody { BLANK, EMPTY, LIST }
+
+internal fun recipesBody(loaded: Boolean, isEmptyLibrary: Boolean): RecipesBody = when {
+    !loaded -> RecipesBody.BLANK
+    isEmptyLibrary -> RecipesBody.EMPTY
+    else -> RecipesBody.LIST
 }
 
 @Composable

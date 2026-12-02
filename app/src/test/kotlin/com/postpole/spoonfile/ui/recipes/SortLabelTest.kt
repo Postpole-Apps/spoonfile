@@ -29,4 +29,16 @@ class SortLabelTest {
         assertEquals(RecipeSort.entries.size, ids.toSet().size)
         ids.forEach { assertNotEquals(0, it) }
     }
+
+    @Test
+    fun recipesBody_isBlankWhileNotLoaded_whateverTheLibrary() {
+        assertEquals(RecipesBody.BLANK, recipesBody(loaded = false, isEmptyLibrary = false))
+        assertEquals(RecipesBody.BLANK, recipesBody(loaded = false, isEmptyLibrary = true))
+    }
+
+    @Test
+    fun recipesBody_afterLoad_showsEmptyStateOrList() {
+        assertEquals(RecipesBody.EMPTY, recipesBody(loaded = true, isEmptyLibrary = true))
+        assertEquals(RecipesBody.LIST, recipesBody(loaded = true, isEmptyLibrary = false))
+    }
 }
