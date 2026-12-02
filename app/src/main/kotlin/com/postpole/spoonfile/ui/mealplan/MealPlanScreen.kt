@@ -40,6 +40,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -62,6 +63,7 @@ import com.postpole.spoonfile.R
 import com.postpole.spoonfile.data.MealPlanRow
 import com.postpole.spoonfile.data.RecipeEntity
 import com.postpole.spoonfile.ui.recipe.RecipePhoto
+import com.postpole.spoonfile.ui.findActivity
 import com.postpole.spoonfile.ui.showLatestSnackbar
 import com.postpole.spoonfile.ui.theme.SpoonfilePolygons
 import java.time.LocalDate
@@ -91,6 +93,24 @@ fun MealPlanScreen(
     val weekdayFormat = remember { DateTimeFormatter.ofPattern("EEEE") }
     val currentState by rememberUpdatedState(state)
     var moveEntryId by rememberSaveable { mutableStateOf<Long?>(null) }
+    val pendingUndo by viewModel.pendingUndo.collectAsStateWithLifecycle()
+    LaunchedEffect(pendingUndo) {
+        val pending = pendingUndo ?: return@LaunchedEffect
+        val result = snackbar.showLatestSnackbar(
+            context.getString(R.string.meal_plan_removed, truncateTitle(pending.title)),
+            actionLabel = context.getString(R.string.meal_plan_undo),
+            withDismissAction = true,
+            duration = SnackbarDuration.Long,
+        )
+        if (result == SnackbarResult.ActionPerformed) viewModel.undoRemove() else viewModel.dismissUndo(pending)
+    }
+    val activity = context.findActivity()
+    DisposableEffect(viewModel) {
+        onDispose {
+            // Rotation keeps the pending Undo; leaving the screen drops it.
+            if (activity?.isChangingConfigurations != true) viewModel.clearUndo()
+        }
+    }
     LaunchedEffect(viewModel) {
         viewModel.events.collectLatest { event ->
             when (event) {
@@ -118,15 +138,6 @@ fun MealPlanScreen(
                 is MealPlanEvent.Repeated -> snackbar.showLatestSnackbar(
                     context.resources.getQuantityString(R.plurals.meal_plan_repeated, event.count, event.count),
                 )
-                is MealPlanEvent.Removed -> {
-                    val result = snackbar.showLatestSnackbar(
-                        context.getString(R.string.meal_plan_removed, truncateTitle(event.title)),
-                        actionLabel = context.getString(R.string.meal_plan_undo),
-                        withDismissAction = true,
-                        duration = SnackbarDuration.Long,
-                    )
-                    if (result == SnackbarResult.ActionPerformed) viewModel.undoRemove(event.entry)
-                }
                 is MealPlanEvent.Moved -> snackbar.showLatestSnackbar(
                     context.getString(R.string.meal_plan_moved, event.date.format(weekdayFormat)),
                 )

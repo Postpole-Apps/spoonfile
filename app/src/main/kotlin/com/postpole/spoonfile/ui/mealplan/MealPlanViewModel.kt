@@ -30,6 +30,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.getAndUpdate
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.CoroutineStart
@@ -54,6 +55,9 @@ data class MealPlanUiState(
     val pickerRecipes: List<RecipeEntity> = emptyList(),
 )
 
+/** The latest removed meal, kept in memory so Undo survives rotation. */
+data class PendingUndo(val entry: MealPlanEntryEntity, val title: String)
+
 sealed interface MealPlanEvent {
     /** The plan is a Pro feature and the user is not Pro. */
     data object OpenPro : MealPlanEvent
@@ -69,9 +73,6 @@ sealed interface MealPlanEvent {
 
     /** Last week has no meals, so nothing was written. */
     data object RepeatEmpty : MealPlanEvent
-
-    /** A planned recipe was removed; [entry] and [title] let the screen offer Undo. */
-    data class Removed(val entry: MealPlanEntryEntity, val title: String) : MealPlanEvent
 
     /** A planned recipe was moved to [date]. */
     data class Moved(val date: LocalDate) : MealPlanEvent
@@ -137,6 +138,11 @@ class MealPlanViewModel @Inject constructor(
             pickerRecipes = pList,
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), MealPlanUiState(weekStart = weekStart.value))
+
+    private val _pendingUndo = MutableStateFlow<PendingUndo?>(null)
+
+    /** The removal Undo is offered for; only the latest removal, cleared on Undo, dismissal or leaving the screen. */
+    val pendingUndo: StateFlow<PendingUndo?> = _pendingUndo
 
     private val _events = Channel<MealPlanEvent>(Channel.BUFFERED)
     val events: Flow<MealPlanEvent> = _events.receiveAsFlow()
@@ -231,21 +237,35 @@ class MealPlanViewModel @Inject constructor(
         viewModelScope.launch { plan.remove(entryId) }
     }
 
-    /** Removes [row]'s entry, then offers Undo through [MealPlanEvent.Removed]. */
+    /** Removes [row]'s entry, then offers Undo through [pendingUndo] (replacing any earlier one). */
     fun remove(row: MealPlanRow) {
         if (!requirePro()) return
         viewModelScope.launch {
             plan.remove(row.entry.id)
-            _events.send(MealPlanEvent.Removed(row.entry, row.recipeTitle))
+            _pendingUndo.value = PendingUndo(row.entry, row.recipeTitle)
         }
     }
 
-    /** Puts a removed [entry] back where it was. Quietly does nothing if its recipe is gone. */
-    fun undoRemove(entry: MealPlanEntryEntity) {
+    /**
+     * Puts the pending removed entry back where it was, once. Quietly does nothing if there is none or its
+     * recipe is gone.
+     */
+    fun undoRemove() {
         if (!requirePro()) return
+        val pending = _pendingUndo.getAndUpdate { null } ?: return
         viewModelScope.launch {
-            if (plan.restore(entry)) analytics.logEvent(AnalyticsEvents.MEAL_PLAN_REMOVE_UNDO)
+            if (plan.restore(pending.entry)) analytics.logEvent(AnalyticsEvents.MEAL_PLAN_REMOVE_UNDO)
         }
+    }
+
+    /** Drops the pending Undo (leaving the screen). */
+    fun clearUndo() {
+        _pendingUndo.value = null
+    }
+
+    /** Drops [pending] when its snackbar went away unused, unless a newer removal has replaced it. */
+    fun dismissUndo(pending: PendingUndo) {
+        _pendingUndo.compareAndSet(pending, null)
     }
 
     /** Moves entry [entryId] to the end of day [to]. */

@@ -46,6 +46,7 @@ import kotlinx.coroutines.withTimeout
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
@@ -327,7 +328,7 @@ class MealPlanViewModelTest {
 
         vm.remove(row)
 
-        assertEquals(MealPlanEvent.Removed(row.entry, "Soup"), vm.events.first())
+        assertEquals(PendingUndo(row.entry, "Soup"), vm.pendingUndo.first { it != null })
         assertEquals(0, db.mealPlanDao().getAll().size)
     }
 
@@ -343,11 +344,33 @@ class MealPlanViewModelTest {
 
         vm.remove(target)
         awaitState { it.days[0].entries.size == 2 }
-        vm.undoRemove(target.entry)
+        vm.pendingUndo.first { it != null }
+        vm.undoRemove()
+        assertNull(vm.pendingUndo.value)
+        vm.undoRemove() // a second undo is a no-op
 
         val back = awaitState { it.days[0].entries.size == 3 }.days[0].entries
         assertEquals(rows.map { it.entry }, back.map { it.entry })
         assertEquals(id, back[1].entry.id)
+    }
+
+    @Test
+    fun secondRemoval_replacesPendingUndo_andClearUndoDropsIt() = runTest {
+        makePro()
+        planEntry(monday, recipeId)
+        planEntry(monday.plusDays(1), recipeId)
+        newVm()
+        val state = awaitState { it.isPro && it.days[0].entries.size == 1 && it.days[1].entries.size == 1 }
+        val first = state.days[0].entries[0]
+        val second = state.days[1].entries[0]
+
+        vm.remove(first)
+        assertEquals(first.entry, vm.pendingUndo.first { it != null }!!.entry)
+        vm.remove(second)
+        assertEquals(second.entry, vm.pendingUndo.first { it?.entry == second.entry }!!.entry)
+
+        vm.clearUndo()
+        assertNull(vm.pendingUndo.value)
     }
 
     @Test
@@ -357,9 +380,10 @@ class MealPlanViewModelTest {
         newVm()
         val row = awaitState { it.isPro && it.days[0].entries.size == 1 }.days[0].entries[0]
         vm.remove(row)
+        vm.pendingUndo.first { it != null }
         db.recipeDao().delete(recipeId)
 
-        vm.undoRemove(row.entry)
+        vm.undoRemove()
 
         assertEquals(0, db.mealPlanDao().getAll().size)
         assertTrue(analytics.events.none { it.first == AnalyticsEvents.MEAL_PLAN_REMOVE_UNDO })
@@ -421,12 +445,11 @@ class MealPlanViewModelTest {
 
     @Test
     fun undoRemove_freeUser_opensProAndWritesNothing() = runTest {
-        val entry = com.postpole.spoonfile.data.MealPlanEntryEntity(id = 50, date = monday.toString(), recipeId = recipeId, createdAt = 1)
         newVm()
         awaitState { it.entitlementKnown }
         assertEquals(MealPlanEvent.OpenPro, vm.events.first())
 
-        vm.undoRemove(entry)
+        vm.undoRemove()
 
         assertEquals(MealPlanEvent.OpenPro, vm.events.first())
         assertEquals(0, db.mealPlanDao().getAll().size)
@@ -454,8 +477,9 @@ class MealPlanViewModelTest {
         newVm()
         val row = awaitState { it.isPro && it.days[0].entries.size == 1 }.days[0].entries[0]
         vm.remove(row)
+        vm.pendingUndo.first { it != null }
 
-        vm.undoRemove(row.entry)
+        vm.undoRemove()
         awaitEventNamed(AnalyticsEvents.MEAL_PLAN_REMOVE_UNDO)
 
         val logged = analytics.events.filter { it.first == AnalyticsEvents.MEAL_PLAN_REMOVE_UNDO }
