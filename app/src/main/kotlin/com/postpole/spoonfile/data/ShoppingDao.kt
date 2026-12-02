@@ -3,6 +3,7 @@ package com.postpole.spoonfile.data
 import androidx.room.Dao
 import androidx.room.Embedded
 import androidx.room.Insert
+import androidx.room.OnConflictStrategy
 import androidx.room.Query
 import kotlinx.coroutines.flow.Flow
 
@@ -40,4 +41,19 @@ interface ShoppingDao {
 
     @Query("DELETE FROM shopping_items WHERE checked = 1")
     suspend fun deleteChecked()
+
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun insertAllIgnore(items: List<ShoppingItemEntity>)
+
+    @Query("SELECT * FROM shopping_items WHERE id = :id")
+    suspend fun getById(id: Long): ShoppingItemEntity?
+
+    @Query("SELECT * FROM shopping_items WHERE checked = 1 ORDER BY id")
+    suspend fun getChecked(): List<ShoppingItemEntity>
+
+    @Query("DELETE FROM shopping_items WHERE id = :id")
+    suspend fun delete(id: Long)
+
+    @Query("SELECT id FROM recipes WHERE id IN (:ids)")
+    suspend fun existingRecipeIds(ids: List<Long>): List<Long>
 }

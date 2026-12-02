@@ -223,6 +223,161 @@ class ShoppingListViewModelTest {
         job.cancel()
     }
 
+    private class RecordingAnalytics : com.postpole.spoonfile.analytics.Analytics {
+        val events = java.util.concurrent.CopyOnWriteArrayList<Pair<String, Map<String, Any>>>()
+        override fun logEvent(name: String, params: Map<String, Any>) { events.add(name to params) }
+        override fun setUserProperty(name: String, value: String?) = Unit
+        override fun logScreenView(screenName: String) = Unit
+        override fun recordNonFatal(throwable: Throwable) = Unit
+    }
+
+    private suspend fun allRows() = db.shoppingDao().getAll()
+
+    /** Room runs on its own executor, so the pending undo is set asynchronously: wait for it. */
+    private suspend fun awaitPending(vm: ShoppingListViewModel = this.vm, predicate: (PendingUndo) -> Boolean = { true }) =
+        withContext(Dispatchers.Default) { withTimeout(10_000) { vm.pendingUndo.first { it != null && predicate(it) }!! } }
+
+    @Test
+    fun removeItem_deletesRowAndSetsPendingUndo() = runTest {
+        shopping.addByHand("eggs")
+        shopping.addByHand("milk")
+        val job = keepCollecting()
+        val eggs = awaitState { it.groups.isNotEmpty() }.groups.single().items.first { it.text == "eggs" }
+        vm.removeItem(eggs.id)
+        val state = awaitState { it.groups.single().items.size == 1 }
+        assertEquals(listOf("milk"), state.groups.single().items.map { it.text })
+        val pending = awaitPending()
+        assertEquals(UndoKind.REMOVE, pending.kind)
+        assertEquals(listOf(eggs), pending.items)
+        job.cancel()
+    }
+
+    @Test
+    fun undoAfterRemove_restoresSameIdPositionAndGroup() = runTest {
+        val soup = addRecipe("Soup", 2.0, "1 onion")
+        shopping.addRecipeLines(soup, listOf("1 onion", "2 carrots", "3 potatoes"))
+        val job = keepCollecting()
+        val items = awaitState { it.groups.isNotEmpty() }.groups.single().items
+        vm.setChecked(items[1].id, true)
+        awaitState { it.hasChecked }
+        val before = allRows()
+        vm.removeItem(items[1].id)
+        awaitState { it.groups.single().items.size == 2 }
+        awaitPending()
+        vm.undo()
+        val state = awaitState { it.groups.single().items.size == 3 }
+        assertEquals(listOf("Soup"), state.groups.map { it.title })
+        assertEquals(before, allRows())
+        assertNull(vm.pendingUndo.value)
+        job.cancel()
+    }
+
+    @Test
+    fun clearChecked_returnsRowsAndUndoRestoresAll() = runTest {
+        shopping.addRecipeLines(addRecipe("Soup", 2.0, "a"), listOf("a", "b", "c"))
+        shopping.addByHand("d")
+        shopping.addByHand("e")
+        val job = keepCollecting()
+        val items = awaitState { it.groups.sumOf { g -> g.items.size } == 5 }.groups.flatMap { it.items }
+        listOf("a", "c", "d").forEach { t -> vm.setChecked(items.first { it.text == t }.id, true) }
+        awaitState { it.groups.sumOf { g -> g.items.count { i -> i.checked } } == 3 }
+        val before = allRows()
+        vm.clearChecked()
+        awaitState { it.groups.sumOf { g -> g.items.size } == 2 }
+        val pending = awaitPending()
+        assertEquals(UndoKind.CLEAR_CHECKED, pending.kind)
+        assertEquals(3, pending.items.size)
+        vm.undo()
+        awaitState { it.groups.sumOf { g -> g.items.size } == 5 }
+        assertEquals(before, allRows())
+        job.cancel()
+    }
+
+    @Test
+    fun clearChecked_nothingChecked_noUndoNoEvent() = runTest {
+        val analytics = RecordingAnalytics()
+        val vm2 = ShoppingListViewModel(shopping, analytics)
+        shopping.addByHand("eggs")
+        vm2.clearChecked()
+        // Nothing to observe when nothing happens, so give the launched work a moment to run.
+        withContext(Dispatchers.Default) { kotlinx.coroutines.delay(300) }
+        assertNull(vm2.pendingUndo.value)
+        assertTrue(analytics.events.isEmpty())
+        assertEquals(1, allRows().size)
+    }
+
+    @Test
+    fun undo_twice_isNoOp() = runTest {
+        shopping.addByHand("eggs")
+        val id = allRows().single().id
+        vm.removeItem(id)
+        awaitPending()
+        vm.undo()
+        vm.undo()
+        withContext(Dispatchers.Default) { withTimeout(10_000) { while (allRows().isEmpty()) kotlinx.coroutines.yield() } }
+        assertEquals(1, allRows().size)
+        assertNull(vm.pendingUndo.value)
+    }
+
+    @Test
+    fun newRemove_replacesPendingUndo() = runTest {
+        shopping.addByHand("A")
+        shopping.addByHand("B")
+        val (a, b) = allRows()
+        vm.removeItem(a.id)
+        awaitPending { it.items.single().id == a.id }
+        vm.removeItem(b.id)
+        awaitPending { it.items.single().id == b.id }
+        vm.undo()
+        withContext(Dispatchers.Default) { withTimeout(10_000) { while (allRows().isEmpty()) kotlinx.coroutines.yield() } }
+        assertEquals(listOf("B"), allRows().map { it.text })
+    }
+
+    @Test
+    fun undoAfterRecipeDeleted_movesRowToOther() = runTest {
+        val soup = addRecipe("Soup", 2.0, "1 onion")
+        shopping.addRecipeLines(soup, listOf("1 onion"))
+        val job = keepCollecting()
+        val row = awaitState { it.groups.isNotEmpty() }.groups.single().items.single()
+        vm.removeItem(row.id)
+        awaitPending()
+        awaitState { it.isEmpty }
+        recipes.delete(soup)
+        vm.undo()
+        val state = awaitState { it.groups.isNotEmpty() }
+        assertEquals(listOf("Other" to listOf("1 onion")), state.texts())
+        assertNull(allRows().single().recipeId)
+        job.cancel()
+    }
+
+    @Test
+    fun clearChecked_200Rows_restoresAllInOrder() = runTest {
+        repeat(200) { shopping.addByHand("item $it") }
+        allRows().forEach { shopping.setChecked(it.id, true) }
+        val before = allRows()
+        vm.clearChecked()
+        assertEquals(200, awaitPending().items.size)
+        vm.undo()
+        withContext(Dispatchers.Default) { withTimeout(10_000) { while (allRows().size < 200) kotlinx.coroutines.yield() } }
+        assertEquals(before, allRows())
+    }
+
+    @Test
+    fun analytics_removeAndUndo_logsSourceAndCount() = runTest {
+        val analytics = RecordingAnalytics()
+        val vm2 = ShoppingListViewModel(shopping, analytics)
+        shopping.addByHand("eggs")
+        vm2.removeItem(allRows().single().id)
+        awaitPending(vm2)
+        vm2.undo()
+        withContext(Dispatchers.Default) { withTimeout(10_000) { while (analytics.events.toList().size < 2) kotlinx.coroutines.yield() } }
+        val expected = mapOf<String, Any>("source" to "row", "item_count" to 1)
+        assertEquals(
+            listOf("shopping_items_removed" to expected, "shopping_remove_undone" to expected),
+            analytics.events.toList(),
+        )
+    }
+
     @Test
     fun shareTextListsGroupsAndCheckState() {
         val groups = listOf(

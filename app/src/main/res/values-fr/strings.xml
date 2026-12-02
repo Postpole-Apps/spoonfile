@@ -85,6 +85,15 @@
         <item quantity="other">%d articles ajoutés à votre liste de courses</item>
         <item quantity="many">%d articles ajoutés à votre liste de courses</item>
     </plurals>
+    <!-- Shopping list remove / undo (NEEDS NATIVE REVIEW) -->
+    <string name="shopping_remove_item_cd">Retirer %1$s</string>
+    <string name="shopping_item_removed">%1$s : retiré de la liste</string>
+    <string name="shopping_undo">Annuler</string>
+    <plurals name="shopping_cleared">
+        <item quantity="one">%d article coché effacé</item>
+        <item quantity="other">%d articles cochés effacés</item>
+        <item quantity="many">%d articles cochés effacés</item>
+    </plurals>
     <string name="toolbar_grid">Affichage en grille</string>
     <string name="toolbar_list">Affichage en liste</string>
     <string name="toolbar_favorites">Favoris uniquement</string>

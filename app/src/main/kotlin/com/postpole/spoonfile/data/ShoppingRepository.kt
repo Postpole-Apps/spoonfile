@@ -31,5 +31,31 @@ class ShoppingRepository @Inject constructor(private val dao: ShoppingDao) {
 
     suspend fun setChecked(id: Long, checked: Boolean) = dao.setChecked(id, checked)
 
-    suspend fun clearChecked() = dao.deleteChecked()
+    /** Deletes one row and returns it (null if it was already gone). */
+    suspend fun remove(id: Long): ShoppingItemEntity? {
+        val row = dao.getById(id) ?: return null
+        dao.delete(id)
+        return row
+    }
+
+    /** Deletes every checked row and returns them. */
+    suspend fun clearChecked(): List<ShoppingItemEntity> {
+        val rows = dao.getChecked()
+        if (rows.isEmpty()) return rows
+        dao.deleteChecked()
+        return rows
+    }
+
+    /**
+     * Re-inserts [items] with their original id, position, checked and createdAt. Rows whose recipe no longer
+     * exists lose their recipeId (they land in "Other"); rows whose id was reused are skipped.
+     */
+    suspend fun restore(items: List<ShoppingItemEntity>) {
+        if (items.isEmpty()) return
+        val wanted = items.mapNotNull { it.recipeId }.distinct()
+        val alive = if (wanted.isEmpty()) emptySet() else dao.existingRecipeIds(wanted).toSet()
+        dao.insertAllIgnore(
+            items.map { if (it.recipeId != null && it.recipeId !in alive) it.copy(recipeId = null) else it },
+        )
+    }
 }
