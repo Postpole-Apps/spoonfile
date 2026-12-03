@@ -70,4 +70,40 @@ class SharedTextUrlTest {
         assertNull(SharedTextUrl.toImportUrl("nodots"))
         assertNull(SharedTextUrl.toImportUrl(""))
     }
+
+    @Test
+    fun importUrlStripsTrackingParametersAndKeepsRealOnes() {
+        assertEquals(
+            "https://example.com/soup",
+            SharedTextUrl.toImportUrl("https://example.com/soup?utm_source=share&utm_campaign=x"),
+        )
+        assertEquals(
+            "https://example.com/r?id=3&x=1",
+            SharedTextUrl.toImportUrl("https://example.com/r?id=3&utm_campaign=a&x=1"),
+        )
+        assertEquals(
+            "https://example.com/r?p=2",
+            SharedTextUrl.toImportUrl("https://example.com/r?UTM_Medium=a&FBCLID=1&gclid=2&p=2&mc_eid=9"),
+        )
+    }
+
+    @Test
+    fun importUrlStripsFragmentTrailingSlashAndLowercasesHost() {
+        assertEquals(
+            "https://example.com/Recipe",
+            SharedTextUrl.toImportUrl("http://Example.COM/Recipe/?utm_source=x#section"),
+        )
+        assertEquals("https://example.com/soup", SharedTextUrl.toImportUrl("https://example.com/soup/"))
+    }
+
+    @Test
+    fun importUrlKeepsWwwAndRootSlash() {
+        assertEquals("https://www.example.com/soup", SharedTextUrl.toImportUrl("https://www.example.com/soup"))
+        assertEquals("https://example.com/", SharedTextUrl.toImportUrl("https://example.com/"))
+    }
+
+    @Test
+    fun importUrlCleansABareHostWithTrackingParams() {
+        assertEquals("https://example.com/soup", SharedTextUrl.toImportUrl("example.com/soup?fbclid=abc"))
+    }
 }
