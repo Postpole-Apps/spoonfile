@@ -14,6 +14,7 @@ import okhttp3.Response
 import java.io.ByteArrayOutputStream
 import java.io.IOException
 import java.io.InterruptedIOException
+import java.util.Locale
 import java.util.concurrent.TimeUnit
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -43,6 +44,7 @@ class WebPageFetcher internal constructor(
     base: OkHttpClient,
     private val requireHttps: Boolean,
     timeoutMillis: Long,
+    private val locale: Locale = Locale.getDefault(),
 ) {
     @Inject
     constructor() : this(OkHttpClient(), true, TIMEOUT_SECONDS * 1000)
@@ -105,7 +107,7 @@ class WebPageFetcher internal constructor(
                 .url(current)
                 .header("User-Agent", USER_AGENT)
                 .header("Accept", accept)
-                .header("Accept-Language", "en")
+                .header("Accept-Language", acceptLanguageHeader(locale))
                 .get()
                 .build()
             val response = client.newCall(request).await()
@@ -172,6 +174,18 @@ class WebPageFetcher internal constructor(
         const val TIMEOUT_SECONDS = 15L
         const val USER_AGENT =
             "Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Mobile Safari/537.36"
+        /** Accept-Language for [locale]; non-English tags always end with `en;q=0.8` as a fallback. */
+        internal fun acceptLanguageHeader(locale: Locale): String {
+            val language = locale.language.lowercase().ifBlank { "en" }
+            val country = locale.country.uppercase()
+            return when {
+                language == "en" && country.isEmpty() -> "en"
+                language == "en" -> "en-$country,en;q=0.9"
+                country.isEmpty() -> "$language,en;q=0.8"
+                else -> "$language-$country,$language;q=0.9,en;q=0.8"
+            }
+        }
+
         private val HTML_TYPES = setOf("text/html", "application/xhtml+xml")
         private val REDIRECT_CODES = setOf(301, 302, 303, 307, 308)
     }
