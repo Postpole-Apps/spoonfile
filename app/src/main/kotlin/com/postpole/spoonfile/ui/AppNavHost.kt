@@ -61,7 +61,11 @@ object Routes {
     fun importLink(url: String = "") = "import/link?url=${Uri.encode(url)}"
 }
 
-private val idArg = listOf(navArgument("id") { type = NavType.LongType })
+/** True when saving should just pop back: the screen underneath is the detail page of the recipe that was saved. */
+internal fun savedReturnsToDetail(previousRoute: String?, previousRecipeId: Long?, savedId: Long): Boolean =
+    previousRoute == Routes.RECIPE && previousRecipeId == savedId
+
+private val idArg =listOf(navArgument("id") { type = NavType.LongType })
 private val optionalIdArg = listOf(navArgument("id") { type = NavType.LongType; defaultValue = 0L })
 private val triggerArg = listOf(navArgument("trigger") { type = NavType.StringType; defaultValue = "" })
 private val urlArg =listOf(navArgument("url") { type = NavType.StringType; defaultValue = "" })
@@ -172,8 +176,13 @@ fun AppNavHost(
             RecipeEditScreen(
                 onBack = { navController.popBackStack() },
                 onSaved = { id ->
-                    // Saving a new recipe lands on its detail page; editing returns to the existing one.
-                    if (!navController.popBackStack(Routes.RECIPE, inclusive = false)) {
+                    // Editing returns to the detail page it came from. A new recipe or a duplicate (whose id
+                    // differs from the detail underneath) opens its own detail page; Back then goes to the origin.
+                    val below = navController.previousBackStackEntry
+                    val belowId = below?.arguments?.getLong("id")
+                    if (!savedReturnsToDetail(below?.destination?.route, belowId, id) ||
+                        !navController.popBackStack()
+                    ) {
                         navController.navigate(Routes.recipe(id)) {
                             popUpTo(Routes.EDIT) { inclusive = true }
                         }
