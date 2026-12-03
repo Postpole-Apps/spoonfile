@@ -142,6 +142,14 @@
     <string name="import_nothing_saved_hint">Non viene salvato nulla finché non confermi l\'anteprima.</string>
     <string name="import_loading_title">Recupero della ricetta…</string>
     <string name="import_preview_title">Anteprima dell\'importazione</string>
+    <!-- NEEDS NATIVE REVIEW -->
+    <string name="import_preview_no_ingredients">Questa ricetta non ha ingredienti. Aggiungili qui sotto, oppure salva e completa più tardi.</string>
+    <string name="import_preview_no_steps">Questa ricetta non ha passaggi. Aggiungili qui sotto, oppure salva e completa più tardi.</string>
+    <string name="import_preview_no_ingredients_or_steps">Questa ricetta non ha ingredienti né passaggi. Aggiungili qui sotto, oppure salva e completa più tardi.</string>
+    <string name="import_preview_unsaved_title">Uscire senza salvare?</string>
+    <string name="import_preview_unsaved_message">Se esci ora, questa ricetta non verrà salvata.</string>
+    <string name="import_preview_unsaved_leave">Esci</string>
+    <string name="import_preview_unsaved_keep">Continua a modificare</string>
     <string name="import_suggested_categories">Categorie suggerite</string>
     <string name="import_failed_title">Questa pagina non si è caricata</string>
     <string name="import_failed_message">Non è stato salvato nulla</string>
@@ -265,6 +273,11 @@
     <string name="edit_photo_failed">Impossibile usare questa foto. Provane un\'altra.</string>
     <string name="edit_rating">Valutazione</string>
     <string name="edit_star_cd">%1$d stelle</string>
+    <!-- NEEDS NATIVE REVIEW -->
+    <string name="edit_unsaved_title">Ignorare le modifiche?</string>
+    <string name="edit_unsaved_message">Se esci ora, le modifiche non verranno salvate.</string>
+    <string name="edit_unsaved_discard">Ignora</string>
+    <string name="edit_unsaved_keep">Continua a modificare</string>
 
     <!-- Cook mode -->
     <string name="cook_step_of">Passaggio %1$d di %2$d</string>

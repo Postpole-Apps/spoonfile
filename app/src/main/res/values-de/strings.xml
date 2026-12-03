@@ -139,6 +139,14 @@
     <string name="import_nothing_saved_hint">Nichts wird gespeichert, bevor du die Vorschau bestätigst.</string>
     <string name="import_loading_title">Rezept wird geholt…</string>
     <string name="import_preview_title">Importvorschau</string>
+    <!-- NEEDS NATIVE REVIEW -->
+    <string name="import_preview_no_ingredients">Dieses Rezept hat keine Zutaten. Ergänzen Sie sie unten, oder speichern Sie und vervollständigen Sie es später.</string>
+    <string name="import_preview_no_steps">Dieses Rezept hat keine Schritte. Ergänzen Sie sie unten, oder speichern Sie und vervollständigen Sie es später.</string>
+    <string name="import_preview_no_ingredients_or_steps">Dieses Rezept hat keine Zutaten oder Schritte. Ergänzen Sie sie unten, oder speichern Sie und vervollständigen Sie es später.</string>
+    <string name="import_preview_unsaved_title">Ohne Speichern verlassen?</string>
+    <string name="import_preview_unsaved_message">Wenn Sie jetzt gehen, wird dieses Rezept nicht gespeichert.</string>
+    <string name="import_preview_unsaved_leave">Verlassen</string>
+    <string name="import_preview_unsaved_keep">Weiter bearbeiten</string>
     <string name="import_suggested_categories">Vorgeschlagene Kategorien</string>
     <string name="import_failed_title">Diese Seite wurde nicht geladen</string>
     <string name="import_failed_message">Es wurde nichts gespeichert</string>
@@ -258,6 +266,11 @@
     <string name="edit_photo_failed">Dieses Foto konnte nicht verwendet werden. Bitte wähle ein anderes.</string>
     <string name="edit_rating">Bewertung</string>
     <string name="edit_star_cd">%1$d Sterne</string>
+    <!-- NEEDS NATIVE REVIEW -->
+    <string name="edit_unsaved_title">Änderungen verwerfen?</string>
+    <string name="edit_unsaved_message">Wenn Sie jetzt gehen, werden Ihre Änderungen nicht gespeichert.</string>
+    <string name="edit_unsaved_discard">Verwerfen</string>
+    <string name="edit_unsaved_keep">Weiter bearbeiten</string>
 
     <!-- Cook mode -->
     <string name="cook_step_of">Schritt %1$d von %2$d</string>

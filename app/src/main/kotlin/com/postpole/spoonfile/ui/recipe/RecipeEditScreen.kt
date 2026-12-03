@@ -24,6 +24,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Star
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilterChip
@@ -83,8 +84,27 @@ fun RecipeEditScreen(
         }
     }
 
-    val leave = { viewModel.discard(onBack) }
+    val isDirty by viewModel.isDirty.collectAsStateWithLifecycle()
+    var showUnsaved by rememberSaveable { mutableStateOf(false) }
+    val leave = { if (isDirty) showUnsaved = true else viewModel.discard(onBack) }
     BackHandler(onBack = leave)
+
+    if (showUnsaved) {
+        AlertDialog(
+            onDismissRequest = { showUnsaved = false },
+            title = { Text(stringResource(R.string.edit_unsaved_title)) },
+            text = { Text(stringResource(R.string.edit_unsaved_message)) },
+            confirmButton = {
+                TextButton(onClick = {
+                    showUnsaved = false
+                    viewModel.discard(onBack)
+                }) { Text(stringResource(R.string.edit_unsaved_discard)) }
+            },
+            dismissButton = {
+                TextButton(onClick = { showUnsaved = false }) { Text(stringResource(R.string.edit_unsaved_keep)) }
+            },
+        )
+    }
 
     Scaffold(
         topBar = {

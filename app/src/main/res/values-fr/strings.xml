@@ -142,6 +142,14 @@
     <string name="import_nothing_saved_hint">Rien n\'est enregistré tant que vous n\'avez pas confirmé l\'aperçu.</string>
     <string name="import_loading_title">Récupération de la recette…</string>
     <string name="import_preview_title">Aperçu de l\'import</string>
+    <!-- NEEDS NATIVE REVIEW -->
+    <string name="import_preview_no_ingredients">Cette recette n\'a pas d\'ingrédients. Ajoutez-les ci-dessous, ou enregistrez et terminez plus tard.</string>
+    <string name="import_preview_no_steps">Cette recette n\'a pas d\'étapes. Ajoutez-les ci-dessous, ou enregistrez et terminez plus tard.</string>
+    <string name="import_preview_no_ingredients_or_steps">Cette recette n\'a pas d\'ingrédients ni d\'étapes. Ajoutez-les ci-dessous, ou enregistrez et terminez plus tard.</string>
+    <string name="import_preview_unsaved_title">Quitter sans enregistrer ?</string>
+    <string name="import_preview_unsaved_message">Si vous quittez maintenant, cette recette ne sera pas enregistrée.</string>
+    <string name="import_preview_unsaved_leave">Quitter</string>
+    <string name="import_preview_unsaved_keep">Continuer la modification</string>
     <string name="import_suggested_categories">Catégories suggérées</string>
     <string name="import_failed_title">Cette page ne s\'est pas chargée</string>
     <string name="import_failed_message">Rien n\'a été enregistré</string>
@@ -265,6 +273,11 @@
     <string name="edit_photo_failed">Impossible d\'utiliser cette photo. Essayez-en une autre.</string>
     <string name="edit_rating">Note</string>
     <string name="edit_star_cd">%1$d étoiles</string>
+    <!-- NEEDS NATIVE REVIEW -->
+    <string name="edit_unsaved_title">Abandonner les modifications ?</string>
+    <string name="edit_unsaved_message">Si vous quittez maintenant, vos modifications ne seront pas enregistrées.</string>
+    <string name="edit_unsaved_discard">Abandonner</string>
+    <string name="edit_unsaved_keep">Continuer la modification</string>
 
     <!-- Cook mode -->
     <string name="cook_step_of">Étape %1$d sur %2$d</string>
