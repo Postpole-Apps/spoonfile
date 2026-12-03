@@ -91,7 +91,7 @@ fun CleanupScreen(
                     }
                 },
                 actions = {
-                    TextButton(onClick = onContinue, enabled = state.lines.isNotEmpty() && !state.busy) {
+                    TextButton(onClick = onContinue, enabled = state.canContinue) {
                         Text(stringResource(R.string.cleanup_continue))
                     }
                 },
@@ -138,6 +138,15 @@ fun CleanupScreen(
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
+                }
+                if (!state.busy && !state.canContinue) {
+                    item(key = "needLines") {
+                        Text(
+                            stringResource(R.string.cleanup_continue_need_lines),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
                 }
             }
             items(state.lines, key = { it.id }) { line ->

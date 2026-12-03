@@ -39,6 +39,10 @@ data class ScanUiState(
     val editingId: Long? = null,
 ) {
     val canAddPage: Boolean get() = pages.size < ScanViewModel.MAX_PAGES && !busy
+
+    /** Continue needs at least one ingredient or step line, and no page being read. */
+    val canContinue: Boolean
+        get() = !busy && lines.any { it.role == LineRole.INGREDIENT || it.role == LineRole.STEP }
 }
 
 sealed interface ScanEvent {
@@ -190,7 +194,7 @@ class ScanViewModel @Inject constructor(
     /** Turns the cleaned lines into a form for the import preview. [source] is the origin tag for analytics. */
     fun continueImport(logScan: Boolean) {
         val s = _state.value
-        if (s.busy) return
+        if (!s.canContinue) return
         viewModelScope.launch {
             val photo = if (s.usePagePhoto) s.pages.firstOrNull()?.let { photoReader.read(it) } else null
             val form = buildForm(s.lines)

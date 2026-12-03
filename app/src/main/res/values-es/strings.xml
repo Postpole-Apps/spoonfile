@@ -411,6 +411,8 @@
     <string name="scan_paste_hint">Texto de la receta</string>
     <string name="scan_paste_confirm">Continuar</string>
     <string name="cleanup_hint">Toca una línea para indicar qué es. Todavía no se guarda nada.</string>
+    <!-- NEEDS NATIVE REVIEW -->
+    <string name="cleanup_continue_need_lines">Marca al menos una línea como ingrediente o paso para continuar.</string>
     <string name="cleanup_merge">Unir con la siguiente</string>
     <string name="cleanup_split">Dividir línea</string>
     <string name="cleanup_edit">Editar línea</string>

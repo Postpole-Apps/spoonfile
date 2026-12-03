@@ -411,6 +411,8 @@
     <string name="scan_paste_hint">Texte de la recette</string>
     <string name="scan_paste_confirm">Continuer</string>
     <string name="cleanup_hint">Appuyez sur une ligne pour indiquer ce qu\'elle est. Rien n\'est encore enregistré.</string>
+    <!-- NEEDS NATIVE REVIEW -->
+    <string name="cleanup_continue_need_lines">Indiquez au moins une ligne comme ingrédient ou étape pour continuer.</string>
     <string name="cleanup_merge">Fusionner avec la suivante</string>
     <string name="cleanup_split">Scinder la ligne</string>
     <string name="cleanup_edit">Modifier la ligne</string>
