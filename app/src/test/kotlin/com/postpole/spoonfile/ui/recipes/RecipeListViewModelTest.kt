@@ -323,6 +323,59 @@ class RecipeListViewModelTest {
     }
 
     @Test
+    fun clearFilters_resetsQueryFavoritesAndCategory_butKeepsSortAndGrid() = runTest {
+        val job = scope.launch { vm.state.collect { } }
+        val category = db.categoryDao().getOrCreate("cat")
+        vm.setSort(RecipeSort.AZ)
+        vm.toggleGrid()
+        vm.setQuery("zzz")
+        vm.toggleFavoritesOnly()
+        vm.selectCategory(category)
+        awaitState { it.query == "zzz" && it.favoritesOnly && it.selectedCategoryId == category }
+
+        vm.clearFilters()
+
+        val s = awaitState { !it.hasActiveFilters }
+        assertEquals("", s.query)
+        assertFalse(s.favoritesOnly)
+        assertEquals(null, s.selectedCategoryId)
+        assertEquals(RecipeSort.AZ, s.sort)
+        assertTrue(s.grid)
+        job.cancel()
+    }
+
+    @Test
+    fun hasActiveFilters_isFalseByDefault_andTrueForEachFilter() {
+        assertFalse(RecipeListUiState().hasActiveFilters)
+        assertTrue(RecipeListUiState(query = "a").hasActiveFilters)
+        assertTrue(RecipeListUiState(favoritesOnly = true).hasActiveFilters)
+        assertTrue(RecipeListUiState(selectedCategoryId = 1L).hasActiveFilters)
+    }
+
+    @Test
+    fun hasActiveFilters_isFalseForWhitespaceOnlyQuery() {
+        assertFalse(RecipeListUiState(query = "   ").hasActiveFilters)
+    }
+
+    @Test
+    fun showNoResults_requiresLoadedAndRecipesInLibraryAndEmptyList() {
+        val recipe = RecipeEntity(id = 1, uid = "a", title = "A", createdAt = 1, updatedAt = 1)
+        assertFalse(RecipeListUiState(loaded = false, count = 3).showNoResults)
+        assertFalse(RecipeListUiState(loaded = true, count = 0).showNoResults)
+        assertFalse(RecipeListUiState(loaded = true, count = 3, recipes = listOf(recipe)).showNoResults)
+        assertTrue(RecipeListUiState(loaded = true, count = 3).showNoResults)
+    }
+
+    @Test
+    fun noFavouritesYet_onlyWhenFavouritesIsTheOnlyFilter() {
+        assertTrue(RecipeListUiState(favoritesOnly = true).noFavouritesYet)
+        assertFalse(RecipeListUiState().noFavouritesYet)
+        assertFalse(RecipeListUiState(favoritesOnly = true, query = "a").noFavouritesYet)
+        assertFalse(RecipeListUiState(favoritesOnly = true, selectedCategoryId = 1L).noFavouritesYet)
+        assertTrue(RecipeListUiState(favoritesOnly = true, query = "  ").noFavouritesYet)
+    }
+
+    @Test
     fun onTodayPlanTap_logsTarget() = runTest {
         vm.onTodayPlanTap(TodayPlanTarget.COOK)
         withContext(Dispatchers.Default) {
