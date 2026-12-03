@@ -24,6 +24,17 @@ jobs:
           packages: 'platform-tools'
       - uses: gradle/actions/setup-gradle@ed408507eac070d1f99cc633dbcf757c94c7933a # v4.4.3
       - run: chmod +x gradlew
+      # Robolectric downloads android-all jars into ~/.m2 at test time; flaky downloads
+      # (MavenArtifactFetcher IOException) failed the build. Cache them, keyed on the
+      # Robolectric version. Tests use SDK 34 plus the default (targetSdk 36).
+      - name: Cache Robolectric android-all jars
+        id: robolectric-cache
+        uses: actions/cache@v4 # TODO: pin to a commit SHA like the other actions
+        with:
+          path: ~/.m2/repository/org/robolectric
+          key: robolectric-${{ runner.os }}-${{ hashFiles('gradle/libs.versions.toml') }}
+          restore-keys: robolectric-${{ runner.os }}-
+      - run: echo "Robolectric cache hit=${{ steps.robolectric-cache.outputs.cache-hit }}"
       - run: ./gradlew assembleDebug testDebugUnitTest lint
 
   release-build:
