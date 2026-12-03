@@ -21,6 +21,7 @@ import com.postpole.spoonfile.importer.web.FetchResult
 import com.postpole.spoonfile.importer.web.ImportedLine
 import com.postpole.spoonfile.importer.web.ImportedRecipe
 import com.postpole.spoonfile.importer.web.JsonLdRecipeParser
+import com.postpole.spoonfile.importer.web.MicrodataRecipeParser
 import com.postpole.spoonfile.importer.web.SharedTextUrl
 import com.postpole.spoonfile.importer.web.WebPageFetcher
 import com.postpole.spoonfile.ui.recipe.RecipeEditForm
@@ -239,8 +240,15 @@ class ImportLinkViewModel @Inject constructor(
 
     private suspend fun readPage(url: String, page: FetchResult.Page) {
         val recipe = withContext(Dispatchers.Default) {
-            try {
+            val fromJsonLd = try {
                 JsonLdRecipeParser.parse(page.html, page.finalUrl)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                null
+            }
+            fromJsonLd ?: try {
+                MicrodataRecipeParser.parse(page.html, page.finalUrl)
             } catch (e: CancellationException) {
                 throw e
             } catch (_: Exception) {
