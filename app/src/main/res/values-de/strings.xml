@@ -32,6 +32,10 @@
     <string name="recipes_recent">Zuletzt hinzugefügt</string>
     <string name="recipes_results">Rezepte</string>
     <string name="recipes_no_results">Keine passenden Rezepte.</string>
+    <!-- NEEDS NATIVE REVIEW -->
+    <string name="recipes_search_clear">Suche löschen</string>
+    <string name="recipes_clear_filters">Suche und Filter zurücksetzen</string>
+    <string name="recipes_no_favorites">Noch keine Favoriten. Rezept öffnen und das Herz antippen.</string>
     <string name="categories_see_all">Alle anzeigen</string>
     <string name="categories_title">Kategorien</string>
     <string name="categories_all">Alle Rezepte</string>

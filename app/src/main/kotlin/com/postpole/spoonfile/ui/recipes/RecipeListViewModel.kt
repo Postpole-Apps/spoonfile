@@ -78,6 +78,15 @@ data class RecipeListUiState(
     val showCounter: Boolean get() = !isPro
     val atLimit: Boolean get() = !isPro && count >= Limits.FREE_RECIPE_LIMIT
     val isEmptyLibrary: Boolean get() = loaded && count == 0
+
+    /** A search text, the Favourites switch or a category is narrowing the list. */
+    val hasActiveFilters: Boolean get() = query.isNotBlank() || favoritesOnly || selectedCategoryId != null
+
+    /** Show the no-results block: the library has recipes, the list loaded, and nothing is visible. */
+    val showNoResults: Boolean get() = loaded && count > 0 && recipes.isEmpty()
+
+    /** Favourites is the only thing narrowing the list. */
+    val noFavouritesYet: Boolean get() = favoritesOnly && query.isBlank() && selectedCategoryId == null
 }
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -221,6 +230,9 @@ class RecipeListViewModel @Inject constructor(
     }
 
     /** Tapping the selected category again clears the filter. */
+    /** Clears the search text, the Favourites switch and the category. Sort and List/Grid are kept. */
+    fun clearFilters() = filters.update { it.copy(query = "", favoritesOnly = false, categoryId = null) }
+
     fun selectCategory(id: Long?) = filters.update { it.copy(categoryId = if (it.categoryId == id) null else id) }
 
     /** FAB / counter-free entry: opens the Add sheet, or Pro when the free cap is reached. */

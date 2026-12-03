@@ -31,6 +31,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material.icons.filled.List
@@ -52,6 +53,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
@@ -368,15 +370,7 @@ private fun RecipeGrid(
             )
         }
         item(span = full) {
-            OutlinedTextField(
-                value = state.query,
-                onValueChange = viewModel::setQuery,
-                placeholder = { Text(stringResource(R.string.recipes_search_hint)) },
-                leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null) },
-                singleLine = true,
-                shape = MaterialTheme.shapes.extraLarge,
-                modifier = Modifier.fillMaxWidth(),
-            )
+            RecipeSearchField(state.query, viewModel::setQuery)
         }
         if (state.showTodayPlan) {
             item(span = full, key = "today-plan") {
@@ -421,12 +415,12 @@ private fun RecipeGrid(
         item(span = full) {
             Text(stringResource(sortHeadingRes(state.sort)), style = MaterialTheme.typography.titleLarge)
         }
-        if (state.recipes.isEmpty()) {
+        if (state.showNoResults) {
             item(span = full) {
-                Text(
-                    stringResource(R.string.recipes_no_results),
-                    style = MaterialTheme.typography.bodyLarge,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                NoResultsBlock(
+                    noFavouritesYet = state.noFavouritesYet,
+                    hasActiveFilters = state.hasActiveFilters,
+                    onClear = viewModel::clearFilters,
                 )
             }
         }
@@ -435,6 +429,44 @@ private fun RecipeGrid(
                 RecipeGridCard(recipe, viewModel) { onOpenRecipe(recipe.id) }
             } else {
                 RecipeRow(recipe, viewModel) { onOpenRecipe(recipe.id) }
+            }
+        }
+    }
+}
+
+@Composable
+internal fun RecipeSearchField(query: String, onQuery: (String) -> Unit) {
+    OutlinedTextField(
+        value = query,
+        onValueChange = onQuery,
+        placeholder = { Text(stringResource(R.string.recipes_search_hint)) },
+        leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null) },
+        trailingIcon = if (query.isNotEmpty()) {
+            {
+                IconButton(onClick = { onQuery("") }) {
+                    Icon(Icons.Filled.Close, contentDescription = stringResource(R.string.recipes_search_clear))
+                }
+            }
+        } else {
+            null
+        },
+        singleLine = true,
+        shape = MaterialTheme.shapes.extraLarge,
+        modifier = Modifier.fillMaxWidth(),
+    )
+}
+
+@Composable
+internal fun NoResultsBlock(noFavouritesYet: Boolean, hasActiveFilters: Boolean, onClear: () -> Unit) {
+    Column(horizontalAlignment = Alignment.Start, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Text(
+            stringResource(if (noFavouritesYet) R.string.recipes_no_favorites else R.string.recipes_no_results),
+            style = MaterialTheme.typography.bodyLarge,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        if (hasActiveFilters) {
+            OutlinedButton(onClick = onClear, modifier = Modifier.heightIn(min = 48.dp)) {
+                Text(stringResource(R.string.recipes_clear_filters))
             }
         }
     }

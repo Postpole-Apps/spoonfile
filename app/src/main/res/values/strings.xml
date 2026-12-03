@@ -31,6 +31,9 @@
     <string name="recipes_recent">Recently added</string>
     <string name="recipes_results">Recipes</string>
     <string name="recipes_no_results">No recipes match.</string>
+    <string name="recipes_search_clear">Clear search</string>
+    <string name="recipes_clear_filters">Clear search and filters</string>
+    <string name="recipes_no_favorites">No favourites yet. Open a recipe and tap the heart.</string>
     <string name="categories_see_all">See all</string>
     <string name="categories_title">Categories</string>
     <string name="categories_all">All recipes</string>

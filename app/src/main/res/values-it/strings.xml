@@ -32,6 +32,10 @@
     <string name="recipes_recent">Aggiunte di recente</string>
     <string name="recipes_results">Ricette</string>
     <string name="recipes_no_results">Nessuna ricetta corrisponde.</string>
+    <!-- NEEDS NATIVE REVIEW -->
+    <string name="recipes_search_clear">Cancella ricerca</string>
+    <string name="recipes_clear_filters">Cancella ricerca e filtri</string>
+    <string name="recipes_no_favorites">Nessuna ricetta preferita per ora. Apri una ricetta e tocca il cuore.</string>
     <string name="categories_see_all">Vedi tutto</string>
     <string name="categories_title">Categorie</string>
     <string name="categories_all">Tutte le ricette</string>
