@@ -18,7 +18,13 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import com.postpole.spoonfile.analytics.CookFeedbackDismissMethod
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.material3.Checkbox
+import androidx.compose.runtime.saveable.Saver
+import androidx.compose.ui.text.style.TextDecoration
+import com.postpole.spoonfile.data.IngredientEntity
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -172,6 +178,8 @@ private fun CookPager(
     val last = page == pages.lastIndex
     // One timer per cook-mode session; it lives here so it survives step swipes and rotation.
     var timer by rememberSaveable(stateSaver = CookTimerState.Saver) { mutableStateOf(CookTimerState()) }
+    // Ingredient ids ticked off in the drawer; session-only, cleared when cook mode is left.
+    var checkedIds by rememberSaveable(stateSaver = CheckedIdsSaver) { mutableStateOf(emptySet<Long>()) }
     val suggested = remember(pages, page) { StepTimerParser.parse(pages[page].text) }
 
     Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().padding(horizontal = 20.dp)) {
@@ -257,34 +265,79 @@ private fun CookPager(
     }
 
     if (showIngredients) {
-        ModalBottomSheet(
-            onDismissRequest = { showIngredients = false },
-            sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+        CookIngredientsSheet(
+            ingredients = details.ingredients,
+            scale = scale,
+            checkedIds = checkedIds,
+            onToggle = { id, checked -> checkedIds = if (checked) checkedIds + id else checkedIds - id },
+            onDismiss = { showIngredients = false },
+        )
+    }
+}
+
+/** Saves the checked ingredient ids as a list so they survive rotation (and process death when a handle exists). */
+internal val CheckedIdsSaver = Saver<Set<Long>, List<Long>>(
+    save = { it.toList() },
+    restore = { it.toSet() },
+)
+
+/**
+ * The Ingredients drawer: headers as plain text, every other line a checkbox row. The checked set is owned by the
+ * caller; ticks are for this cook-mode visit only.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+internal fun CookIngredientsSheet(
+    ingredients: List<IngredientEntity>,
+    scale: Double,
+    checkedIds: Set<Long>,
+    onToggle: (id: Long, checked: Boolean) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+    ) {
+        Text(
+            stringResource(R.string.cook_ingredients),
+            style = MaterialTheme.typography.headlineSmall,
+            modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp),
+        )
+        // Every ingredient, in full.
+        LazyColumn(
+            contentPadding = PaddingValues(horizontal = 24.dp, vertical = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            Text(
-                stringResource(R.string.cook_ingredients),
-                style = MaterialTheme.typography.headlineSmall,
-                modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp),
-            )
-            // Every ingredient, in full.
-            LazyColumn(
-                contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 24.dp, vertical = 8.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp),
-            ) {
-                items(details.ingredients, key = { it.id }) { ingredient ->
-                    if (ingredient.isHeader) {
+            items(ingredients, key = { it.id }) { ingredient ->
+                if (ingredient.isHeader) {
+                    Text(
+                        ingredient.text,
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.primary,
+                    )
+                } else {
+                    val checked = ingredient.id in checkedIds
+                    Row(
+                        Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = 48.dp)
+                            .toggleable(value = checked, role = Role.Checkbox) { onToggle(ingredient.id, it) },
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        // The row is the single toggle target, so the checkbox itself has no handler.
+                        Checkbox(checked = checked, onCheckedChange = null)
                         Text(
-                            ingredient.text,
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.primary,
+                            QuantityScaler.scale(ingredient.text, scale),
+                            style = MaterialTheme.typography.bodyLarge,
+                            textDecoration = if (checked) TextDecoration.LineThrough else TextDecoration.None,
+                            color = if (checked) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface,
+                            modifier = Modifier.padding(start = 12.dp),
                         )
-                    } else {
-                        Text(QuantityScaler.scale(ingredient.text, scale), style = MaterialTheme.typography.bodyLarge)
                     }
                 }
-                item { Spacer(Modifier.height(24.dp)) }
             }
+            item { Spacer(Modifier.height(24.dp)) }
         }
     }
 }
