@@ -21,6 +21,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.receiveAsFlow
@@ -64,6 +65,24 @@ data class RecipeEditForm(
     val loaded: Boolean = false,
     val saving: Boolean = false,
 )
+
+/** Content-only comparison: ignores [RecipeEditForm.titleError], [RecipeEditForm.loaded] and [RecipeEditForm.saving]. */
+internal fun RecipeEditForm.contentEquals(other: RecipeEditForm): Boolean =
+    title == other.title &&
+        description == other.description &&
+        servings == other.servings &&
+        prepMinutes == other.prepMinutes &&
+        cookMinutes == other.cookMinutes &&
+        totalMinutes == other.totalMinutes &&
+        ingredients == other.ingredients &&
+        steps == other.steps &&
+        notes == other.notes &&
+        nutrition == other.nutrition &&
+        sourceName == other.sourceName &&
+        sourceUrl == other.sourceUrl &&
+        imageFile == other.imageFile &&
+        rating == other.rating &&
+        categoryIds == other.categoryIds
 
 /** Copies the form's fields onto [base] (shared by the edit screen and the web import preview). */
 internal fun RecipeEditForm.applyTo(base: RecipeEntity, now: Long): RecipeEntity {
@@ -123,6 +142,14 @@ class RecipeEditViewModel @Inject constructor(
     )
     val form: StateFlow<RecipeEditForm> = _form
 
+    // What "unchanged" means: the empty form for a new (or missing) recipe, the database row otherwise.
+    // A restored draft never becomes the baseline.
+    private val baseline = MutableStateFlow(RecipeEditForm(loaded = true))
+
+    /** True when the loaded form differs from the baseline; leaving should then ask first. */
+    val isDirty: StateFlow<Boolean> = combine(_form, baseline) { f, b -> f.loaded && !f.contentEquals(b) }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, false)
+
     val categories: StateFlow<List<CategoryEntity>> = categoryDao.observeAllWithCounts()
         .map { list -> list.map { it.category } }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
@@ -145,11 +172,7 @@ class RecipeEditViewModel @Inject constructor(
                 val r = details.recipe
                 existing = r
                 originalImage = r.imageFile
-                if (restoredDraft != null) {
-                    _form.update { it.copy(loaded = true) }
-                    return@launch
-                }
-                _form.value = RecipeEditForm(
+                val fromDb = RecipeEditForm(
                     title = r.title,
                     description = r.description.orEmpty(),
                     servings = r.servings?.let(::formatNumber) ?: r.servingsText.orEmpty(),
@@ -167,6 +190,12 @@ class RecipeEditViewModel @Inject constructor(
                     categoryIds = details.categories.map { it.id }.toSet(),
                     loaded = true,
                 )
+                baseline.value = fromDb
+                if (restoredDraft != null) {
+                    _form.update { it.copy(loaded = true) }
+                } else {
+                    _form.value = fromDb
+                }
             }
         }
     }

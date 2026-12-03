@@ -253,6 +253,10 @@
     <string name="edit_photo_failed">Couldn\'t use that photo. Please try another.</string>
     <string name="edit_rating">Rating</string>
     <string name="edit_star_cd">%1$d stars</string>
+    <string name="edit_unsaved_title">Discard changes?</string>
+    <string name="edit_unsaved_message">If you leave now, your edits won\'t be saved.</string>
+    <string name="edit_unsaved_discard">Discard</string>
+    <string name="edit_unsaved_keep">Keep editing</string>
 
     <!-- Cook mode -->
     <string name="cook_step_of">Step %1$d of %2$d</string>
