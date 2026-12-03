@@ -42,6 +42,41 @@ class RecipeDaoTest {
     private suspend fun list(query: String = "", categoryId: Long? = null, sort: RecipeSort = RecipeSort.RECENT) =
         dao.observeList(query, categoryId, false, sort).first().map { it.title }
 
+    private suspend fun addCooked(uid: String, lastCookedAt: Long?): Long =
+        dao.upsertWithChildren(
+            recipe(uid).copy(lastCookedAt = lastCookedAt),
+            emptyList(), emptyList(), emptyList(),
+        )
+
+    @Test
+    fun countCookedSince_countsRecipesCookedAtOrAfterTheCutoff() = runBlocking {
+        addCooked("exactly", 1_000L)
+        addCooked("after", 5_000L)
+        addCooked("justBefore", 999L)
+
+        assertEquals(2, dao.countCookedSince(1_000L))
+        assertEquals(1, dao.countCookedSince(1_001L))
+    }
+
+    @Test
+    fun countCookedSince_ignoresNeverCooked() = runBlocking {
+        addCooked("never", null)
+        addCooked("cooked", 2_000L)
+
+        assertEquals(1, dao.countCookedSince(0L))
+    }
+
+    @Test
+    fun countCookedSince_deletedRecipeNoLongerCounts() = runBlocking {
+        val gone = addCooked("gone", 2_000L)
+        addCooked("kept", 2_000L)
+        assertEquals(2, dao.countCookedSince(1_000L))
+
+        dao.delete(gone)
+
+        assertEquals(1, dao.countCookedSince(1_000L))
+    }
+
     @Test
     fun search_matchesTitleAndIngredientText() = runBlocking {
         dao.upsertWithChildren(recipe("Pancakes"), listOf(ing("1 cup flour")), emptyList(), emptyList())

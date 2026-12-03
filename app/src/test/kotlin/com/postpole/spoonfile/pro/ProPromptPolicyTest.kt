@@ -274,6 +274,119 @@ class ProPromptPolicyTest {
         assertEquals("card", ProPromptTrigger.IMPORTS_3.surface.id)
     }
 
+    // --- cooked_week ---
+
+    private val cookedCtx = cardCtx.copy(recipeCount = 5, cookedLast7Days = 3)
+    private val cookedId = ProPromptTrigger.COOKED_WEEK.id
+
+    @Test fun cookedWeek_atThreshold_showsCard() {
+        assertEquals(ProPromptTrigger.COOKED_WEEK, eval(cardHistory, cookedCtx))
+        assertEquals(ProPromptTrigger.COOKED_WEEK, eval(cardHistory, cookedCtx.copy(cookedLast7Days = 6)))
+    }
+
+    @Test fun cookedWeek_belowThreshold_showsNothing() {
+        assertNull(eval(cardHistory, cookedCtx.copy(cookedLast7Days = 2)))
+        assertNull(eval(cardHistory, cookedCtx.copy(cookedLast7Days = 0)))
+    }
+
+    @Test fun cookedWeek_remoteConfigMovesTheThreshold() {
+        val cfg = ProPromptConfig.of(true, 3, 15, 3, cookedWeekCount = 5)
+        assertNull(eval(cardHistory, cookedCtx, cfg))
+        assertEquals(ProPromptTrigger.COOKED_WEEK, eval(cardHistory, cookedCtx.copy(cookedLast7Days = 5), cfg))
+    }
+
+    @Test fun cookedWeek_proUser_showsNothing() {
+        assertNull(eval(cardHistory, cookedCtx.copy(isPro = true)))
+    }
+
+    @Test fun cookedWeek_removeAdsOwner_stillGetsTheCard() {
+        assertEquals(ProPromptTrigger.COOKED_WEEK, eval(cardHistory, cookedCtx.copy(removeAdsOwned = true)))
+    }
+
+    @Test fun cookedWeek_hiddenWhileLimitOrBackupBannerShows() {
+        assertNull(eval(cardHistory, cookedCtx.copy(atLimit = true)))
+        assertNull(eval(cardHistory, cookedCtx.copy(showBackupNudge = true)))
+    }
+
+    @Test fun cookedWeek_notAtRestPoint_showsNothing() {
+        assertNull(eval(cardHistory, cookedCtx.copy(atRestPoint = false)))
+    }
+
+    @Test fun cookedWeek_firstSession_showsNothing() {
+        assertNull(eval(cardHistory, cookedCtx.copy(sessionCount = 1)))
+    }
+
+    @Test fun cookedWeek_killSwitchOff_showsNothing() {
+        assertNull(eval(cardHistory, cookedCtx, config.copy(enabled = false)))
+    }
+
+    @Test fun cookedWeek_priority_afterImports_beforeRecipesMilestone() {
+        val all = importsHistory
+        // Everything eligible: cap near wins.
+        val everything = cookedCtx.copy(recipeCount = 65)
+        assertEquals(ProPromptTrigger.RECIPE_CAP_NEAR, eval(all, everything))
+        // Imports vs cooked week: imports wins.
+        assertEquals(ProPromptTrigger.IMPORTS_3, eval(all, cookedCtx))
+        // Cap near vs cooked week: cap near wins.
+        assertEquals(ProPromptTrigger.RECIPE_CAP_NEAR, eval(cardHistory, everything))
+        // Cooked week vs milestone: cooked week wins.
+        assertEquals(ProPromptTrigger.COOKED_WEEK, eval(cardHistory, cookedCtx.copy(recipeCount = 15)))
+        // Imports vs milestone (cooked week not eligible) is unchanged.
+        assertEquals(ProPromptTrigger.IMPORTS_3, eval(all, cookedCtx.copy(recipeCount = 15, cookedLast7Days = 0)))
+        // The milestone waits when cooked week is on cooldown.
+        val dismissed = cardHistory.copy(cardDismissedAt = mapOf(cookedId to now - 1 * day), cardDismissals = mapOf(cookedId to 1))
+        assertEquals(ProPromptTrigger.RECIPES_MILESTONE, eval(dismissed, cookedCtx.copy(recipeCount = 15)))
+    }
+
+    @Test fun cookedWeek_dismissedWithin14Days_isSkipped() {
+        val dismissed = cardHistory.copy(cardDismissedAt = mapOf(cookedId to now - 14 * day + 1), cardDismissals = mapOf(cookedId to 1))
+        assertNull(eval(dismissed, cookedCtx))
+        assertEquals(
+            ProPromptTrigger.COOKED_WEEK,
+            eval(dismissed.copy(cardDismissedAt = mapOf(cookedId to now - 14 * day)), cookedCtx),
+        )
+    }
+
+    @Test fun cookedWeek_threeDismissals_stopsForGood() {
+        val twice = cardHistory.copy(cardDismissals = mapOf(cookedId to 2), cardDismissedAt = mapOf(cookedId to now - 90 * day))
+        assertEquals(ProPromptTrigger.COOKED_WEEK, eval(twice, cookedCtx))
+        assertNull(eval(twice.copy(cardDismissals = mapOf(cookedId to 3)), cookedCtx))
+    }
+
+    @Test fun cookedWeek_cardShownWithin3Days_isSkipped() {
+        assertNull(eval(cardHistory.copy(lastCardAt = now - 3 * day + 1), cookedCtx))
+        assertEquals(ProPromptTrigger.COOKED_WEEK, eval(cardHistory.copy(lastCardAt = now - 3 * day), cookedCtx))
+    }
+
+    @Test fun cookedWeek_hardGateWithin48h_isSkipped() {
+        val hours = ProPromptPolicy.HOUR_MS
+        assertNull(eval(cardHistory.copy(lastHardGateAt = now - 48 * hours + 1), cookedCtx))
+        assertEquals(ProPromptTrigger.COOKED_WEEK, eval(cardHistory.copy(lastHardGateAt = now - 48 * hours), cookedCtx))
+    }
+
+    @Test fun cookedWeek_interstitialThisSession_isSkipped() {
+        assertNull(eval(cardHistory, cookedCtx.copy(interstitialShownThisSession = true)))
+        assertNull(eval(cardHistory, cookedCtx.copy(promptShownThisSession = true)))
+    }
+
+    @Test fun sheetStillWinsOverCookedWeekCard() {
+        assertEquals(
+            ProPromptTrigger.COOK_OR_SAVE_MILESTONE,
+            eval(sheetHistory, sheetCtx.copy(cookedLast7Days = 5)),
+        )
+    }
+
+    @Test fun trigger_ids_areUniqueAndCookedWeekIsACard() {
+        val ids = ProPromptTrigger.entries.map { it.id }
+        assertEquals(ids.size, ids.toSet().size)
+        assertEquals("cooked_week", ProPromptTrigger.COOKED_WEEK.id)
+        assertEquals(ProPromptSurface.CARD, ProPromptTrigger.COOKED_WEEK.surface)
+    }
+
+    @Test fun cookedWeek_proScreenTrigger_isAutoCookedWeek() {
+        assertEquals("auto_cooked_week", ProPromptTrigger.COOKED_WEEK.proScreenTrigger)
+    }
+
     @Test fun proScreenTriggerIsPrefixedWithAuto() {
         assertEquals("auto_recipes_milestone", ProPromptTrigger.RECIPES_MILESTONE.proScreenTrigger)
         assertEquals("auto_cook_or_save_milestone", ProPromptTrigger.COOK_OR_SAVE_MILESTONE.proScreenTrigger)

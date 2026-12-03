@@ -41,6 +41,31 @@ class ProInlineCardTest {
         rule.onNodeWithText("Import a whole recipe file in one go, and keep unlimited recipes. Pay once.").assertIsDisplayed()
     }
 
+    @Test fun cookedCard_showsItsCopyAndThePlayPrice() {
+        show(ProPromptTrigger.COOKED_WEEK, "$4.99")
+        rule.onNodeWithText("Cooking regularly? Unlock Spoonfile Pro").assertIsDisplayed()
+        rule.onNodeWithText("Plan your week, keep unlimited recipes, and import whole recipe files. Pay once — $4.99.")
+            .assertIsDisplayed()
+        rule.onNodeWithText("See Pro").assertIsDisplayed()
+        rule.onNodeWithText("Not now").assertIsDisplayed()
+    }
+
+    @Test fun cookedCard_noPrice_showsFallbackBody() {
+        show(ProPromptTrigger.COOKED_WEEK, null)
+        rule.onNodeWithText("Plan your week, keep unlimited recipes, and import whole recipe files. Pay once.")
+            .assertIsDisplayed()
+    }
+
+    @Test fun cookedCard_buttonsReportTheirTaps() {
+        var seePro = 0
+        var notNow = 0
+        show(ProPromptTrigger.COOKED_WEEK, null, onSeePro = { seePro++ }, onNotNow = { notNow++ })
+        rule.onNodeWithText("See Pro").performClick()
+        rule.onNodeWithText("Not now").performClick()
+        assertEquals(1, seePro)
+        assertEquals(1, notNow)
+    }
+
     @Test fun milestoneCard_keepsItsOriginalCopy() {
         show(ProPromptTrigger.RECIPES_MILESTONE, null)
         rule.onNodeWithText("Growing recipe box? Unlock Spoonfile Pro").assertIsDisplayed()

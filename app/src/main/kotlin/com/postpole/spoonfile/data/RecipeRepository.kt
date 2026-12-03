@@ -87,6 +87,8 @@ class RecipeRepository @Inject constructor(
     }
 
     /** Records that Cook mode was finished for [id]. One timestamp (overwrites); does not touch `updatedAt`. */
+    suspend fun countCookedSince(sinceMillis: Long): Int = dao.countCookedSince(sinceMillis)
+
     suspend fun markCooked(id: Long, nowMillis: Long = System.currentTimeMillis()) = dao.markCooked(id, nowMillis)
 
     /** Cook mode feedback: sets only rating and notes. Does not touch `updatedAt`, `lastCookedAt` or children. */

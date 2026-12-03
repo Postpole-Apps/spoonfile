@@ -49,7 +49,7 @@ data class ProCardUi(
 fun ProPromptTrigger.isRecipesCard(): Boolean = surface == ProPromptSurface.CARD
 
 /**
- * Dismissible tonal card in the Recipes list header for `recipes_milestone`, `recipe_cap_near` or `imports_3`
+ * Dismissible tonal card in the Recipes list header for `recipes_milestone`, `recipe_cap_near`, `imports_3` or `cooked_week`
  * (the copy follows [trigger]). [price] is the localized Play price, or null until it loads (then the no-price
  * copy is used). Never mentions ads.
  */
@@ -65,16 +65,19 @@ fun ProInlineCard(
     val title = when (trigger) {
         ProPromptTrigger.RECIPE_CAP_NEAR -> R.string.pro_prompt_cap_near_title
         ProPromptTrigger.IMPORTS_3 -> R.string.pro_prompt_imports_title
+        ProPromptTrigger.COOKED_WEEK -> R.string.pro_prompt_cooked_title
         else -> R.string.pro_prompt_card_title
     }
     val body = when (trigger) {
         ProPromptTrigger.RECIPE_CAP_NEAR -> R.string.pro_prompt_cap_near_body
         ProPromptTrigger.IMPORTS_3 -> R.string.pro_prompt_imports_body
+        ProPromptTrigger.COOKED_WEEK -> R.string.pro_prompt_cooked_body
         else -> R.string.pro_prompt_card_body
     }
     val bodyNoPrice = when (trigger) {
         ProPromptTrigger.RECIPE_CAP_NEAR -> R.string.pro_prompt_cap_near_body_no_price
         ProPromptTrigger.IMPORTS_3 -> R.string.pro_prompt_imports_body_no_price
+        ProPromptTrigger.COOKED_WEEK -> R.string.pro_prompt_cooked_body_no_price
         else -> R.string.pro_prompt_card_body_no_price
     }
     Surface(
