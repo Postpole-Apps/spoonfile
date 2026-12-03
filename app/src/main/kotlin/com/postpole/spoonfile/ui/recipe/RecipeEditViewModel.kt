@@ -144,10 +144,14 @@ class RecipeEditViewModel @Inject constructor(
 
     // What "unchanged" means: the empty form for a new (or missing) recipe, the database row otherwise.
     // A restored draft never becomes the baseline.
-    private val baseline = MutableStateFlow(RecipeEditForm(loaded = true))
+    // Null until the database row has been read (existing recipe), so a transient pairing of the loaded
+    // form with a stale baseline can never report "dirty".
+    private val baseline = MutableStateFlow<RecipeEditForm?>(
+        if (recipeId == 0L) RecipeEditForm(loaded = true) else null,
+    )
 
     /** True when the loaded form differs from the baseline; leaving should then ask first. */
-    val isDirty: StateFlow<Boolean> = combine(_form, baseline) { f, b -> f.loaded && !f.contentEquals(b) }
+    val isDirty: StateFlow<Boolean> = combine(_form, baseline) { f, b -> f.loaded && b != null && !f.contentEquals(b) }
         .stateIn(viewModelScope, SharingStarted.Eagerly, false)
 
     val categories: StateFlow<List<CategoryEntity>> = categoryDao.observeAllWithCounts()
@@ -166,6 +170,7 @@ class RecipeEditViewModel @Inject constructor(
             viewModelScope.launch {
                 val details = repository.observeDetails(recipeId).first()
                 if (details == null) {
+                    baseline.value = RecipeEditForm(loaded = true)
                     _form.update { it.copy(loaded = true) }
                     return@launch
                 }

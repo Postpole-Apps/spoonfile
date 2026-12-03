@@ -105,6 +105,7 @@ class RecipeEditDirtyTest {
         withTimeout(5_000) { vm.form.first { it.loaded } }
         assertFalse(vm.isDirty.value)
         vm.setTitle("Changed")
+        withTimeout(5_000) { vm.isDirty.first { it } }
         assertTrue(vm.isDirty.value)
     }
 
@@ -122,6 +123,7 @@ class RecipeEditDirtyTest {
         }
         val vm = newVm(handle)
         withTimeout(5_000) { vm.form.first { it.loaded } }
+        withTimeout(5_000) { vm.isDirty.first { it } }
         assertTrue(vm.isDirty.value)
     }
 
