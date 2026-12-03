@@ -44,6 +44,8 @@ class RemoteProPromptConfig(private val remote: FirebaseRemoteConfig) : ProPromp
                 ?: d.cookOrImportCount.toLong(),
             capNearCount = remoteValue(ProPromptConfigKeys.CAP_NEAR_COUNT) { it.asLong() } ?: d.capNearCount.toLong(),
             importCount = remoteValue(ProPromptConfigKeys.IMPORT_COUNT) { it.asLong() } ?: d.importCount.toLong(),
+            cookedWeekCount = remoteValue(ProPromptConfigKeys.COOKED_WEEK_COUNT) { it.asLong() }
+                ?: d.cookedWeekCount.toLong(),
         )
     }
 

@@ -98,6 +98,10 @@ abstract class RecipeDao {
     @Query("UPDATE recipes SET lastCookedAt = :nowMillis WHERE id = :id")
     abstract suspend fun markCooked(id: Long, nowMillis: Long)
 
+    /** Different recipes cooked at or after [sinceMillis] (each recipe has one `lastCookedAt`, so it counts once). */
+    @Query("SELECT COUNT(*) FROM recipes WHERE lastCookedAt IS NOT NULL AND lastCookedAt >= :sinceMillis")
+    abstract suspend fun countCookedSince(sinceMillis: Long): Int
+
     /** Sets only `rating` and `notes` (Cook mode feedback); `updatedAt` and children are left alone. */
     @Query("UPDATE recipes SET rating = :rating, notes = :notes WHERE id = :id")
     abstract suspend fun setRatingAndNotes(id: Long, rating: Int, notes: String?)

@@ -7,6 +7,7 @@ enum class ProPromptSurface(val id: String) { CARD("card"), SHEET("sheet") }
 enum class ProPromptTrigger(val id: String, val surface: ProPromptSurface) {
     RECIPE_CAP_NEAR("recipe_cap_near", ProPromptSurface.CARD),
     IMPORTS_3("imports_3", ProPromptSurface.CARD),
+    COOKED_WEEK("cooked_week", ProPromptSurface.CARD),
     RECIPES_MILESTONE("recipes_milestone", ProPromptSurface.CARD),
     COOK_OR_SAVE_MILESTONE("cook_or_save_milestone", ProPromptSurface.SHEET),
     ;
@@ -23,6 +24,7 @@ object ProPromptConfigKeys {
     const val COOK_OR_IMPORT_COUNT = "pro_prompt_cook_or_import_count"
     const val CAP_NEAR_COUNT = "pro_prompt_cap_near_count"
     const val IMPORT_COUNT = "pro_prompt_import_count"
+    const val COOKED_WEEK_COUNT = "pro_prompt_cooked_week_count"
 }
 
 /** The Remote Config values behind the policy. Build from raw values with [of], which clamps to the allowed bounds. */
@@ -35,6 +37,8 @@ data class ProPromptConfig(
     val capNearCount: Int = DEFAULT_CAP_NEAR_COUNT,
     /** Successful imports after which the imports card appears (2-10). */
     val importCount: Int = DEFAULT_IMPORT_COUNT,
+    /** Different recipes cooked in the last 7 days at which the cooked-week card appears (2-7). */
+    val cookedWeekCount: Int = DEFAULT_COOKED_WEEK_COUNT,
 ) {
     companion object {
         const val DEFAULT_MIN_SESSION = 3
@@ -42,6 +46,7 @@ data class ProPromptConfig(
         const val DEFAULT_COOK_OR_IMPORT_COUNT = 3
         const val DEFAULT_CAP_NEAR_COUNT = 65
         const val DEFAULT_IMPORT_COUNT = 3
+        const val DEFAULT_COOKED_WEEK_COUNT = 3
         val DEFAULTS = ProPromptConfig()
 
         fun of(
@@ -51,13 +56,15 @@ data class ProPromptConfig(
             cookOrImportCount: Long,
             capNearCount: Long = DEFAULT_CAP_NEAR_COUNT.toLong(),
             importCount: Long = DEFAULT_IMPORT_COUNT.toLong(),
-        ) = ProPromptConfig(
+            cookedWeekCount: Long = DEFAULT_COOKED_WEEK_COUNT.toLong(),
+        ) =ProPromptConfig(
             enabled = enabled,
             minSession = minSession.coerceIn(2L, Int.MAX_VALUE.toLong()).toInt(),
             recipeCount = recipeCount.coerceIn(10L, 40L).toInt(),
             cookOrImportCount = cookOrImportCount.coerceIn(2L, 10L).toInt(),
             capNearCount = capNearCount.coerceIn(55L, 72L).toInt(),
             importCount = importCount.coerceIn(2L, 10L).toInt(),
+            cookedWeekCount = cookedWeekCount.coerceIn(2L, 7L).toInt(),
         )
     }
 
@@ -68,6 +75,7 @@ data class ProPromptConfig(
         ProPromptConfigKeys.COOK_OR_IMPORT_COUNT to cookOrImportCount.toLong(),
         ProPromptConfigKeys.CAP_NEAR_COUNT to capNearCount.toLong(),
         ProPromptConfigKeys.IMPORT_COUNT to importCount.toLong(),
+        ProPromptConfigKeys.COOKED_WEEK_COUNT to cookedWeekCount.toLong(),
     )
 }
 
@@ -104,6 +112,8 @@ data class ProPromptContext(
     val interstitialShownThisSession: Boolean,
     /** The user just came back to the Recipes list from another screen (never a cold start). */
     val atRestPoint: Boolean,
+    /** Different recipes whose `lastCookedAt` is within the last 7 days (a recipe cooked twice counts once). */
+    val cookedLast7Days: Int = 0,
 )
 
 /** Pure rules for the automatic Pro prompts. Drive it with a fake clock via [ProPromptContext.now]. */
@@ -118,10 +128,11 @@ object ProPromptPolicy {
     const val MIN_INSTALL_AGE_DAYS = 2
     const val MIN_CARD_SESSION = 2
 
-    /** Card priority when several are eligible: cap near, then imports, then the recipes milestone. */
+    /** Card priority when several are eligible: cap near, imports, cooked week, then the recipes milestone. */
     private val CARD_PRIORITY = listOf(
         ProPromptTrigger.RECIPE_CAP_NEAR,
         ProPromptTrigger.IMPORTS_3,
+        ProPromptTrigger.COOKED_WEEK,
         ProPromptTrigger.RECIPES_MILESTONE,
     )
 
@@ -164,6 +175,7 @@ object ProPromptPolicy {
         return when (trigger) {
             ProPromptTrigger.RECIPE_CAP_NEAR -> ctx.recipeCount >= config.capNearCount
             ProPromptTrigger.IMPORTS_3 -> history.importCount >= config.importCount
+            ProPromptTrigger.COOKED_WEEK -> ctx.cookedLast7Days >= config.cookedWeekCount
             ProPromptTrigger.RECIPES_MILESTONE -> ctx.recipeCount >= config.recipeCount
             ProPromptTrigger.COOK_OR_SAVE_MILESTONE -> false
         }

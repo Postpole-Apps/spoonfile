@@ -430,6 +430,10 @@
     <string name="pro_prompt_imports_title">Vous importez des recettes ? Débloquez Spoonfile Pro</string>
     <string name="pro_prompt_imports_body">Importez des fichiers complets d\'un coup et gardez des recettes illimitées. Paiement unique — %1$s.</string>
     <string name="pro_prompt_imports_body_no_price">Importez des fichiers complets d\'un coup et gardez des recettes illimitées. Paiement unique.</string>
+    <!-- NEEDS NATIVE REVIEW -->
+    <string name="pro_prompt_cooked_title">Vous cuisinez souvent ? Débloquez Spoonfile Pro</string>
+    <string name="pro_prompt_cooked_body">Planifiez votre semaine, enregistrez des recettes illimitées et importez des fichiers complets. Paiement unique — %1$s.</string>
+    <string name="pro_prompt_cooked_body_no_price">Planifiez votre semaine, enregistrez des recettes illimitées et importez des fichiers complets. Paiement unique.</string>
     <string name="pro_prompt_see_pro">Voir Pro</string>
     <string name="pro_prompt_not_now">Pas maintenant</string>
     <string name="pro_prompt_close_cd">Fermer la suggestion Pro</string>

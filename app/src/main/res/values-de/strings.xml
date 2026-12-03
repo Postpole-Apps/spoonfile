@@ -421,6 +421,10 @@
     <string name="pro_prompt_imports_title">Rezepte importieren? Spoonfile Pro freischalten</string>
     <string name="pro_prompt_imports_body">Importiere ganze Rezeptdateien auf einmal und speichere unbegrenzt viele Rezepte. Einmal zahlen — %1$s.</string>
     <string name="pro_prompt_imports_body_no_price">Importiere ganze Rezeptdateien auf einmal und speichere unbegrenzt viele Rezepte. Einmal zahlen.</string>
+    <!-- NEEDS NATIVE REVIEW -->
+    <string name="pro_prompt_cooked_title">Du kochst regelmäßig? Spoonfile Pro freischalten</string>
+    <string name="pro_prompt_cooked_body">Plane deine Woche, speichere unbegrenzt viele Rezepte und importiere ganze Rezeptdateien. Einmal zahlen — %1$s.</string>
+    <string name="pro_prompt_cooked_body_no_price">Plane deine Woche, speichere unbegrenzt viele Rezepte und importiere ganze Rezeptdateien. Einmal zahlen.</string>
     <string name="pro_prompt_see_pro">Pro ansehen</string>
     <string name="pro_prompt_not_now">Nicht jetzt</string>
     <string name="pro_prompt_close_cd">Pro-Hinweis schließen</string>

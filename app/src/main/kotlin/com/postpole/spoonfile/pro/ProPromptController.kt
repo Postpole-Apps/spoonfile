@@ -83,6 +83,10 @@ class ProPromptController @Inject constructor(
             dismissedAt = settings.nudgeDismissedAt.first(),
             now = now,
         )
+        // A failing count must never break the list: treat it as "nothing cooked".
+        val cookedLast7Days = runCatching {
+            recipes.countCookedSince(now - 7 * ProPromptPolicy.DAY_MS)
+        }.getOrDefault(0)
         val ctx = ProPromptContext(
             now = now,
             isPro = isPro,
@@ -95,6 +99,7 @@ class ProPromptController @Inject constructor(
             promptShownThisSession = false,
             interstitialShownThisSession = ads.interstitialShownThisSession(),
             atRestPoint = atRestPoint,
+            cookedLast7Days = cookedLast7Days,
         )
         val trigger = ProPromptPolicy.evaluate(config, repository.history(), ctx) ?: return@withLock false
         shownThisSession = true
