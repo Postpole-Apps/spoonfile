@@ -265,6 +265,11 @@
     <string name="edit_photo_failed">Não foi possível usar esta foto. Tente outra.</string>
     <string name="edit_rating">Avaliação</string>
     <string name="edit_star_cd">%1$d estrelas</string>
+    <!-- NEEDS NATIVE REVIEW -->
+    <string name="edit_unsaved_title">Descartar as alterações?</string>
+    <string name="edit_unsaved_message">Se você sair agora, suas alterações não serão salvas.</string>
+    <string name="edit_unsaved_discard">Descartar</string>
+    <string name="edit_unsaved_keep">Continuar editando</string>
 
     <!-- Cook mode -->
     <string name="cook_step_of">Passo %1$d de %2$d</string>
