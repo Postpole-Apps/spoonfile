@@ -34,7 +34,40 @@ object SharedTextUrl {
         if (text.isEmpty()) return null
         val found = extract(text) ?: bareHost(text) ?: return null
         val https = if (found.startsWith("http://", ignoreCase = true)) "https://" + found.substring(7) else found
-        return https.takeIf { hasHost(it) }
+        return cleanImportUrl(https)
+    }
+
+    private val trackingParams = setOf("fbclid", "gclid", "gclsrc", "dclid", "msclkid", "mc_cid", "mc_eid")
+
+    /**
+     * Drops the fragment, tracking query parameters (`utm_*`, `fbclid`, …) and a trailing path slash, and lowercases
+     * the host. Other parameters keep their order and encoding. Null if [url] has no usable host.
+     */
+    internal fun cleanImportUrl(url: String): String? {
+        if (!hasHost(url)) return null
+        val noFragment = url.substringBefore('#')
+        val base = noFragment.substringBefore('?')
+        val query = if ('?' in noFragment) noFragment.substringAfter('?') else ""
+        val schemeEnd = base.indexOf("://") + 3
+        val pathStart = base.indexOf('/', schemeEnd).let { if (it < 0) base.length else it }
+        val authority = base.substring(schemeEnd, pathStart)
+        val hostStart = authority.lastIndexOf('@') + 1
+        val hostEnd = if (authority.startsWith("[", hostStart)) {
+            authority.indexOf(']', hostStart) + 1
+        } else {
+            authority.indexOf(':', hostStart).let { if (it < 0) authority.length else it }
+        }
+        val cleanAuthority = authority.substring(0, hostStart) +
+            authority.substring(hostStart, hostEnd).lowercase() + authority.substring(hostEnd)
+        var path = base.substring(pathStart)
+        if (path.length > 1 && path.endsWith("/")) path = path.dropLast(1)
+        val kept = query.split('&').filter { param ->
+            val name = param.substringBefore('=').lowercase()
+            param.isNotEmpty() && !name.startsWith("utm_") && name !in trackingParams
+        }
+        val scheme = base.substring(0, schemeEnd)
+        val result = scheme + cleanAuthority + path + if (kept.isEmpty()) "" else "?" + kept.joinToString("&")
+        return result.takeIf { hasHost(it) }
     }
 
     private fun bareHost(text: String): String? {
