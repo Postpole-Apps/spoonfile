@@ -51,6 +51,13 @@
     <string name="meal_plan_add_week_to_shopping_cd">Adicionar à lista de compras os ingredientes de cada refeição planejada nesta semana</string>
     <string name="meal_plan_add_to_shopping">Adicionar à lista de compras</string>
     <string name="meal_plan_remove">Remover</string>
+    <!-- NEEDS NATIVE REVIEW -->
+    <string name="meal_plan_move">Mover</string>
+    <string name="meal_plan_move_cd">Mover %1$s para outro dia</string>
+    <string name="meal_plan_move_title">Mover para</string>
+    <string name="meal_plan_moved">Movido para %1$s</string>
+    <string name="meal_plan_removed">Removido do planejamento: %1$s</string>
+    <string name="meal_plan_undo">Desfazer</string>
     <string name="meal_plan_pick_title">Escolha uma receita</string>
     <string name="meal_plan_pick_empty">Nenhuma receita correspondente.</string>
     <plurals name="meal_plan_shopping_added">

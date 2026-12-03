@@ -50,6 +50,12 @@
     <string name="meal_plan_add_week_to_shopping_cd">Add ingredients for every planned meal this week to the shopping list</string>
     <string name="meal_plan_add_to_shopping">Add to shopping list</string>
     <string name="meal_plan_remove">Remove</string>
+    <string name="meal_plan_move">Move</string>
+    <string name="meal_plan_move_cd">Move %1$s to another day</string>
+    <string name="meal_plan_move_title">Move to</string>
+    <string name="meal_plan_moved">Moved to %1$s</string>
+    <string name="meal_plan_removed">Removed from plan: %1$s</string>
+    <string name="meal_plan_undo">Undo</string>
     <string name="meal_plan_pick_title">Choose a recipe</string>
     <string name="meal_plan_pick_empty">No matching recipes.</string>
     <plurals name="meal_plan_shopping_added">

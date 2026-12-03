@@ -46,6 +46,7 @@ import kotlinx.coroutines.withTimeout
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
@@ -311,6 +312,180 @@ class MealPlanViewModelTest {
 
     private suspend fun planEntry(date: LocalDate, id: Long) =
         db.mealPlanDao().insert(com.postpole.spoonfile.data.MealPlanEntryEntity(date = date.toString(), recipeId = id, createdAt = 1))
+
+    private suspend fun awaitEventNamed(name: String) {
+        withContext(Dispatchers.Default) {
+            withTimeout(10_000) { while (analytics.events.none { it.first == name }) kotlinx.coroutines.yield() }
+        }
+    }
+
+    @Test
+    fun removeRow_deletesAndSendsRemovedEventWithEntryAndTitle() = runTest {
+        makePro()
+        planEntry(monday, recipeId)
+        newVm()
+        val row = awaitState { it.isPro && it.days[0].entries.size == 1 }.days[0].entries[0]
+
+        vm.remove(row)
+
+        assertEquals(PendingUndo(row.entry, "Soup"), vm.pendingUndo.first { it != null })
+        assertEquals(0, db.mealPlanDao().getAll().size)
+    }
+
+    @Test
+    fun undoRemove_putsEntryBack_inSamePosition() = runTest {
+        makePro()
+        planEntry(monday, recipeId)
+        val id = planEntry(monday, recipeId)
+        planEntry(monday, recipeId)
+        newVm()
+        val rows = awaitState { it.isPro && it.days[0].entries.size == 3 }.days[0].entries
+        val target = rows[1]
+
+        vm.remove(target)
+        awaitState { it.days[0].entries.size == 2 }
+        vm.pendingUndo.first { it != null }
+        vm.undoRemove()
+        assertNull(vm.pendingUndo.value)
+        vm.undoRemove() // a second undo is a no-op
+
+        val back = awaitState { it.days[0].entries.size == 3 }.days[0].entries
+        assertEquals(rows.map { it.entry }, back.map { it.entry })
+        assertEquals(id, back[1].entry.id)
+    }
+
+    @Test
+    fun secondRemoval_replacesPendingUndo_andClearUndoDropsIt() = runTest {
+        makePro()
+        planEntry(monday, recipeId)
+        planEntry(monday.plusDays(1), recipeId)
+        newVm()
+        val state = awaitState { it.isPro && it.days[0].entries.size == 1 && it.days[1].entries.size == 1 }
+        val first = state.days[0].entries[0]
+        val second = state.days[1].entries[0]
+
+        vm.remove(first)
+        assertEquals(first.entry, vm.pendingUndo.first { it != null }!!.entry)
+        vm.remove(second)
+        assertEquals(second.entry, vm.pendingUndo.first { it?.entry == second.entry }!!.entry)
+
+        vm.clearUndo()
+        assertNull(vm.pendingUndo.value)
+    }
+
+    @Test
+    fun undoRemove_afterRecipeDeleted_doesNothing() = runTest {
+        makePro()
+        planEntry(monday, recipeId)
+        newVm()
+        val row = awaitState { it.isPro && it.days[0].entries.size == 1 }.days[0].entries[0]
+        vm.remove(row)
+        vm.pendingUndo.first { it != null }
+        db.recipeDao().delete(recipeId)
+
+        vm.undoRemove()
+
+        assertEquals(0, db.mealPlanDao().getAll().size)
+        assertTrue(analytics.events.none { it.first == AnalyticsEvents.MEAL_PLAN_REMOVE_UNDO })
+    }
+
+    @Test
+    fun move_toOtherDay_sendsMoved_andEntryShowsOnThatDay() = runTest {
+        makePro()
+        val id = planEntry(monday, recipeId)
+        newVm()
+        awaitState { it.isPro && it.days[0].entries.size == 1 }
+
+        vm.move(id, monday.plusDays(4))
+
+        assertEquals(MealPlanEvent.Moved(monday.plusDays(4)), vm.events.first())
+        val state = awaitState { it.days[4].entries.size == 1 }
+        assertEquals(0, state.days[0].entries.size)
+    }
+
+    @Test
+    fun move_toDayWithSameRecipe_sendsAlreadyPlanned() = runTest {
+        makePro()
+        val id = planEntry(monday, recipeId)
+        planEntry(monday.plusDays(1), recipeId)
+        newVm()
+        awaitState { it.isPro && it.days[0].entries.size == 1 }
+
+        vm.move(id, monday.plusDays(1))
+
+        assertEquals(MealPlanEvent.MoveAlreadyPlanned, vm.events.first())
+        assertEquals(monday.toString(), db.mealPlanDao().getById(id)!!.date)
+    }
+
+    @Test
+    fun move_freeUser_opensProAndWritesNothing() = runTest {
+        val id = planEntry(monday, recipeId)
+        newVm()
+        awaitState { it.entitlementKnown }
+        assertEquals(MealPlanEvent.OpenPro, vm.events.first()) // from init
+
+        vm.move(id, monday.plusDays(1))
+
+        assertEquals(MealPlanEvent.OpenPro, vm.events.first())
+        assertEquals(monday.toString(), db.mealPlanDao().getById(id)!!.date)
+    }
+
+    @Test
+    fun removeRow_freeUser_opensProAndWritesNothing() = runTest {
+        val id = planEntry(monday, recipeId)
+        newVm()
+        awaitState { it.entitlementKnown }
+        assertEquals(MealPlanEvent.OpenPro, vm.events.first())
+
+        vm.remove(com.postpole.spoonfile.data.MealPlanRow(db.mealPlanDao().getById(id)!!, "Soup", null))
+
+        assertEquals(MealPlanEvent.OpenPro, vm.events.first())
+        assertEquals(1, db.mealPlanDao().getAll().size)
+    }
+
+    @Test
+    fun undoRemove_freeUser_opensProAndWritesNothing() = runTest {
+        newVm()
+        awaitState { it.entitlementKnown }
+        assertEquals(MealPlanEvent.OpenPro, vm.events.first())
+
+        vm.undoRemove()
+
+        assertEquals(MealPlanEvent.OpenPro, vm.events.first())
+        assertEquals(0, db.mealPlanDao().getAll().size)
+    }
+
+    @Test
+    fun move_logsMealPlanMove_withNoParams() = runTest {
+        makePro()
+        val id = planEntry(monday, recipeId)
+        newVm()
+        awaitState { it.isPro && it.days[0].entries.size == 1 }
+
+        vm.move(id, monday.plusDays(1))
+        awaitEventNamed(AnalyticsEvents.MEAL_PLAN_MOVE)
+
+        val logged = analytics.events.filter { it.first == AnalyticsEvents.MEAL_PLAN_MOVE }
+        assertEquals(1, logged.size)
+        assertTrue(logged[0].second.isEmpty())
+    }
+
+    @Test
+    fun undoRemove_logsRemoveUndo_withNoParams() = runTest {
+        makePro()
+        planEntry(monday, recipeId)
+        newVm()
+        val row = awaitState { it.isPro && it.days[0].entries.size == 1 }.days[0].entries[0]
+        vm.remove(row)
+        vm.pendingUndo.first { it != null }
+
+        vm.undoRemove()
+        awaitEventNamed(AnalyticsEvents.MEAL_PLAN_REMOVE_UNDO)
+
+        val logged = analytics.events.filter { it.first == AnalyticsEvents.MEAL_PLAN_REMOVE_UNDO }
+        assertEquals(1, logged.size)
+        assertTrue(logged[0].second.isEmpty())
+    }
 
     @Test
     fun repeatLastWeek_copiesOntoMatchingDays_skipsDuplicates_andKeepsThisWeek() = runTest {

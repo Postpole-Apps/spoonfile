@@ -15,6 +15,9 @@ data class MealPlanRow(
     val imageFile: String?,
 )
 
+/** What [MealPlanDao.move] did. */
+enum class MoveResult { MOVED, ALREADY_PLANNED, UNCHANGED }
+
 @Dao
 abstract class MealPlanDao {
     /** Entries from [from] to [to] inclusive (ISO dates sort like calendar dates), in day / position order. */
@@ -28,6 +31,12 @@ abstract class MealPlanDao {
     /** Raw entries from [from] to [to] inclusive, in day / position order. */
     @Query("SELECT * FROM meal_plan_entries WHERE date >= :from AND date <= :to ORDER BY date, position, id")
     abstract suspend fun getRange(from: String, to: String): List<MealPlanEntryEntity>
+
+    @Query("SELECT * FROM meal_plan_entries WHERE id = :id")
+    abstract suspend fun getById(id: Long): MealPlanEntryEntity?
+
+    @Query("UPDATE meal_plan_entries SET date = :date, position = :position WHERE id = :id")
+    abstract suspend fun place(id: Long, date: String, position: Int)
 
     @Query("SELECT COALESCE(MAX(position), -1) FROM meal_plan_entries WHERE date = :date")
     abstract suspend fun maxPosition(date: String): Int
@@ -46,6 +55,19 @@ abstract class MealPlanDao {
 
     @Query("DELETE FROM meal_plan_entries")
     abstract suspend fun deleteAll()
+
+    /**
+     * Moves entry [id] to the end of [date] (keeping its id and createdAt), all in one transaction. Another
+     * entry with the same recipe already on [date] blocks the move and nothing is written.
+     */
+    @Transaction
+    open suspend fun move(id: Long, date: String): MoveResult {
+        val entry = getById(id)
+        if (entry == null || entry.date == date) return MoveResult.UNCHANGED
+        if (getRange(date, date).any { it.recipeId == entry.recipeId }) return MoveResult.ALREADY_PLANNED
+        place(id, date, maxPosition(date) + 1)
+        return MoveResult.MOVED
+    }
 
     /**
      * Copies each entry of the 7 days starting at [fromStart] onto the matching day of the week starting at

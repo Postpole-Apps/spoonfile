@@ -8,8 +8,10 @@ import com.postpole.spoonfile.analytics.Analytics
 import com.postpole.spoonfile.analytics.AnalyticsEvents
 import com.postpole.spoonfile.analytics.AnalyticsParams
 import com.postpole.spoonfile.billing.BillingRepository
+import com.postpole.spoonfile.data.MealPlanEntryEntity
 import com.postpole.spoonfile.data.MealPlanRepository
 import com.postpole.spoonfile.data.MealPlanRow
+import com.postpole.spoonfile.data.MoveResult
 import com.postpole.spoonfile.data.RecipeEntity
 import com.postpole.spoonfile.data.RecipeRepository
 import com.postpole.spoonfile.pro.NoOpProPromptSignals
@@ -28,6 +30,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.getAndUpdate
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.CoroutineStart
@@ -52,6 +55,9 @@ data class MealPlanUiState(
     val pickerRecipes: List<RecipeEntity> = emptyList(),
 )
 
+/** The latest removed meal, kept in memory so Undo survives rotation. */
+data class PendingUndo(val entry: MealPlanEntryEntity, val title: String)
+
 sealed interface MealPlanEvent {
     /** The plan is a Pro feature and the user is not Pro. */
     data object OpenPro : MealPlanEvent
@@ -67,6 +73,12 @@ sealed interface MealPlanEvent {
 
     /** Last week has no meals, so nothing was written. */
     data object RepeatEmpty : MealPlanEvent
+
+    /** A planned recipe was moved to [date]. */
+    data class Moved(val date: LocalDate) : MealPlanEvent
+
+    /** The target day already has the same recipe, so nothing was written. */
+    data object MoveAlreadyPlanned : MealPlanEvent
 
     /** The user asked to share the visible week as text (Pro only). */
     data object ShareWeek : MealPlanEvent
@@ -126,6 +138,11 @@ class MealPlanViewModel @Inject constructor(
             pickerRecipes = pList,
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), MealPlanUiState(weekStart = weekStart.value))
+
+    private val _pendingUndo = MutableStateFlow<PendingUndo?>(null)
+
+    /** The removal Undo is offered for; only the latest removal, cleared on Undo, dismissal or leaving the screen. */
+    val pendingUndo: StateFlow<PendingUndo?> = _pendingUndo
 
     private val _events = Channel<MealPlanEvent>(Channel.BUFFERED)
     val events: Flow<MealPlanEvent> = _events.receiveAsFlow()
@@ -218,6 +235,52 @@ class MealPlanViewModel @Inject constructor(
     fun remove(entryId: Long) {
         if (!requirePro()) return
         viewModelScope.launch { plan.remove(entryId) }
+    }
+
+    /** Removes [row]'s entry, then offers Undo through [pendingUndo] (replacing any earlier one). */
+    fun remove(row: MealPlanRow) {
+        if (!requirePro()) return
+        viewModelScope.launch {
+            plan.remove(row.entry.id)
+            _pendingUndo.value = PendingUndo(row.entry, row.recipeTitle)
+        }
+    }
+
+    /**
+     * Puts the pending removed entry back where it was, once. Quietly does nothing if there is none or its
+     * recipe is gone.
+     */
+    fun undoRemove() {
+        if (!requirePro()) return
+        val pending = _pendingUndo.getAndUpdate { null } ?: return
+        viewModelScope.launch {
+            if (plan.restore(pending.entry)) analytics.logEvent(AnalyticsEvents.MEAL_PLAN_REMOVE_UNDO)
+        }
+    }
+
+    /** Drops the pending Undo (leaving the screen). */
+    fun clearUndo() {
+        _pendingUndo.value = null
+    }
+
+    /** Drops [pending] when its snackbar went away unused, unless a newer removal has replaced it. */
+    fun dismissUndo(pending: PendingUndo) {
+        _pendingUndo.compareAndSet(pending, null)
+    }
+
+    /** Moves entry [entryId] to the end of day [to]. */
+    fun move(entryId: Long, to: LocalDate) {
+        if (!requirePro()) return
+        viewModelScope.launch {
+            when (plan.move(entryId, to)) {
+                MoveResult.MOVED -> {
+                    analytics.logEvent(AnalyticsEvents.MEAL_PLAN_MOVE)
+                    _events.send(MealPlanEvent.Moved(to))
+                }
+                MoveResult.ALREADY_PLANNED -> _events.send(MealPlanEvent.MoveAlreadyPlanned)
+                MoveResult.UNCHANGED -> Unit
+            }
+        }
     }
 
     /** Adds one planned recipe's ingredients to the shopping list at default servings. */
