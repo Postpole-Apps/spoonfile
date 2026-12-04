@@ -10,6 +10,7 @@ import com.postpole.spoonfile.importer.ocr.ScanCache
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
@@ -262,6 +263,42 @@ class ScanViewModelTest {
         vm.setUsePagePhoto(true)
         vm.continueImport(logScan = true)
         assertArrayEquals(byteArrayOf(1, 2, 3), (vm.events.first() as ScanEvent.Continue).photo)
+    }
+
+    @Test fun canContinue_isFalseWhenEveryLineIsTitleNoteOrIgnore() {
+        val vm = vm()
+        vm.addPage(page(1))
+        assertTrue(vm.state.value.canContinue)
+        val roles = listOf(LineRole.TITLE, LineRole.NOTE, LineRole.IGNORE, LineRole.NOTE)
+        vm.state.value.lines.forEachIndexed { i, l -> vm.setRole(l.id, roles[i]) }
+        assertFalse(vm.state.value.canContinue)
+    }
+
+    @Test fun canContinue_isTrueWithOneIngredientAndNoSteps() {
+        val vm = vm()
+        vm.addPage(page(1))
+        vm.state.value.lines.forEach { vm.setRole(it.id, LineRole.IGNORE) }
+        vm.setRole(vm.state.value.lines[1].id, LineRole.INGREDIENT)
+        assertTrue(vm.state.value.canContinue)
+    }
+
+    @Test fun canContinue_isTrueWithOneStepAndNoIngredients() {
+        val vm = vm()
+        vm.addPage(page(1))
+        vm.state.value.lines.forEach { vm.setRole(it.id, LineRole.IGNORE) }
+        vm.setRole(vm.state.value.lines[2].id, LineRole.STEP)
+        assertTrue(vm.state.value.canContinue)
+    }
+
+    @Test fun continueImport_isNoOpWhenCanContinueIsFalse() = runTest {
+        val vm = vm()
+        vm.addPage(page(1))
+        vm.state.value.lines.forEach { vm.setRole(it.id, LineRole.IGNORE) }
+        val received = mutableListOf<ScanEvent>()
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { vm.events.collect { received += it } }
+        vm.continueImport(logScan = true)
+        assertTrue(received.isEmpty())
+        assertTrue(analytics.events.isEmpty())
     }
 
     @Test fun pastedContinueLogsNothing() = runTest {

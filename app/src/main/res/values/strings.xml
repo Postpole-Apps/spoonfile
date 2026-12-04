@@ -390,6 +390,7 @@
     <string name="scan_paste_hint">Recipe text</string>
     <string name="scan_paste_confirm">Continue</string>
     <string name="cleanup_hint">Tap a line to say what it is. Nothing is saved yet.</string>
+    <string name="cleanup_continue_need_lines">Mark at least one line as an ingredient or a step to continue.</string>
     <string name="cleanup_merge">Merge with next</string>
     <string name="cleanup_split">Split line</string>
     <string name="cleanup_edit">Edit line</string>
