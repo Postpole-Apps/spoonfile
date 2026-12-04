@@ -122,7 +122,7 @@ class MealPlanDaoTest {
 
         val added = plan.addToShopping(listOf(soup, salad))
 
-        assertEquals(3, added)
+        assertEquals(AddLinesResult(added = 3, skipped = 0), added)
         val rows = db.shoppingDao().getAll()
         assertEquals(listOf("2 tomatoes", "1 onion", "1 lettuce"), rows.map { it.text })
         assertEquals(listOf(soup, soup, salad), rows.map { it.recipeId })
@@ -130,20 +130,28 @@ class MealPlanDaoTest {
 
     @Test
     fun addToShopping_withNothingToAddIsZero() = runBlocking {
-        assertEquals(0, plan.addToShopping(emptyList()))
-        assertEquals(0, plan.addToShopping(listOf(recipe("Empty"))))
+        assertEquals(AddLinesResult(0, 0), plan.addToShopping(emptyList()))
+        assertEquals(AddLinesResult(0, 0), plan.addToShopping(listOf(recipe("Empty"))))
+    }
+
+    @Test
+    fun addToShopping_secondTimeSkipsEverything() = runBlocking {
+        val soup = recipe("Soup", "2 tomatoes", "1 onion")
+        plan.addToShopping(listOf(soup))
+
+        assertEquals(AddLinesResult(added = 0, skipped = 2), plan.addToShopping(listOf(soup)))
+        assertEquals(2, db.shoppingDao().getAll().size)
     }
 
     @Test
     fun addToShopping_concurrentCalls_giveContiguousNonDuplicatePositions() = runBlocking {
-        val soup = recipe("Soup", "2 tomatoes", "1 onion")
-        val salad = recipe("Salad", "1 lettuce")
+        val recipes = List(8) { recipe("Soup $it", "2 tomatoes", "1 onion", "1 lettuce") }
 
-        val counts = withContext(Dispatchers.Default) {
-            List(8) { async { plan.addToShopping(listOf(soup, salad)) } }.awaitAll()
+        val results = withContext(Dispatchers.Default) {
+            recipes.map { id -> async { plan.addToShopping(listOf(id)) } }.awaitAll()
         }
 
-        assertEquals(List(8) { 3 }, counts)
+        assertEquals(List(8) { AddLinesResult(3, 0) }, results)
         val rows = db.shoppingDao().getAll()
         assertEquals(24, rows.size)
         assertEquals((0 until 24).toList(), rows.map { it.position }.sorted())
@@ -151,6 +159,19 @@ class MealPlanDaoTest {
         rows.sortedBy { it.position }.chunked(3).forEach { chunk ->
             assertEquals(listOf("2 tomatoes", "1 onion", "1 lettuce"), chunk.map { it.text })
         }
+    }
+
+    @Test
+    fun addToShopping_concurrentCallsForTheSameRecipe_insertOnlyOnce() = runBlocking {
+        val soup = recipe("Soup", "2 tomatoes", "1 onion")
+
+        val results = withContext(Dispatchers.Default) {
+            List(8) { async { plan.addToShopping(listOf(soup)) } }.awaitAll()
+        }
+
+        assertEquals(2, results.sumOf { it.added })
+        assertEquals(14, results.sumOf { it.skipped })
+        assertEquals(2, db.shoppingDao().getAll().size)
     }
 
     @Test

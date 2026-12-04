@@ -91,6 +91,8 @@
     <string name="shopping_view_list">Voir la liste</string>
     <string name="shopping_add_title">Ajouter à la liste de courses</string>
     <string name="shopping_add_confirm">Ajouter</string>
+    <!-- NEEDS NATIVE REVIEW -->
+    <string name="shopping_already_on_list">Ces articles sont déjà sur votre liste de courses</string>
     <plurals name="shopping_added">
         <item quantity="one">%d article ajouté à votre liste de courses</item>
         <item quantity="other">%d articles ajoutés à votre liste de courses</item>

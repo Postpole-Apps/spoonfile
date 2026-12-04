@@ -24,6 +24,9 @@ interface ShoppingDao {
     @Query("SELECT COALESCE(MAX(position), -1) FROM shopping_items")
     suspend fun maxPosition(): Int
 
+    @Query("SELECT text FROM shopping_items WHERE recipeId = :recipeId")
+    suspend fun textsForRecipe(recipeId: Long): List<String>
+
     @Query("SELECT * FROM shopping_items ORDER BY checked, position, id")
     fun observeAll(): Flow<List<ShoppingItemEntity>>
 

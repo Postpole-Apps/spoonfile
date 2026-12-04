@@ -4,21 +4,32 @@ import kotlinx.coroutines.flow.Flow
 import javax.inject.Inject
 import javax.inject.Singleton
 
+/** [added] rows were inserted; [skipped] incoming non-blank lines were already on the list. */
+data class AddLinesResult(val added: Int, val skipped: Int)
+
 @Singleton
 class ShoppingRepository @Inject constructor(private val dao: ShoppingDao) {
     fun observeRows(): Flow<List<ShoppingRow>> = dao.observeRows()
 
-    /** Adds already-scaled ingredient [lines] under [recipeId]; blank lines are skipped. Returns how many were added. */
-    suspend fun addRecipeLines(recipeId: Long, lines: List<String>, now: Long = System.currentTimeMillis()): Int {
+    /**
+     * Adds already-scaled ingredient [lines] under [recipeId]. Blank lines are dropped; a line already on the
+     * list for that recipe (trimmed, case-insensitive, checked rows included) or repeated earlier in this
+     * call is skipped and counted in [AddLinesResult.skipped].
+     */
+    suspend fun addRecipeLines(recipeId: Long, lines: List<String>, now: Long = System.currentTimeMillis()): AddLinesResult {
         val clean = lines.map { it.trim() }.filter { it.isNotEmpty() }
-        if (clean.isEmpty()) return 0
-        val base = dao.maxPosition() + 1
-        dao.insertAll(
-            clean.mapIndexed { i, text ->
-                ShoppingItemEntity(text = text, recipeId = recipeId, position = base + i, createdAt = now)
-            },
-        )
-        return clean.size
+        if (clean.isEmpty()) return AddLinesResult(0, 0)
+        val seen = dao.textsForRecipe(recipeId).mapTo(HashSet()) { it.trim().lowercase() }
+        val fresh = clean.filter { seen.add(it.lowercase()) }
+        if (fresh.isNotEmpty()) {
+            val base = dao.maxPosition() + 1
+            dao.insertAll(
+                fresh.mapIndexed { i, text ->
+                    ShoppingItemEntity(text = text, recipeId = recipeId, position = base + i, createdAt = now)
+                },
+            )
+        }
+        return AddLinesResult(added = fresh.size, skipped = clean.size - fresh.size)
     }
 
     /** Adds a hand-typed item; it lands in "Other". Returns false for blank text. */
