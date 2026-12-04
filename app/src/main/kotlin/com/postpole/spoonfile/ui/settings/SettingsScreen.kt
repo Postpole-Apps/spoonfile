@@ -1,6 +1,5 @@
 package com.postpole.spoonfile.ui.settings
 
-import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
@@ -63,6 +62,7 @@ import com.postpole.spoonfile.ads.rememberAdsController
 import com.postpole.spoonfile.data.ThemeMode
 import com.postpole.spoonfile.exporter.PaprikaArchiveWriter
 import com.postpole.spoonfile.ui.share.ShareViewModel
+import com.postpole.spoonfile.ui.share.safeLaunch
 import com.postpole.spoonfile.ui.showLatestSnackbar
 import java.text.DateFormat
 import kotlinx.coroutines.Job
@@ -446,11 +446,8 @@ private fun backupFileName(): String = "spoonfile-backup-${isoDate()}.zip"
 private fun recipeFileName(): String = PaprikaArchiveWriter.fileName(isoDate())
 
 private fun Context.openLink(intent: Intent) {
-    try {
-        startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-    } catch (_: ActivityNotFoundException) {
-        // No browser / mail app installed: nothing sensible to do.
-    }
+    // No browser / mail app installed (or intent blocked): nothing sensible to do.
+    safeLaunch { startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
 }
 
 /** Resolves [SettingsEvent]s to localized text. */
