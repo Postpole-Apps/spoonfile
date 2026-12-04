@@ -1,6 +1,7 @@
 package com.postpole.spoonfile.ui.recipe
 
-import android.content.Intent
+import com.postpole.spoonfile.ui.share.ShareSource
+import com.postpole.spoonfile.ui.share.rememberShareLauncher
 import androidx.compose.foundation.clickable
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
@@ -129,6 +130,7 @@ fun RecipeDetailScreen(
     var shoppingSnackbarJob by remember { mutableStateOf<Job?>(null) }
     var showAddToShopping by rememberSaveable { mutableStateOf(false) }
     val context = LocalContext.current
+    val share = rememberShareLauncher()
     val viewList = stringResource(R.string.shopping_view_list)
     var showPickDay by rememberSaveable { mutableStateOf(false) }
     val currentOnOpenPro by rememberUpdatedState(onOpenPro)
@@ -178,12 +180,7 @@ fun RecipeDetailScreen(
                         )
                         val shareTitle = stringResource(R.string.detail_share)
                         IconButton(onClick = {
-                            val send = Intent(Intent.ACTION_SEND).apply {
-                                type = "text/plain"
-                                putExtra(Intent.EXTRA_SUBJECT, details.recipe.title)
-                                putExtra(Intent.EXTRA_TEXT, RecipeTextFormatter.format(details, labels))
-                            }
-                            context.startActivity(Intent.createChooser(send, shareTitle))
+                            share(details.recipe.title, RecipeTextFormatter.format(details, labels), ShareSource.RECIPE, shareTitle)
                         }) {
                             Icon(Icons.Filled.Share, contentDescription = stringResource(R.string.detail_share))
                         }

@@ -55,6 +55,9 @@ class SettingsRepository @Inject constructor(
 
     val remindBackup: Flow<Boolean> = dataStore.data.map { it[REMIND_BACKUP] ?: true }
 
+    /** True (default) when shared text ends with the "Shared from Spoonfile" line and Play link. */
+    val shareFooter: Flow<Boolean> = dataStore.data.map { it[SHARE_FOOTER] ?: true }
+
     val nudgeDismissedAt: Flow<Long?> = dataStore.data.map { it[NUDGE_DISMISSED_AT] }
 
     /** The Recipes list sort, kept between launches. Unknown stored values read as Recent. */
@@ -87,6 +90,10 @@ class SettingsRepository @Inject constructor(
         dataStore.edit { it[REMIND_BACKUP] = enabled }
     }
 
+    suspend fun setShareFooter(enabled: Boolean) {
+        dataStore.edit { it[SHARE_FOOTER] = enabled }
+    }
+
     suspend fun dismissNudge(time: Long) {
         dataStore.edit { it[NUDGE_DISMISSED_AT] = time }
     }
@@ -96,7 +103,8 @@ class SettingsRepository @Inject constructor(
         val LAST_BACKUP_AT = longPreferencesKey("last_backup_at")
         val LAST_RECIPE_FILE_AT = longPreferencesKey("last_recipe_file_at")
         val REMIND_BACKUP = booleanPreferencesKey("remind_backup")
-        val RECIPE_SORT = stringPreferencesKey("recipe_sort")
+        val SHARE_FOOTER = booleanPreferencesKey("share_footer")
+        val RECIPE_SORT =stringPreferencesKey("recipe_sort")
         val RECIPE_GRID = booleanPreferencesKey("recipe_grid")
         val NUDGE_DISMISSED_AT =longPreferencesKey("backup_nudge_dismissed_at")
     }

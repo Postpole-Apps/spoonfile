@@ -458,4 +458,8 @@
     <string name="detail_meal_plan_added">Adicionado a %1$s</string>
     <string name="detail_meal_plan_already">Esta receita já está planejada nesse dia</string>
     <string name="detail_meal_plan_view">Ver plano</string>
+    <!-- NEEDS NATIVE REVIEW -->
+    <string name="share_footer_line">Compartilhado pelo Spoonfile</string>
+    <string name="settings_share_footer">Adicionar um link do Spoonfile ao compartilhar</string>
+    <string name="settings_share_footer_hint">Adiciona uma linha com um link do Spoonfile ao final de uma receita, lista ou planejamento de refeições compartilhados.</string>
 </resources>

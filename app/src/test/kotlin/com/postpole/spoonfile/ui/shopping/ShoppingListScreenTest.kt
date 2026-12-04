@@ -66,7 +66,7 @@ class ShoppingListScreenTest {
         rule.setContent {
             val density = LocalDensity.current
             CompositionLocalProvider(LocalDensity provides Density(density.density, fontScale)) {
-                SpoonfileTheme { ShoppingListScreen(onBack = {}, viewModel = vm, banner = {}) }
+                SpoonfileTheme { ShoppingListScreen(onBack = {}, viewModel = vm, banner = {}, share = { _, _, _, _ -> }) }
             }
         }
     }

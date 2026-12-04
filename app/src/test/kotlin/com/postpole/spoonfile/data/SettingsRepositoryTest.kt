@@ -41,6 +41,20 @@ class SettingsRepositoryTest {
     fun tearDown() = runBlocking { restart() }
 
     @Test
+    fun shareFooter_defaultsToTrue() = runBlocking {
+        val repo = SettingsRepository(openStore(File(tmp.root, "prefs.preferences_pb")))
+        assertEquals(true, repo.shareFooter.first())
+    }
+
+    @Test
+    fun shareFooter_persistsFalse() = runBlocking {
+        val file = File(tmp.root, "prefs.preferences_pb")
+        SettingsRepository(openStore(file)).setShareFooter(false)
+        restart()
+        assertEquals(false, SettingsRepository(openStore(file)).shareFooter.first())
+    }
+
+    @Test
     fun defaultThemeIsSystemWhenNothingIsStored() = runBlocking {
         val repo = SettingsRepository(openStore(File(tmp.root, "prefs.preferences_pb")))
         assertEquals(ThemeMode.SYSTEM, repo.themeMode.first())
