@@ -462,6 +462,7 @@
     <string name="detail_meal_plan_view">Vedi piano</string>
     <!-- NEEDS NATIVE REVIEW -->
     <string name="share_footer_line">Condiviso da Spoonfile</string>
+    <string name="share_no_app">Nessuna app disponibile per condividere</string>
     <string name="settings_share_footer">Aggiungi un link a Spoonfile quando condividi</string>
     <string name="settings_share_footer_hint">Aggiunge una riga con un link a Spoonfile alla fine di una ricetta, una lista o un piano pasti condivisi.</string>
 </resources>
