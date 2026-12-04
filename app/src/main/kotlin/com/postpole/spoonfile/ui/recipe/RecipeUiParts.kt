@@ -35,7 +35,18 @@ fun RecipePhoto(
     contentDescription: String? = null,
 ) {
     val bitmap by produceState<ImageBitmap?>(initialValue = null, imageFile) {
-        value = imageFile?.let { load(it, maxEdge) }
+        // A missing or unreadable photo just keeps the placeholder; it must never crash the screen.
+        value = imageFile?.let { name ->
+            try {
+                load(name, maxEdge)
+            } catch (_: SecurityException) {
+                null
+            } catch (_: java.io.IOException) {
+                null
+            } catch (_: IllegalArgumentException) {
+                null
+            }
+        }
     }
     Surface(shape = shape, color = MaterialTheme.colorScheme.secondaryContainer, modifier = modifier.clip(shape)) {
         bitmap?.let {
