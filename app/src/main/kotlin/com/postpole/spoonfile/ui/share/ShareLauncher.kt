@@ -1,7 +1,7 @@
 package com.postpole.spoonfile.ui.share
 
-import android.content.ActivityNotFoundException
 import android.content.Intent
+import android.widget.Toast
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -24,19 +24,19 @@ fun rememberShareLauncher(): (subject: String, text: String, source: ShareSource
     val viewModel = hiltViewModel<ShareViewModel>()
     val footerLine = stringResource(R.string.share_footer_line)
     val currentFooterLine by rememberUpdatedState(footerLine)
+    val noAppMessage = stringResource(R.string.share_no_app)
     return remember(context, scope, viewModel) {
         { subject, text, source, chooserTitle ->
             scope.launch {
-                val body = viewModel.prepare(text, source, currentFooterLine)
+                val body = capShareText(viewModel.prepare(text, source, currentFooterLine))
                 val send = Intent(Intent.ACTION_SEND).apply {
                     type = "text/plain"
                     putExtra(Intent.EXTRA_SUBJECT, subject)
                     putExtra(Intent.EXTRA_TEXT, body)
                 }
-                try {
-                    context.startActivity(Intent.createChooser(send, chooserTitle))
-                } catch (_: ActivityNotFoundException) {
-                    // No app can share text; nothing to do.
+                val launched = safeLaunch { context.startActivity(Intent.createChooser(send, chooserTitle)) }
+                if (!launched) {
+                    Toast.makeText(context, noAppMessage, Toast.LENGTH_SHORT).show()
                 }
             }
             Unit
