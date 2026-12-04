@@ -108,7 +108,9 @@ class RecipeRepository @Inject constructor(
     suspend fun savePhotoFrom(open: () -> java.io.InputStream?): String? = withContext(io) {
         try {
             open()?.use { images.save(it.readBytes()) }
-        } catch (_: java.io.IOException) {
+        } catch (_: java.io.IOException) { // includes FileNotFoundException
+            null
+        } catch (_: SecurityException) { // revoked uri permission
             null
         } catch (_: IllegalArgumentException) {
             null
@@ -122,7 +124,7 @@ class RecipeRepository @Inject constructor(
 
     /** Loads a stored photo for display, downsampled to about [maxEdge] px, off the main thread. */
     suspend fun loadPhoto(name: String, maxEdge: Int): android.graphics.Bitmap? =
-        withContext(io) { images.decode(name, maxEdge) }
+        withContext(io) { safeDecode { images.decode(name, maxEdge) } }
 
     suspend fun remainingSlots(isPro: Boolean): Int =
         if (isPro) Int.MAX_VALUE else max(0, Limits.FREE_RECIPE_LIMIT - dao.countNow())
@@ -131,6 +133,17 @@ class RecipeRepository @Inject constructor(
 
     companion object {
         const val TITLE_MAX = 200
+
+        /** Runs [decode]; a missing/revoked/unreadable image yields null (the placeholder) instead of crashing. */
+        internal inline fun <T : Any> safeDecode(decode: () -> T?): T? = try {
+            decode()
+        } catch (_: SecurityException) {
+            null
+        } catch (_: java.io.FileNotFoundException) {
+            null
+        } catch (_: IllegalArgumentException) {
+            null
+        }
 
         /** Escapes backslash, `%` and `_` so text matches literally under `LIKE ... ESCAPE '\'`. */
         fun escapeLike(query: String): String =
