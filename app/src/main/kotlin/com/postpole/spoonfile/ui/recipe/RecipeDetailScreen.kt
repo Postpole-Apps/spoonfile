@@ -83,6 +83,7 @@ import com.postpole.spoonfile.ui.theme.ExtendedFabShape
 import com.postpole.spoonfile.ui.theme.RecipePhotoShape
 import com.postpole.spoonfile.ui.theme.SpoonfilePolygons
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.rememberUpdatedState
 import kotlinx.coroutines.Job
@@ -474,7 +475,10 @@ private fun SourceLine(recipe: RecipeEntity, openUrl: (String) -> Unit) {
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.primary,
             textDecoration = TextDecoration.Underline,
-            modifier = Modifier.clickable { openUrl(url) },
+            modifier = Modifier
+                .heightIn(min = 48.dp)
+                .clickable(role = Role.Button) { openUrl(url) }
+                .wrapContentHeight(Alignment.CenterVertically),
         )
     } else {
         Text(text, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -512,7 +516,7 @@ private fun TimeGroup(recipe: RecipeEntity) {
 }
 
 @Composable
-private fun ServingsStepper(servings: Double, onStep: (Int) -> Unit) {
+internal fun ServingsStepper(servings: Double, onStep: (Int) -> Unit) {
     val shown = if (servings == servings.toLong().toDouble()) servings.toLong().toString() else servings.toString()
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         Text(stringResource(R.string.detail_servings), style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
@@ -547,6 +551,7 @@ private fun AddToShoppingDialog(
                     Row(
                         Modifier
                             .fillMaxWidth()
+                            .heightIn(min = 48.dp)
                             .toggleable(checked, role = Role.Checkbox) {
                                 selected = if (it) selected + ingredient.id else selected - ingredient.id
                             },
@@ -610,7 +615,7 @@ private fun PickDayDialog(days: List<LocalDate>, today: LocalDate, onPick: (Loca
 }
 
 @Composable
-private fun RatingDialog(current: Int, onPick: (Int) -> Unit, onDismiss: () -> Unit) {
+internal fun RatingDialog(current: Int, onPick: (Int) -> Unit, onDismiss: () -> Unit) {
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.detail_rate_title)) },
