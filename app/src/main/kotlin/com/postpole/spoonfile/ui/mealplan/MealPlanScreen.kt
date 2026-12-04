@@ -1,6 +1,7 @@
 package com.postpole.spoonfile.ui.mealplan
 
-import android.content.Intent
+import com.postpole.spoonfile.ui.share.ShareSource
+import com.postpole.spoonfile.ui.share.rememberShareLauncher
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -89,6 +90,8 @@ fun MealPlanScreen(
     val emptyMessage = stringResource(R.string.meal_plan_nothing_to_shop)
     val context = LocalContext.current
     val shareTitle = stringResource(R.string.meal_plan_share)
+    val share = rememberShareLauncher()
+    val currentShare by rememberUpdatedState(share)
     val dateFormat = remember { DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM) }
     val weekdayFormat = remember { DateTimeFormatter.ofPattern("EEEE") }
     val currentState by rememberUpdatedState(state)
@@ -126,12 +129,7 @@ fun MealPlanScreen(
                         emptyLine = context.getString(R.string.meal_plan_share_empty),
                         dayLine = { weekday, titles -> context.getString(R.string.meal_plan_share_day, weekday, titles) },
                     )
-                    val send = Intent(Intent.ACTION_SEND).apply {
-                        type = "text/plain"
-                        putExtra(Intent.EXTRA_SUBJECT, context.getString(R.string.nav_meal_plan))
-                        putExtra(Intent.EXTRA_TEXT, text)
-                    }
-                    context.startActivity(Intent.createChooser(send, shareTitle))
+                    currentShare(context.getString(R.string.nav_meal_plan), text, ShareSource.MEAL_PLAN, shareTitle)
                 }
                 MealPlanEvent.RepeatEmpty -> snackbar.showLatestSnackbar(context.getString(R.string.meal_plan_repeat_empty))
                 MealPlanEvent.RepeatAlreadyPlanned -> snackbar.showLatestSnackbar(context.getString(R.string.meal_plan_repeat_already))

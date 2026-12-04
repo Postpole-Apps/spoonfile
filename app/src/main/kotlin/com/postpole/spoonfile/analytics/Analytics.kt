@@ -87,6 +87,14 @@ object AnalyticsEvents {
 
     /** The Undo after a remove / clear was tapped. [AnalyticsParams.ITEM_COUNT] = rows restored. */
     const val SHOPPING_REMOVE_UNDONE = "shopping_remove_undone"
+
+    // --- Share footer. Params: CONTENT_TYPE and FOOTER only. Never recipe data. ---
+
+    /** The share chooser was launched (the standard GA4 name). Params: [AnalyticsParams.CONTENT_TYPE], [AnalyticsParams.FOOTER]. */
+    const val SHARE = "share"
+
+    /** The Settings switch really changed. Param: [AnalyticsParams.FOOTER] (`on` | `off`). */
+    const val SHARE_FOOTER_TOGGLED = "share_footer_toggled"
 }
 
 object AnalyticsParams {
@@ -129,6 +137,12 @@ object AnalyticsParams {
 
     /** Boolean on `recipe_duplicated`: the copy has a photo. */
     const val HAS_PHOTO = "has_photo"
+
+    /** `recipe` | `shopping_list` | `meal_plan` on `share`. */
+    const val CONTENT_TYPE = "content_type"
+
+    /** `on` | `off` on `share` and `share_footer_toggled`. */
+    const val FOOTER = "footer"
 }
 
 /** Values for [AnalyticsParams.TARGET] on `today_plan_tap`. */

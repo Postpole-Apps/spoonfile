@@ -1,0 +1,55 @@
+package com.postpole.spoonfile.ui.share
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.postpole.spoonfile.BuildConfig
+import com.postpole.spoonfile.analytics.Analytics
+import com.postpole.spoonfile.analytics.AnalyticsEvents
+import com.postpole.spoonfile.analytics.AnalyticsParams
+import com.postpole.spoonfile.data.SettingsRepository
+import dagger.hilt.android.lifecycle.HiltViewModel
+import javax.inject.Inject
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
+
+@HiltViewModel
+class ShareViewModel @Inject constructor(
+    private val settings: SettingsRepository,
+    private val analytics: Analytics,
+) : ViewModel() {
+
+    val footerEnabled: StateFlow<Boolean> = settings.shareFooter
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), true)
+
+    /**
+     * Returns [text] with or without the footer, reading the setting now (not a cached value), and logs the
+     * `share` event. Only the content type and footer state are logged, never any text.
+     */
+    suspend fun prepare(text: String, source: ShareSource, footerLine: String): String {
+        val on = settings.shareFooter.first()
+        analytics.logEvent(
+            AnalyticsEvents.SHARE,
+            mapOf(AnalyticsParams.CONTENT_TYPE to source.id, AnalyticsParams.FOOTER to onOff(on)),
+        )
+        return if (on) {
+            ShareFooter.append(text, footerLine, ShareFooter.link(BuildConfig.APPLICATION_ID, source))
+        } else {
+            text
+        }
+    }
+
+    fun setFooterEnabled(enabled: Boolean) {
+        viewModelScope.launch {
+            val before = settings.shareFooter.first()
+            settings.setShareFooter(enabled)
+            if (before != enabled) {
+                analytics.logEvent(AnalyticsEvents.SHARE_FOOTER_TOGGLED, mapOf(AnalyticsParams.FOOTER to onOff(enabled)))
+            }
+        }
+    }
+
+    private fun onOff(on: Boolean) = if (on) "on" else "off"
+}

@@ -62,6 +62,7 @@ import com.postpole.spoonfile.R
 import com.postpole.spoonfile.ads.rememberAdsController
 import com.postpole.spoonfile.data.ThemeMode
 import com.postpole.spoonfile.exporter.PaprikaArchiveWriter
+import com.postpole.spoonfile.ui.share.ShareViewModel
 import com.postpole.spoonfile.ui.showLatestSnackbar
 import java.text.DateFormat
 import kotlinx.coroutines.Job
@@ -109,6 +110,19 @@ internal fun RemoveAdsRow(
                 onRetry()
             }
         },
+    )
+}
+
+/** The "Add a Spoonfile link when sharing" switch row: one 64 dp selectable switch element. */
+@Composable
+internal fun ShareFooterRow(checked: Boolean, onToggle: () -> Unit) {
+    ListItem(
+        headlineContent = { Text(stringResource(R.string.settings_share_footer)) },
+        supportingContent = { Text(stringResource(R.string.settings_share_footer_hint)) },
+        trailingContent = { Switch(checked = checked, onCheckedChange = null) },
+        modifier = Modifier
+            .heightIn(min = 64.dp)
+            .selectable(selected = checked, role = Role.Switch, onClick = onToggle),
     )
 }
 
@@ -195,6 +209,9 @@ fun SettingsScreen(
                 supportingContent = { Text(stringResource(R.string.settings_categories_hint)) },
                 modifier = Modifier.heightIn(min = 64.dp).clickable(onClick = onOpenCategories),
             )
+            val shareViewModel = hiltViewModel<ShareViewModel>()
+            val shareFooter by shareViewModel.footerEnabled.collectAsStateWithLifecycle()
+            ShareFooterRow(checked = shareFooter, onToggle = { shareViewModel.setFooterEnabled(!shareFooter) })
             HorizontalDivider()
 
             SectionHeader(R.string.settings_section_appearance)

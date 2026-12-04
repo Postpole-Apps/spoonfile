@@ -1,6 +1,7 @@
 package com.postpole.spoonfile.ui.shopping
 
-import android.content.Intent
+import com.postpole.spoonfile.ui.share.ShareSource
+import com.postpole.spoonfile.ui.share.rememberShareLauncher
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -73,6 +74,7 @@ fun ShoppingListScreen(
     onBack: () -> Unit,
     viewModel: ShoppingListViewModel = hiltViewModel(),
     banner: @Composable () -> Unit = { AdBanner(BuildConfig.AD_UNIT_BANNER_SHOPPING) },
+    share: (subject: String, text: String, source: ShareSource, chooserTitle: String) -> Unit = rememberShareLauncher(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val context = LocalContext.current
@@ -137,12 +139,12 @@ fun ShoppingListScreen(
                     IconButton(
                         enabled = !state.isEmpty,
                         onClick = {
-                            val send = Intent(Intent.ACTION_SEND).apply {
-                                type = "text/plain"
-                                putExtra(Intent.EXTRA_SUBJECT, context.getString(R.string.nav_shopping_list))
-                                putExtra(Intent.EXTRA_TEXT, shareText(state.groups, otherLabel))
-                            }
-                            context.startActivity(Intent.createChooser(send, shareTitle))
+                            share(
+                                context.getString(R.string.nav_shopping_list),
+                                shareText(state.groups, otherLabel),
+                                ShareSource.SHOPPING_LIST,
+                                shareTitle,
+                            )
                         },
                     ) {
                         Icon(Icons.Filled.Share, contentDescription = shareTitle)
