@@ -10,6 +10,7 @@ import com.postpole.spoonfile.analytics.AnalyticsEvents
 import com.postpole.spoonfile.analytics.AnalyticsParams
 import com.postpole.spoonfile.analytics.CookFeedbackDismissMethod
 import com.postpole.spoonfile.billing.BillingRepository
+import com.postpole.spoonfile.data.AddLinesResult
 import com.postpole.spoonfile.data.MealPlanRepository
 import com.postpole.spoonfile.data.RecipeRepository
 import com.postpole.spoonfile.pro.NoOpProPromptSignals
@@ -113,7 +114,7 @@ class RecipeDetailViewModel @Inject constructor(
         servingsOverride.value ?: current.details?.recipe?.servings
 
     /** Adds the chosen ingredients to the shopping list using the quantities for the servings shown now. */
-    fun addToShopping(ingredientIds: Set<Long>, onAdded: (Int) -> Unit) {
+    fun addToShopping(ingredientIds: Set<Long>, onAdded: (AddLinesResult) -> Unit) {
         val current = state.value
         val details = current.details ?: return
         val scale = current.copy(servings = shownServings(current)).scale

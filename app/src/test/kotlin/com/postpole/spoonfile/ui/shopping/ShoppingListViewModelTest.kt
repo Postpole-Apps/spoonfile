@@ -186,7 +186,7 @@ class ShoppingListViewModelTest {
         val ingredients = detail.state.value.details!!.ingredients
         val everything = ingredients.map { it.id }.toSet() // includes the "Batter" heading id
         var added = -1
-        detail.addToShopping(everything) { added = it }
+        detail.addToShopping(everything) { added = it.added }
         val job = keepCollecting()
         val state = awaitState { it.groups.isNotEmpty() }
 

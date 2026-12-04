@@ -315,16 +315,18 @@ fun RecipeDetailScreen(
             scale = state.scale,
             onConfirm = { ids ->
                 showAddToShopping = false
-                viewModel.addToShopping(ids) { count ->
-                    if (count > 0) {
-                        shoppingSnackbarJob?.cancel()
-                        shoppingSnackbarJob = scope.launch {
-                            val result = snackbar.showLatestSnackbar(
-                                context.resources.getQuantityString(R.plurals.shopping_added, count, count),
-                                actionLabel = viewList,
-                            )
-                            if (result == SnackbarResult.ActionPerformed) onOpenShopping()
-                        }
+                viewModel.addToShopping(ids) { outcome ->
+                    shoppingSnackbarJob?.cancel()
+                    shoppingSnackbarJob = scope.launch {
+                        val result = snackbar.showLatestSnackbar(
+                            if (outcome.added > 0) {
+                                context.resources.getQuantityString(R.plurals.shopping_added, outcome.added, outcome.added)
+                            } else {
+                                context.getString(R.string.shopping_already_on_list)
+                            },
+                            actionLabel = viewList,
+                        )
+                        if (result == SnackbarResult.ActionPerformed) onOpenShopping()
                     }
                 }
             },

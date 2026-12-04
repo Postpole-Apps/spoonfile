@@ -52,18 +52,21 @@ class MealPlanRepository @Inject constructor(
     /**
      * Adds the ingredients (default servings, headers skipped) of each of [recipeIds], in order, to the
      * shopping list, grouped by recipe through [ShoppingRepository.addRecipeLines]. Returns how many lines
-     * were added.
+     * were added and how many were skipped as already listed.
      */
-    suspend fun addToShopping(recipeIds: List<Long>, now: Long = System.currentTimeMillis()): Int {
+    suspend fun addToShopping(recipeIds: List<Long>, now: Long = System.currentTimeMillis()): AddLinesResult {
         val ingredients = recipes.allIngredients().filter { !it.isHeader }.groupBy { it.recipeId }
         // One transaction: every recipe's lines are added or none are, and concurrent calls are
         // serialised so positions stay contiguous.
         return db.withTransaction {
             var added = 0
+            var skipped = 0
             for (id in recipeIds) {
-                added += shopping.addRecipeLines(id, ingredients[id].orEmpty().map { it.text }, now)
+                val r = shopping.addRecipeLines(id, ingredients[id].orEmpty().map { it.text }, now)
+                added += r.added
+                skipped += r.skipped
             }
-            added
+            AddLinesResult(added, skipped)
         }
     }
 }

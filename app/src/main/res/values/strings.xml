@@ -82,6 +82,7 @@
     <string name="shopping_share">Share list</string>
     <string name="shopping_clear_checked">Clear checked</string>
     <string name="shopping_empty">Your shopping list is empty. Add ingredients from a recipe, or type an item below.</string>
+    <string name="shopping_already_on_list">Those items are already on your shopping list</string>
     <string name="shopping_add_item">Add an item</string>
     <string name="shopping_add_item_cd">Add item to the list</string>
     <string name="shopping_view_list">View list</string>
