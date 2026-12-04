@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
@@ -190,8 +191,10 @@ fun RecipeListScreen(
                             style = MaterialTheme.typography.titleMedium,
                             color = tone,
                             modifier = Modifier
+                                .heightIn(min = 48.dp)
                                 .clickable(onClick = onOpenPro)
-                                .padding(vertical = 8.dp, horizontal = 4.dp)
+                                .padding(horizontal = 4.dp)
+                                .wrapContentHeight(Alignment.CenterVertically)
                                 .semantics { contentDescription = cd },
                         )
                     }
