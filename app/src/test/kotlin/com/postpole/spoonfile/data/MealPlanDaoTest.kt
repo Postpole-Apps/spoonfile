@@ -122,7 +122,7 @@ class MealPlanDaoTest {
 
         val added = plan.addToShopping(listOf(soup, salad))
 
-        assertEquals(3, added)
+        assertEquals(AddLinesResult(added = 3, skipped = 0), added)
         val rows = db.shoppingDao().getAll()
         assertEquals(listOf("2 tomatoes", "1 onion", "1 lettuce"), rows.map { it.text })
         assertEquals(listOf(soup, soup, salad), rows.map { it.recipeId })
@@ -130,26 +130,39 @@ class MealPlanDaoTest {
 
     @Test
     fun addToShopping_withNothingToAddIsZero() = runBlocking {
-        assertEquals(0, plan.addToShopping(emptyList()))
-        assertEquals(0, plan.addToShopping(listOf(recipe("Empty"))))
+        assertEquals(AddLinesResult(0, 0), plan.addToShopping(emptyList()))
+        assertEquals(AddLinesResult(0, 0), plan.addToShopping(listOf(recipe("Empty"))))
+    }
+
+    @Test
+    fun addToShopping_secondAddOfSameRecipesSkipsEverything() = runBlocking {
+        val soup = recipe("Soup", "2 tomatoes", "1 onion")
+        val salad = recipe("Salad", "1 lettuce")
+        plan.addToShopping(listOf(soup, salad))
+
+        assertEquals(AddLinesResult(added = 0, skipped = 3), plan.addToShopping(listOf(soup, salad)))
+        assertEquals(3, db.shoppingDao().getAll().size)
     }
 
     @Test
     fun addToShopping_concurrentCalls_giveContiguousNonDuplicatePositions() = runBlocking {
-        val soup = recipe("Soup", "2 tomatoes", "1 onion")
-        val salad = recipe("Salad", "1 lettuce")
-
-        val counts = withContext(Dispatchers.Default) {
-            List(8) { async { plan.addToShopping(listOf(soup, salad)) } }.awaitAll()
+        // Distinct recipes per call: the same recipe added twice is now deduplicated.
+        val pairs = List(8) { n ->
+            recipe("Soup $n", "2 tomatoes $n", "1 onion $n") to recipe("Salad $n", "1 lettuce $n")
         }
 
-        assertEquals(List(8) { 3 }, counts)
+        val results = withContext(Dispatchers.Default) {
+            pairs.map { (soup, salad) -> async { plan.addToShopping(listOf(soup, salad)) } }.awaitAll()
+        }
+
+        assertEquals(List(8) { AddLinesResult(3, 0) }, results)
         val rows = db.shoppingDao().getAll()
         assertEquals(24, rows.size)
         assertEquals((0 until 24).toList(), rows.map { it.position }.sorted())
         // Each call's three lines stay together, in order.
         rows.sortedBy { it.position }.chunked(3).forEach { chunk ->
-            assertEquals(listOf("2 tomatoes", "1 onion", "1 lettuce"), chunk.map { it.text })
+            val n = chunk.first().text.substringAfterLast(' ')
+            assertEquals(listOf("2 tomatoes $n", "1 onion $n", "1 lettuce $n"), chunk.map { it.text })
         }
     }
 

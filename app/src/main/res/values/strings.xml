@@ -87,6 +87,7 @@
     <string name="shopping_view_list">View list</string>
     <string name="shopping_add_title">Add to shopping list</string>
     <string name="shopping_add_confirm">Add</string>
+    <string name="shopping_already_on_list">Those items are already on your shopping list</string>
     <plurals name="shopping_added">
         <item quantity="one">%d item added to your shopping list</item>
         <item quantity="other">%d items added to your shopping list</item>

@@ -63,7 +63,7 @@ sealed interface MealPlanEvent {
     data object OpenPro : MealPlanEvent
 
     /** Ingredients were added to the shopping list ([count] lines; 0 when there was nothing to add). */
-    data class AddedToShopping(val count: Int) : MealPlanEvent
+    data class AddedToShopping(val added: Int, val skipped: Int) : MealPlanEvent
 
     /** Last week's meals were copied ([count] new entries, always at least 1). */
     data class Repeated(val count: Int) : MealPlanEvent
@@ -297,7 +297,7 @@ class MealPlanViewModel @Inject constructor(
         if (!requirePro()) return
         val recipeIds = state.value.days.flatMap { day -> day.entries.map { it.entry.recipeId } }
         if (recipeIds.isEmpty()) {
-            _events.trySend(MealPlanEvent.AddedToShopping(0))
+            _events.trySend(MealPlanEvent.AddedToShopping(0, 0))
             return
         }
         shop(recipeIds)
@@ -309,9 +309,9 @@ class MealPlanViewModel @Inject constructor(
         // ATOMIC: the body always starts, so the lock is released even if the scope is cancelled first.
         viewModelScope.launch(start = CoroutineStart.ATOMIC) {
             try {
-                val count = plan.addToShopping(recipeIds)
-                analytics.logEvent(AnalyticsEvents.MEAL_PLAN_SHOP, mapOf(AnalyticsParams.ITEM_COUNT to count))
-                _events.send(MealPlanEvent.AddedToShopping(count))
+                val result = plan.addToShopping(recipeIds)
+                analytics.logEvent(AnalyticsEvents.MEAL_PLAN_SHOP, mapOf(AnalyticsParams.ITEM_COUNT to result.added))
+                _events.send(MealPlanEvent.AddedToShopping(result.added, result.skipped))
             } finally {
                 shopLock.unlock()
             }

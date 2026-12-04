@@ -120,7 +120,7 @@ class RecipeDetailViewModel @Inject constructor(
         val lines = details.ingredients
             .filter { !it.isHeader && it.id in ingredientIds }
             .map { QuantityScaler.scale(it.text, scale) }
-        viewModelScope.launch { onAdded(shopping.addRecipeLines(recipeId, lines)) }
+        viewModelScope.launch { onAdded(shopping.addRecipeLines(recipeId, lines).added) }
     }
 
     /** The 7 days of the week containing today, using the same week start as the meal plan. */
