@@ -91,6 +91,7 @@
         <item quantity="one">%d item added to your shopping list</item>
         <item quantity="other">%d items added to your shopping list</item>
     </plurals>
+    <string name="shopping_already_on_list">Those items are already on your shopping list</string>
     <string name="shopping_remove_item_cd">Remove %1$s</string>
     <string name="shopping_item_removed">%1$s removed</string>
     <string name="shopping_undo">Undo</string>

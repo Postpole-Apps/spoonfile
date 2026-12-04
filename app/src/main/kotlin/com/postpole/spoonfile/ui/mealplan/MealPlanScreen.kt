@@ -87,6 +87,7 @@ fun MealPlanScreen(
     val state by viewModel.state.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
     val emptyMessage = stringResource(R.string.meal_plan_nothing_to_shop)
+    val alreadyOnListMessage = stringResource(R.string.shopping_already_on_list)
     val context = LocalContext.current
     val shareTitle = stringResource(R.string.meal_plan_share)
     val dateFormat = remember { DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM) }
@@ -144,7 +145,11 @@ fun MealPlanScreen(
                 MealPlanEvent.MoveAlreadyPlanned -> snackbar.showLatestSnackbar(context.getString(R.string.detail_meal_plan_already))
                 MealPlanEvent.OpenPro -> onOpenPro()
                 is MealPlanEvent.AddedToShopping -> snackbar.showLatestSnackbar(
-                    if (event.count == 0) emptyMessage else context.resources.getQuantityString(R.plurals.meal_plan_shopping_added, event.count, event.count),
+                    when {
+                        event.added > 0 -> context.resources.getQuantityString(R.plurals.meal_plan_shopping_added, event.added, event.added)
+                        event.skipped > 0 -> alreadyOnListMessage
+                        else -> emptyMessage
+                    },
                 )
             }
         }

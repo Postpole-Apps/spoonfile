@@ -54,6 +54,9 @@ interface ShoppingDao {
     @Query("DELETE FROM shopping_items WHERE id = :id")
     suspend fun delete(id: Long)
 
+    @Query("SELECT text FROM shopping_items WHERE recipeId = :recipeId")
+    suspend fun textsForRecipe(recipeId: Long): List<String>
+
     @Query("SELECT id FROM recipes WHERE id IN (:ids)")
     suspend fun existingRecipeIds(ids: List<Long>): List<Long>
 }

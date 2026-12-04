@@ -46,6 +46,7 @@ import kotlinx.coroutines.withTimeout
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -232,7 +233,7 @@ class MealPlanViewModelTest {
         assertEquals(0, db.shoppingDao().getAll().size)
 
         vm.addDayToShopping(state.days[0])
-        assertEquals(MealPlanEvent.AddedToShopping(1), vm.events.first())
+        assertEquals(MealPlanEvent.AddedToShopping(1, 0), vm.events.first())
         assertEquals(listOf("2 tomatoes"), db.shoppingDao().getAll().map { it.text })
         assertEquals(1, analytics.events.count { it.first == AnalyticsEvents.MEAL_PLAN_SHOP })
     }
@@ -254,7 +255,7 @@ class MealPlanViewModelTest {
 
         vm.addWeekToShopping()
 
-        assertEquals(MealPlanEvent.AddedToShopping(2), vm.events.first())
+        assertEquals(MealPlanEvent.AddedToShopping(2, 0), vm.events.first())
         assertEquals(listOf("2 tomatoes", "1 onion"), db.shoppingDao().getAll().map { it.text })
         awaitEvents { it.countOf(AnalyticsEvents.MEAL_PLAN_SHOP) >= 1 }
         val shop = analytics.events.filter { it.first == AnalyticsEvents.MEAL_PLAN_SHOP }
@@ -263,13 +264,27 @@ class MealPlanViewModelTest {
     }
 
     @Test
-    fun addWeekToShopping_sameRecipeOnTwoDays_addsIngredientsTwice() = runTest {
+    fun addWeekToShopping_sameRecipeOnTwoDays_addsIngredientsOnce() = runTest {
         proWithPlan(0 to recipeId, 4 to recipeId)
 
         vm.addWeekToShopping()
 
-        assertEquals(MealPlanEvent.AddedToShopping(2), vm.events.first())
-        assertEquals(listOf("2 tomatoes", "2 tomatoes"), db.shoppingDao().getAll().map { it.text })
+        assertEquals(MealPlanEvent.AddedToShopping(1, 1), vm.events.first())
+        assertEquals(listOf("2 tomatoes"), db.shoppingDao().getAll().map { it.text })
+    }
+
+    @Test
+    fun addWeekToShopping_allAlreadyOnTheList_reportsSkippedNotEmpty() = runTest {
+        proWithPlan(0 to recipeId)
+        vm.addWeekToShopping()
+        assertEquals(MealPlanEvent.AddedToShopping(1, 0), vm.events.first())
+
+        vm.addWeekToShopping()
+
+        val again = vm.events.first()
+        assertEquals(MealPlanEvent.AddedToShopping(0, 1), again)
+        assertNotEquals(MealPlanEvent.AddedToShopping(0, 0), again)
+        assertEquals(1, db.shoppingDao().getAll().size)
     }
 
     @Test
@@ -278,7 +293,7 @@ class MealPlanViewModelTest {
 
         vm.addWeekToShopping()
 
-        assertEquals(MealPlanEvent.AddedToShopping(0), vm.events.first())
+        assertEquals(MealPlanEvent.AddedToShopping(0, 0), vm.events.first())
         assertEquals(0, db.shoppingDao().getAll().size)
         assertTrue(analytics.events.none { it.first == AnalyticsEvents.MEAL_PLAN_SHOP })
     }
@@ -293,7 +308,7 @@ class MealPlanViewModelTest {
 
         vm.addWeekToShopping()
 
-        assertEquals(MealPlanEvent.AddedToShopping(0), vm.events.first())
+        assertEquals(MealPlanEvent.AddedToShopping(0, 0), vm.events.first())
         assertEquals(0, db.shoppingDao().getAll().size)
     }
 
@@ -581,13 +596,13 @@ class MealPlanViewModelTest {
         vm.addWeekToShopping() // ignored: first write still in flight
         gate.complete(Unit)
 
-        assertEquals(MealPlanEvent.AddedToShopping(1), vm.events.first())
+        assertEquals(MealPlanEvent.AddedToShopping(1, 0), vm.events.first())
         assertEquals(1, db.shoppingDao().getAll().size)
 
-        // The guard is released afterwards: a later tap works again.
+        // The guard is released afterwards: a later tap runs again (and finds the line already listed).
         vm.addWeekToShopping()
-        assertEquals(MealPlanEvent.AddedToShopping(1), vm.events.first())
-        assertEquals(2, db.shoppingDao().getAll().size)
+        assertEquals(MealPlanEvent.AddedToShopping(0, 1), vm.events.first())
+        assertEquals(1, db.shoppingDao().getAll().size)
     }
 
     @Test

@@ -97,6 +97,8 @@
         <item quantity="other">%d itens adicionados à sua lista de compras</item>
     </plurals>
     <!-- Shopping list remove / undo (NEEDS NATIVE REVIEW) -->
+    <!-- NEEDS NATIVE REVIEW -->
+    <string name="shopping_already_on_list">Esses itens já estão na sua lista de compras</string>
     <string name="shopping_remove_item_cd">Remover %1$s</string>
     <string name="shopping_item_removed">%1$s: removido da lista</string>
     <string name="shopping_undo">Desfazer</string>
