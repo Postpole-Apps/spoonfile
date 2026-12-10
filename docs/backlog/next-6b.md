@@ -2,7 +2,7 @@
 
 Each section is ready to paste as a GitHub issue. Same format as `next-6.md` (PR #144). Goal: installs, retention and Pro conversion (USD 9.99 one-time, 75-recipe free limit) at no running cost.
 
-**Duplicate check.** Written against `main` at 4c8a6e9. All six items in `next-6.md` have shipped and are not repeated: #145 Cook again row, #146 Cook mode step restore, #147 merged week ingredients, #148 share as image, #149 migration chain test and destructive-migration guard, #150 large-font layouts and cached thumbnails. Also already in the app: sort, grid, favorites and category filters, search, Cook mode timers and ingredient drawer, cook feedback, duplicate recipe, shopping Undo, meal plan, Pro prompts, share footer, In-App Review, backup hardening, text share target (links from the browser), servings scaling (`QuantityScaler`).
+**Duplicate check.** Written against `main` at 4c8a6e9. All six items in `next-6.md` have shipped and are not repeated: #145 Cook again row, #146 Cook mode step restore, #147 merged week ingredients, #148 share as image, #149 migration chain test and destructive-migration guard, #150 large-font layouts and cached thumbnails. Also already in the app: sort, grid, favorites and category filters, search, Cook mode timers and ingredient drawer, cook feedback, duplicate recipe, shopping Undo, meal plan, Pro prompts, share footer, In-App Review, backup hardening, text share target (links from the browser), servings scaling (`QuantityScaler`), and the Recipes top-bar counter "N of 75 recipes" (`recipes_counter`, shown to non-Pro users, tappable to Pro, red at the limit, `RecipeListScreen.kt:185-198`) plus the at-limit `LimitBanner` (`recipes_limit_banner`).
 
 **Flagged changes.** None of the six needs a Room migration, a backup-format change, a billing change or a security/permission change. That includes no new manifest permission and no new exported component. Items 1, 2 and 3 compute their result at display time on purpose, to avoid a new DB column. Anything that looked like it needed one was left out (see "Considered and left out").
 
@@ -95,31 +95,28 @@ Order is by expected impact.
 
 ---
 
-## 4. Pro conversion: free-recipe meter that links to Pro as the box fills
+## 4. Pro conversion: make the existing recipe counter measurable and calmer at the limit
 
-**Problem.** The `recipe_cap_near` prompt fires once, near the limit, and then a free user has no steady sense of how close the 75-recipe limit is. Surprise at the limit feels like a trap and hurts reviews. A calm, honest "62 of 75 free recipes" line makes the Pro offer understandable before the limit and raises the chance of a considered purchase.
+**Problem.** The Recipes top bar already shows `recipes_counter` ("N of 75 recipes", `RecipeListScreen.kt:185-198`) to every non-Pro user. It is built from `Limits.FREE_RECIPE_LIMIT`, turns red at the limit and is tappable to open Pro. A `LimitBanner` (`recipes_limit_banner`) also shows at the limit. So the meter is shipped and is not rebuilt here. Two gaps remain: (a) we cannot tell whether the counter ever drives a Pro view, because its tap logs nothing; (b) at the limit the counter turns error-red and the banner only says what is blocked, not that existing recipes are safe. Red text plus a block message reads like a trap and risks bad reviews.
 
-**Scope.**
-- For non-Pro users with at least 50 recipes, show a small line at the end of the Recipes list: "62 of 75 free recipes", with a "See Pro" text action that opens the Pro screen. Hidden for Pro users and below 50.
-- Reuse the existing count and `Limits.FREE_RECIPE_LIMIT`; do not hard-code 75 in strings or UI. Build the text from the constant.
-- Same wording style as the existing prompts: pay once, no subscription, recipes stay on the device. No countdown, no dark patterns, no popups. Not shown while a search or filter is active.
-- At the limit the line reads "75 of 75 free recipes. Your recipes are safe. Pro lets you add more." Existing recipes are never locked or hidden.
-- Add `pro_meter_tap` (no extra data) and attribute the resulting Pro-screen view with the existing source param.
-- Out of scope: any change to the limit, the price, the paywall or the other prompts (`recipe_cap_near`, `imports_3`, `cooked_week`).
+**Scope (delta on the existing counter and banner only).**
+- Keep the top-bar counter as is (position, text, visibility, tap target). Do not add a second counter or a list footer line.
+- Log `pro_meter_tap` (no extra data) when the counter is tapped, and attribute the resulting Pro-screen view with the existing source param.
+- At the limit, change the counter color from `error` red to a neutral emphasis color, and reword `recipes_limit_banner` to: "You've reached the free limit of 75 recipes. Your recipes are safe and stay on your device. Pro lets you add more." The number stays a format arg from `Limits.FREE_RECIPE_LIMIT`.
+- Same wording style as the existing prompts: pay once, no subscription. No countdown, no dark patterns, no new popups. Existing recipes are never locked or hidden.
+- Out of scope: any change to the limit, the price, the paywall, the other prompts (`recipe_cap_near`, `imports_3`, `cooked_week`) or the counter's visibility rules.
 
 **Acceptance criteria.**
-- 49 recipes: nothing shown. 50 to 74: "N of 75". 75 or more: the at-limit wording.
-- Pro users never see it. The line is not shown while filters are active.
-- Tapping it opens the Pro screen and logs one `pro_meter_tap`.
-- Strings built from `Limits.FREE_RECIPE_LIMIT`, so a changed limit updates the text without a string change.
+- Tapping the counter opens the Pro screen and logs exactly one `pro_meter_tap`. Pro users never see the counter, as today.
+- At the limit the counter is not error-red, and the banner shows the new wording in all 6 locales.
+- Below the limit, counter text and behavior are unchanged.
 - Readable in dark theme and at font scale 2.0.
 
 **Tests.**
-- Pure unit test for the visibility and wording rule (thresholds 49, 50, 74, 75, 80; Pro).
-- `RecipeListViewModelTest`: hidden with filters.
-- Compose test in the style of `TodayPlanCardTest` that the line renders and a tap navigates to Pro.
+- `RecipeListViewModelTest`: existing `showCounter` assertions still pass; add a case that the counter tap logs `pro_meter_tap` once.
+- Compose test in the style of `TodayPlanCardTest` that tapping the counter calls `onOpenPro` and that the at-limit banner renders the new text.
 
-**Files touched.** `ui/recipes/RecipeListViewModel.kt`, `ui/recipes/RecipeListScreen.kt`, `data/Limits.kt` (only to expose the threshold constant), `analytics/Analytics.kt`, `res/values*/strings.xml`, tests above.
+**Files touched.** `ui/recipes/RecipeListScreen.kt`, `ui/recipes/RecipeListViewModel.kt` (tap handler), `analytics/Analytics.kt`, `res/values*/strings.xml` (`recipes_limit_banner`), tests above.
 
 ---
 
