@@ -50,6 +50,9 @@ object QuantityScaler {
         return lead + replacement + tail
     }
 
+    /** True when [word] (lowercase, no trailing dot) is a known measure word. */
+    internal fun isUnit(word: String): Boolean = word in UNITS
+
     /** True when the quantity counts whole things ("3 garlic cloves", "2 large eggs") rather than a unit or bracket. */
     private fun isCountable(rest: String): Boolean {
         val trimmed = rest.trimStart()
