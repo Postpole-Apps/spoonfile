@@ -111,6 +111,49 @@ class MigrationTest {
     }
 
     @Test
+    fun fullChainFromV1_usingTheRealMigrationList_keepsAllRowsAndDefaults() = runBlocking {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val file = File(tmp.root, "v1.db")
+        createV1(file)
+        // Extra v1 rows so every table the old schema had is checked.
+        SQLiteDatabase.openOrCreateDatabase(file, null).use { sqlite ->
+            sqlite.execSQL("INSERT INTO recipe_steps (recipeId, position, text, isHeader) VALUES (1, 0, 'Boil', 0)")
+            sqlite.execSQL("INSERT INTO recipe_categories (recipeId, categoryId) VALUES (1, 1)")
+        }
+
+        val upgraded = Room.databaseBuilder(context, AppDatabase::class.java, file.absolutePath)
+            .addMigrations(*ALL_MIGRATIONS)
+            .allowMainThreadQueries()
+            .build()
+        db = upgraded
+
+        val recipe = upgraded.recipeDao().allRecipes().single()
+        assertEquals("Soup", recipe.title)
+        assertEquals(null, recipe.lastCookedAt)
+        assertEquals(listOf("2 tomatoes"), upgraded.recipeDao().allIngredients().map { it.text })
+        assertEquals(listOf("Boil"), upgraded.recipeDao().allSteps().map { it.text })
+        assertEquals(listOf("Dinner"), upgraded.categoryDao().allCategories().map { it.name })
+        assertEquals(listOf("milk"), upgraded.shoppingDao().getAll().map { it.text })
+        assertTrue(upgraded.mealPlanDao().getAll().isEmpty())
+        assertEquals(1, upgraded.recipeDao().allCrossRefs().size)
+        assertEquals(currentVersion(), upgraded.openHelper.readableDatabase.version)
+    }
+
+    @Test
+    fun migrationListCoversEveryStepToTheCurrentVersion() {
+        val sorted = ALL_MIGRATIONS.sortedBy { it.startVersion }
+        assertEquals(1, sorted.first().startVersion)
+        sorted.zipWithNext { a, b -> assertEquals(a.endVersion, b.startVersion) }
+        assertEquals(currentVersion(), sorted.last().endVersion)
+    }
+
+    @Test
+    fun schemaForCurrentVersionIsExported() {
+        val current = currentVersion()
+        assertEquals(current, schema(current).getInt("version"))
+    }
+
+    @Test
     fun schema2And3AreExported() {
         assertEquals(2, schema(2).getInt("version"))
         assertEquals(3, schema(3).getInt("version"))
