@@ -2,4 +2,6 @@
 <paths>
     <!-- Camera photos of cookbook pages are written here, then read for text. -->
     <cache-path name="scan" path="scan/" />
+    <!-- Recipe card images for "Share as image"; older cards are deleted before a new one is written. -->
+    <cache-path name="cards" path="cards/" />
 </paths>

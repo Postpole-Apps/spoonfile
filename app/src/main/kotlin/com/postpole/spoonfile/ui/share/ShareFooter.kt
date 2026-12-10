@@ -5,6 +5,7 @@ enum class ShareSource(val id: String) {
     RECIPE("recipe"),
     SHOPPING_LIST("shopping_list"),
     MEAL_PLAN("meal_plan"),
+    RECIPE_IMAGE("recipe_image"),
 }
 
 /** The one "Shared from Spoonfile" line and Play link added after a shared text. */

@@ -439,6 +439,9 @@
     <string name="detail_meal_plan_view">View plan</string>
     <string name="share_footer_line">Shared from Spoonfile</string>
     <string name="share_no_app">No app available to share</string>
+    <string name="detail_share_image">Share as image</string>
+    <string name="share_image_more">+%1$d more</string>
+    <string name="share_image_failed">Couldn\'t create the image</string>
     <string name="settings_share_footer">Add a Spoonfile link when sharing</string>
     <string name="settings_share_footer_hint">Adds one line with a link to Spoonfile at the end of a shared recipe, list or meal plan.</string>
 </resources>
