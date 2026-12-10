@@ -60,6 +60,7 @@ import androidx.activity.compose.LocalActivity
 import com.postpole.spoonfile.R
 import com.postpole.spoonfile.ads.rememberAdsController
 import com.postpole.spoonfile.data.ThemeMode
+import com.postpole.spoonfile.domain.UnitSystem
 import com.postpole.spoonfile.exporter.PaprikaArchiveWriter
 import com.postpole.spoonfile.ui.share.ShareViewModel
 import com.postpole.spoonfile.ui.share.safeLaunch
@@ -141,6 +142,7 @@ fun SettingsScreen(
     val removeAdsUnavailable by viewModel.removeAdsUnavailable.collectAsStateWithLifecycle()
     val removeAdsPending by viewModel.removeAdsPending.collectAsStateWithLifecycle()
     val themeMode by viewModel.themeMode.collectAsStateWithLifecycle()
+    val unitSystem by viewModel.unitSystem.collectAsStateWithLifecycle()
     val lastBackupAt by viewModel.lastBackupAt.collectAsStateWithLifecycle()
     val remind by viewModel.remindBackup.collectAsStateWithLifecycle()
     val context = LocalContext.current
@@ -153,6 +155,7 @@ fun SettingsScreen(
     val privacyOptionsRequired by ads.privacyOptionsRequired.collectAsStateWithLifecycle()
 
     var showTheme by rememberSaveable { mutableStateOf(false) }
+    var showUnits by rememberSaveable { mutableStateOf(false) }
     var pendingRestore by rememberSaveable { mutableStateOf<String?>(null) }
 
     // Storage Access Framework: the system picker grants access to the one chosen file, so no
@@ -208,6 +211,11 @@ fun SettingsScreen(
                 headlineContent = { Text(stringResource(R.string.settings_categories)) },
                 supportingContent = { Text(stringResource(R.string.settings_categories_hint)) },
                 modifier = Modifier.heightIn(min = 64.dp).clickable(onClick = onOpenCategories),
+            )
+            ListItem(
+                headlineContent = { Text(stringResource(R.string.settings_units)) },
+                supportingContent = { Text(stringResource(unitSystem.label())) },
+                modifier = Modifier.heightIn(min = 64.dp).clickable { showUnits = true },
             )
             val shareViewModel = hiltViewModel<ShareViewModel>()
             val shareFooter by shareViewModel.footerEnabled.collectAsStateWithLifecycle()
@@ -315,6 +323,17 @@ fun SettingsScreen(
                 showTheme = false
             },
             onDismiss = { showTheme = false },
+        )
+    }
+
+    if (showUnits) {
+        UnitsDialog(
+            selected = unitSystem,
+            onSelect = {
+                viewModel.setUnitSystem(it)
+                showUnits = false
+            },
+            onDismiss = { showUnits = false },
         )
     }
 
@@ -428,6 +447,48 @@ private fun ThemeDialog(selected: ThemeMode, onSelect: (ThemeMode) -> Unit, onDi
         },
         confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
     )
+}
+
+/** Ingredient units picker: choosing a row applies it and closes the dialog. */
+@Composable
+internal fun UnitsDialog(selected: UnitSystem, onSelect: (UnitSystem) -> Unit, onDismiss: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.settings_units)) },
+        text = {
+            Column(Modifier.selectableGroup()) {
+                Text(
+                    stringResource(R.string.settings_units_hint),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(bottom = 8.dp),
+                )
+                UnitSystem.entries.forEach { system ->
+                    Row(
+                        Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = 56.dp)
+                            .selectable(selected = system == selected, role = Role.RadioButton) { onSelect(system) },
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        RadioButton(selected = system == selected, onClick = null)
+                        Text(
+                            stringResource(system.label()),
+                            style = MaterialTheme.typography.bodyLarge,
+                            modifier = Modifier.padding(start = 16.dp),
+                        )
+                    }
+                }
+            }
+        },
+        confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
+    )
+}
+
+private fun UnitSystem.label(): Int = when (this) {
+    UnitSystem.AS_WRITTEN -> R.string.units_as_written
+    UnitSystem.METRIC -> R.string.units_metric
+    UnitSystem.US -> R.string.units_us
 }
 
 private fun ThemeMode.label(): Int = when (this) {

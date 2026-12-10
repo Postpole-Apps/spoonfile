@@ -17,7 +17,10 @@ import com.postpole.spoonfile.pro.NoOpProPromptSignals
 import com.postpole.spoonfile.pro.ProPromptSignals
 import com.postpole.spoonfile.data.RecipeWithDetails
 import com.postpole.spoonfile.data.ShoppingRepository
+import com.postpole.spoonfile.data.SettingsRepository
 import com.postpole.spoonfile.domain.QuantityScaler
+import com.postpole.spoonfile.domain.UnitConverter
+import com.postpole.spoonfile.domain.UnitSystem
 import com.postpole.spoonfile.ui.mealplan.weekStartOf
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CancellationException
@@ -45,7 +48,12 @@ data class RecipeDetailUiState(
     val details: RecipeWithDetails? = null,
     /** Servings currently shown; null when the recipe has no numeric servings. */
     val servings: Double? = null,
+    /** How ingredient amounts are displayed (display only; stored text never changes). */
+    val units: UnitSystem = UnitSystem.AS_WRITTEN,
 ) {
+    /** An ingredient line as shown: scaled for the servings first, then converted to [units]. */
+    fun ingredientLine(text: String): String = UnitConverter.convert(QuantityScaler.scale(text, scale), units)
+
     /** Factor applied to every ingredient quantity (1.0 when servings are unchanged or unknown). */
     val scale: Double
         get() {
@@ -73,6 +81,7 @@ class RecipeDetailViewModel @Inject constructor(
     private val mealPlan: MealPlanRepository,
     private val billing: BillingRepository,
     private val analytics: Analytics,
+    settings: SettingsRepository,
     private val proPrompts: ProPromptSignals = NoOpProPromptSignals,
 ) : ViewModel() {
     val recipeId: Long = savedStateHandle.get<Long>("id") ?: 0L
@@ -91,11 +100,13 @@ class RecipeDetailViewModel @Inject constructor(
     val state: StateFlow<RecipeDetailUiState> = combine(
         repository.observeDetails(recipeId),
         servingsOverride,
-    ) { details, override ->
+        settings.unitSystem,
+    ) { details, override, units ->
         RecipeDetailUiState(
             loading = false,
             details = details,
             servings = override ?: details?.recipe?.servings,
+            units = units,
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), RecipeDetailUiState())
 

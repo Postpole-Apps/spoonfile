@@ -79,6 +79,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.postpole.spoonfile.R
 import com.postpole.spoonfile.data.RecipeWithDetails
 import com.postpole.spoonfile.domain.QuantityScaler
+import com.postpole.spoonfile.domain.UnitConverter
+import com.postpole.spoonfile.domain.UnitSystem
 import com.postpole.spoonfile.domain.StepTimerParser
 import com.postpole.spoonfile.ui.findActivity
 import com.postpole.spoonfile.ui.theme.CookBackgroundDark
@@ -155,6 +157,7 @@ fun CookModeScreen(onBack: () -> Unit, viewModel: RecipeDetailViewModel = hiltVi
                     viewModel.skipCookFeedback(method)
                     onBack()
                 },
+                units = state.units,
             )
         }
     }
@@ -172,6 +175,7 @@ internal fun CookPager(
     onCompleted: suspend () -> Unit,
     onSaveFeedback: (rating: Int, note: String) -> Unit,
     onSkipFeedback: (method: String) -> Unit,
+    units: UnitSystem = UnitSystem.AS_WRITTEN,
 ) {
     val pagerState = rememberPagerState { pages.size }
     val scope = rememberCoroutineScope()
@@ -275,6 +279,7 @@ internal fun CookPager(
             checkedIds = checkedIds,
             onToggle = { id, checked -> checkedIds = if (checked) checkedIds + id else checkedIds - id },
             onDismiss = { showIngredients = false },
+            units = units,
         )
     }
 }
@@ -297,6 +302,7 @@ internal fun CookIngredientsSheet(
     checkedIds: Set<Long>,
     onToggle: (id: Long, checked: Boolean) -> Unit,
     onDismiss: () -> Unit,
+    units: UnitSystem = UnitSystem.AS_WRITTEN,
 ) {
     ModalBottomSheet(
         onDismissRequest = onDismiss,
@@ -332,7 +338,7 @@ internal fun CookIngredientsSheet(
                         // The row is the single toggle target, so the checkbox itself has no handler.
                         Checkbox(checked = checked, onCheckedChange = null)
                         Text(
-                            QuantityScaler.scale(ingredient.text, scale),
+                            UnitConverter.convert(QuantityScaler.scale(ingredient.text, scale), units),
                             style = MaterialTheme.typography.bodyLarge,
                             textDecoration = if (checked) TextDecoration.LineThrough else TextDecoration.None,
                             color = if (checked) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface,

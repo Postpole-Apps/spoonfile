@@ -468,5 +468,10 @@
     <string name="share_image_more">+%1$d de plus</string>
     <string name="share_image_failed">Impossible de créer l\'image</string>
     <string name="settings_share_footer">Ajouter un lien Spoonfile lors du partage</string>
+    <string name="settings_units">Unités des ingrédients</string>
+    <string name="settings_units_hint">Change uniquement l\'affichage des quantités. Vos recettes, sauvegardes et textes partagés restent tels qu\'écrits.</string>
+    <string name="units_as_written">Tel qu\'écrit</string>
+    <string name="units_metric">Métrique (g, ml)</string>
+    <string name="units_us">US (oz, tasses)</string>
     <string name="settings_share_footer_hint">Ajoute une ligne avec un lien vers Spoonfile à la fin d\'une recette, d\'une liste ou d\'un planning des repas partagés.</string>
 </resources>
