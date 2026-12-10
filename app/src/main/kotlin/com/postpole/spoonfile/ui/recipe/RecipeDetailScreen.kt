@@ -361,7 +361,7 @@ fun RecipeDetailScreen(
 }
 
 @Composable
-private fun DetailContent(state: RecipeDetailUiState, viewModel: RecipeDetailViewModel) {
+internal fun DetailContent(state: RecipeDetailUiState, viewModel: RecipeDetailViewModel) {
     val details = requireNotNull(state.details)
     val recipe = details.recipe
     val uriHandler = LocalUriHandler.current
