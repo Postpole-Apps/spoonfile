@@ -83,6 +83,47 @@
     <string name="meal_plan_share_empty">Aucune recette planifiée cette semaine.</string>
     <string name="meal_plan_share_day">%1$s : %2$s</string>
     <string name="shopping_other">Autres</string>
+    <string name="shopping_aisle_produce">Fruits et légumes</string>
+    <string name="shopping_aisle_dairy">Produits laitiers et œufs</string>
+    <string name="shopping_aisle_meat_fish">Viande et poisson</string>
+    <string name="shopping_aisle_bakery">Boulangerie</string>
+    <string name="shopping_aisle_pantry">Épicerie</string>
+    <string name="shopping_aisle_frozen">Surgelés</string>
+    <string name="settings_shopping_group">Grouper la liste de courses par rayon</string>
+    <string name="settings_shopping_group_hint">Fruits et légumes, produits laitiers, viande, etc. Désactivé affiche la liste par recette.</string>
+    <string-array name="aisle_keywords_produce">
+        <item>oignon</item><item>ail</item><item>tomate</item><item>pomme de terre</item><item>carotte</item><item>pomme</item>
+        <item>banane</item><item>citron</item><item>orange</item><item>salade</item><item>laitue</item><item>épinard</item>
+        <item>concombre</item><item>poivron</item><item>brocoli</item><item>chou-fleur</item><item>courgette</item>
+        <item>champignon</item><item>céleri</item><item>poireau</item><item>gingembre</item><item>persil</item><item>basilic</item>
+        <item>coriandre</item><item>menthe</item><item>thym</item><item>romarin</item><item>avocat</item><item>fraise</item>
+        <item>raisin</item><item>chou</item><item>échalote</item><item>aubergine</item><item>poire</item><item>pêche</item>
+    </string-array>
+    <string-array name="aisle_keywords_dairy">
+        <item>lait</item><item>beurre</item><item>fromage</item><item>yaourt</item><item>yogourt</item><item>crème</item>
+        <item>œuf</item><item>oeuf</item><item>mozzarella</item><item>parmesan</item><item>feta</item><item>ricotta</item>
+        <item>crème fraîche</item><item>lait ribot</item>
+    </string-array>
+    <string-array name="aisle_keywords_meat_fish">
+        <item>poulet</item><item>bœuf</item><item>boeuf</item><item>porc</item><item>agneau</item><item>dinde</item><item>lard</item>
+        <item>saucisse</item><item>jambon</item><item>viande hachée</item><item>steak</item><item>saumon</item><item>thon</item>
+        <item>cabillaud</item><item>crevette</item><item>poisson</item><item>filet</item>
+    </string-array>
+    <string-array name="aisle_keywords_bakery">
+        <item>pain</item><item>baguette</item><item>petit pain</item><item>bagel</item><item>tortilla</item><item>pita</item>
+        <item>croissant</item><item>naan</item><item>brioche</item>
+    </string-array>
+    <string-array name="aisle_keywords_pantry">
+        <item>farine</item><item>sucre</item><item>sel</item><item>riz</item><item>pâtes</item><item>huile</item>
+        <item>huile d olive</item><item>vinaigre</item><item>miel</item><item>flocons d avoine</item><item>haricot</item>
+        <item>lentille</item><item>pois chiche</item><item>bouillon</item><item>épice</item><item>cumin</item>
+        <item>cannelle</item><item>levure</item><item>sauce</item><item>sauce soja</item><item>café</item><item>thé</item>
+        <item>beurre de cacahuète</item><item>confiture</item><item>céréales</item><item>noix</item><item>amande</item>
+        <item>chocolat</item><item>moutarde</item><item>ketchup</item><item>mayonnaise</item><item>poivre</item>
+    </string-array>
+    <string-array name="aisle_keywords_frozen">
+        <item>surgelé</item><item>congelé</item><item>glace</item>
+    </string-array>
     <string name="shopping_share">Partager la liste</string>
     <string name="shopping_clear_checked">Effacer les cochés</string>
     <string name="shopping_empty">Votre liste de courses est vide. Ajoutez les ingrédients d\'une recette ou saisissez un article ci-dessous.</string>

@@ -91,6 +91,40 @@ class ShoppingListScreenTest {
     }
 
     @Test
+    fun fontScale2_sectionHeaders_areHeadingsAndItemsStayReachable() {
+        runBlocking {
+            db.shoppingDao().insertAll(
+                listOf(
+                    ShoppingItemEntity(text = "2 onions", createdAt = 1),
+                    ShoppingItemEntity(text = "milk", createdAt = 2),
+                    ShoppingItemEntity(text = "batteries", createdAt = 3),
+                ),
+            )
+        }
+        val grouped = ShoppingListViewModel(
+            ShoppingRepository(db.shoppingDao()),
+            com.postpole.spoonfile.analytics.NoOpAnalytics,
+            kotlinx.coroutines.flow.flowOf(true),
+            { AisleKeywords.load(ApplicationProvider.getApplicationContext<Context>().resources) },
+        )
+        rule.setContent {
+            val density = LocalDensity.current
+            CompositionLocalProvider(LocalDensity provides Density(density.density, 2f)) {
+                SpoonfileTheme { ShoppingListScreen(onBack = {}, viewModel = grouped, banner = {}, share = { _, _, _, _ -> }) }
+            }
+        }
+        rule.waitUntil(10_000) { rule.onAllNodesWithText("Produce").fetchSemanticsNodes().isNotEmpty() }
+        listOf("Produce", "Dairy and eggs", "Other").forEach { header ->
+            rule.onNodeWithText(header).assertIsDisplayed()
+            rule.onNode(
+                androidx.compose.ui.test.hasText(header) and
+                    androidx.compose.ui.test.SemanticsMatcher.keyIsDefined(androidx.compose.ui.semantics.SemanticsProperties.Heading),
+            ).assertExists()
+        }
+        rule.onNodeWithContentDescription("Remove batteries").assertIsDisplayed()
+    }
+
+    @Test
     fun removeThenUndo_itemReturns() {
         show("2 eggs")
         rule.onNodeWithContentDescription("Remove 2 eggs").performClick()

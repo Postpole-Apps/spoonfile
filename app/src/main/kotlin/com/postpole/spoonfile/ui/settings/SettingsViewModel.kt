@@ -90,6 +90,8 @@ class SettingsViewModel @Inject constructor(
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), ThemeMode.SYSTEM)
     val unitSystem: StateFlow<UnitSystem> = settings.unitSystem
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), UnitSystem.AS_WRITTEN)
+    val shoppingGroupByAisle: StateFlow<Boolean> = settings.shoppingGroupByAisle
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), true)
     val lastBackupAt: StateFlow<Long?> = settings.lastBackupAt
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
     val remindBackup: StateFlow<Boolean> = settings.remindBackup
@@ -104,6 +106,10 @@ class SettingsViewModel @Inject constructor(
 
     fun setUnitSystem(system: UnitSystem) {
         viewModelScope.launch { settings.setUnitSystem(system) }
+    }
+
+    fun setShoppingGroupByAisle(enabled: Boolean) {
+        viewModelScope.launch { settings.setShoppingGroupByAisle(enabled) }
     }
 
     fun setRemindBackup(enabled: Boolean) {

@@ -83,6 +83,48 @@
     <string name="meal_plan_share_empty">No hay recetas planificadas esta semana.</string>
     <string name="meal_plan_share_day">%1$s: %2$s</string>
     <string name="shopping_other">Otros</string>
+    <string name="shopping_aisle_produce">Frutas y verduras</string>
+    <string name="shopping_aisle_dairy">Lácteos y huevos</string>
+    <string name="shopping_aisle_meat_fish">Carne y pescado</string>
+    <string name="shopping_aisle_bakery">Panadería</string>
+    <string name="shopping_aisle_pantry">Despensa</string>
+    <string name="shopping_aisle_frozen">Congelados</string>
+    <string name="settings_shopping_group">Agrupar la lista de la compra por sección</string>
+    <string name="settings_shopping_group_hint">Frutas y verduras, lácteos, carne, etc. Desactivado muestra la lista por receta.</string>
+    <string-array name="aisle_keywords_produce">
+        <item>cebolla</item><item>ajo</item><item>tomate</item><item>patata</item><item>papa</item><item>zanahoria</item>
+        <item>manzana</item><item>plátano</item><item>banana</item><item>limón</item><item>lima</item><item>naranja</item>
+        <item>lechuga</item><item>espinaca</item><item>pepino</item><item>pimiento</item><item>brócoli</item><item>coliflor</item>
+        <item>calabacín</item><item>champiñón</item><item>seta</item><item>apio</item><item>puerro</item><item>jengibre</item>
+        <item>perejil</item><item>albahaca</item><item>cilantro</item><item>menta</item><item>tomillo</item><item>romero</item>
+        <item>aguacate</item><item>fresa</item><item>uva</item><item>col</item><item>cebolleta</item><item>chalota</item>
+        <item>berenjena</item><item>pera</item><item>melocotón</item>
+    </string-array>
+    <string-array name="aisle_keywords_dairy">
+        <item>leche</item><item>mantequilla</item><item>queso</item><item>yogur</item><item>nata</item><item>huevo</item>
+        <item>crema</item><item>mozzarella</item><item>parmesano</item><item>feta</item><item>ricotta</item>
+        <item>suero de leche</item><item>queso crema</item>
+    </string-array>
+    <string-array name="aisle_keywords_meat_fish">
+        <item>pollo</item><item>ternera</item><item>cerdo</item><item>cordero</item><item>pavo</item><item>bacon</item>
+        <item>panceta</item><item>salchicha</item><item>jamón</item><item>carne picada</item><item>filete</item><item>salmón</item>
+        <item>atún</item><item>bacalao</item><item>gamba</item><item>camarón</item><item>pescado</item>
+    </string-array>
+    <string-array name="aisle_keywords_bakery">
+        <item>pan</item><item>panecillo</item><item>baguette</item><item>bagel</item><item>tortilla</item><item>pita</item>
+        <item>croissant</item><item>naan</item>
+    </string-array>
+    <string-array name="aisle_keywords_pantry">
+        <item>harina</item><item>azúcar</item><item>sal</item><item>arroz</item><item>pasta</item><item>aceite</item>
+        <item>aceite de oliva</item><item>vinagre</item><item>miel</item><item>avena</item><item>judía</item><item>frijol</item>
+        <item>lenteja</item><item>garbanzo</item><item>caldo</item><item>especia</item><item>comino</item><item>pimentón</item>
+        <item>canela</item><item>levadura</item><item>salsa</item><item>salsa de soja</item><item>café</item><item>té</item>
+        <item>mantequilla de cacahuete</item><item>mermelada</item><item>cereal</item><item>nuez</item><item>almendra</item>
+        <item>chocolate</item><item>mostaza</item><item>kétchup</item><item>mayonesa</item><item>pimienta</item>
+    </string-array>
+    <string-array name="aisle_keywords_frozen">
+        <item>congelado</item><item>helado</item>
+    </string-array>
     <string name="shopping_share">Compartir lista</string>
     <string name="shopping_clear_checked">Borrar marcados</string>
     <string name="shopping_empty">Tu lista de la compra está vacía. Añade ingredientes de una receta o escribe un artículo abajo.</string>

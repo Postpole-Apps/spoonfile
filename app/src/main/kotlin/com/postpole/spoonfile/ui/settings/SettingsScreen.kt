@@ -127,6 +127,19 @@ internal fun ShareFooterRow(checked: Boolean, onToggle: () -> Unit) {
     )
 }
 
+/** The "Group by store section" switch row for the shopping list. */
+@Composable
+internal fun ShoppingGroupRow(checked: Boolean, onToggle: () -> Unit) {
+    ListItem(
+        headlineContent = { Text(stringResource(R.string.settings_shopping_group)) },
+        supportingContent = { Text(stringResource(R.string.settings_shopping_group_hint)) },
+        trailingContent = { Switch(checked = checked, onCheckedChange = null) },
+        modifier = Modifier
+            .heightIn(min = 64.dp)
+            .selectable(selected = checked, role = Role.Switch, onClick = onToggle),
+    )
+}
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SettingsScreen(
@@ -220,6 +233,8 @@ fun SettingsScreen(
             val shareViewModel = hiltViewModel<ShareViewModel>()
             val shareFooter by shareViewModel.footerEnabled.collectAsStateWithLifecycle()
             ShareFooterRow(checked = shareFooter, onToggle = { shareViewModel.setFooterEnabled(!shareFooter) })
+            val groupShopping by viewModel.shoppingGroupByAisle.collectAsStateWithLifecycle()
+            ShoppingGroupRow(checked = groupShopping, onToggle = { viewModel.setShoppingGroupByAisle(!groupShopping) })
             HorizontalDivider()
 
             SectionHeader(R.string.settings_section_appearance)

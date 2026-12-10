@@ -83,6 +83,47 @@
     <string name="meal_plan_share_empty">Nenhuma receita planejada nesta semana.</string>
     <string name="meal_plan_share_day">%1$s: %2$s</string>
     <string name="shopping_other">Outros</string>
+    <string name="shopping_aisle_produce">Hortifrúti</string>
+    <string name="shopping_aisle_dairy">Laticínios e ovos</string>
+    <string name="shopping_aisle_meat_fish">Carnes e peixes</string>
+    <string name="shopping_aisle_bakery">Padaria</string>
+    <string name="shopping_aisle_pantry">Despensa</string>
+    <string name="shopping_aisle_frozen">Congelados</string>
+    <string name="settings_shopping_group">Agrupar a lista de compras por seção</string>
+    <string name="settings_shopping_group_hint">Hortifrúti, laticínios, carnes e assim por diante. Desativado mostra a lista por receita.</string>
+    <string-array name="aisle_keywords_produce">
+        <item>cebola</item><item>alho</item><item>tomate</item><item>batata</item><item>cenoura</item><item>maçã</item>
+        <item>banana</item><item>limão</item><item>laranja</item><item>alface</item><item>espinafre</item><item>pepino</item>
+        <item>pimentão</item><item>brócolis</item><item>couve-flor</item><item>abobrinha</item><item>cogumelo</item>
+        <item>aipo</item><item>alho-poró</item><item>gengibre</item><item>salsinha</item><item>manjericão</item><item>coentro</item>
+        <item>hortelã</item><item>tomilho</item><item>alecrim</item><item>abacate</item><item>morango</item><item>uva</item>
+        <item>repolho</item><item>couve</item><item>cebolinha</item><item>berinjela</item><item>pera</item><item>pêssego</item>
+    </string-array>
+    <string-array name="aisle_keywords_dairy">
+        <item>leite</item><item>manteiga</item><item>queijo</item><item>iogurte</item><item>creme de leite</item><item>ovo</item>
+        <item>nata</item><item>muçarela</item><item>mussarela</item><item>parmesão</item><item>ricota</item><item>requeijão</item>
+        <item>cream cheese</item>
+    </string-array>
+    <string-array name="aisle_keywords_meat_fish">
+        <item>frango</item><item>carne</item><item>boi</item><item>porco</item><item>cordeiro</item><item>peru</item>
+        <item>bacon</item><item>linguiça</item><item>presunto</item><item>carne moída</item><item>bife</item><item>salmão</item>
+        <item>atum</item><item>bacalhau</item><item>camarão</item><item>peixe</item><item>filé</item>
+    </string-array>
+    <string-array name="aisle_keywords_bakery">
+        <item>pão</item><item>baguete</item><item>bagel</item><item>tortilha</item><item>pita</item><item>croissant</item>
+        <item>naan</item><item>brioche</item>
+    </string-array>
+    <string-array name="aisle_keywords_pantry">
+        <item>farinha</item><item>açúcar</item><item>sal</item><item>arroz</item><item>macarrão</item><item>massa</item>
+        <item>óleo</item><item>azeite</item><item>vinagre</item><item>mel</item><item>aveia</item><item>feijão</item>
+        <item>lentilha</item><item>grão-de-bico</item><item>caldo</item><item>tempero</item><item>cominho</item><item>páprica</item>
+        <item>canela</item><item>fermento</item><item>molho</item><item>shoyu</item><item>café</item><item>chá</item>
+        <item>pasta de amendoim</item><item>geleia</item><item>cereal</item><item>castanha</item><item>amêndoa</item>
+        <item>chocolate</item><item>mostarda</item><item>ketchup</item><item>maionese</item><item>pimenta</item>
+    </string-array>
+    <string-array name="aisle_keywords_frozen">
+        <item>congelado</item><item>sorvete</item>
+    </string-array>
     <string name="shopping_share">Compartilhar lista</string>
     <string name="shopping_clear_checked">Limpar marcados</string>
     <string name="shopping_empty">Sua lista de compras está vazia. Adicione ingredientes de uma receita ou digite um item abaixo.</string>

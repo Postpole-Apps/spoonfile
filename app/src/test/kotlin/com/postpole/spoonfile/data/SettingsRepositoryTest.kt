@@ -103,6 +103,20 @@ class SettingsRepositoryTest {
     }
 
     @Test
+    fun shoppingGroupByAisle_defaultsToTrue() = runBlocking {
+        val repo = SettingsRepository(openStore(File(tmp.root, "prefs.preferences_pb")))
+        assertEquals(true, repo.shoppingGroupByAisle.first())
+    }
+
+    @Test
+    fun shoppingGroupByAisle_offSurvivesARestart() = runBlocking {
+        val file = File(tmp.root, "prefs.preferences_pb")
+        SettingsRepository(openStore(file)).setShoppingGroupByAisle(false)
+        restart()
+        assertEquals(false, SettingsRepository(openStore(file)).shoppingGroupByAisle.first())
+    }
+
+    @Test
     fun unitSystem_defaultsToAsWritten() = runBlocking {
         val repo = SettingsRepository(openStore(File(tmp.root, "prefs.preferences_pb")))
         assertEquals(UnitSystem.AS_WRITTEN, repo.unitSystem.first())

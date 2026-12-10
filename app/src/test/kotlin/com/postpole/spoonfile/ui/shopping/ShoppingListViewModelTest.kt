@@ -387,6 +387,78 @@ class ShoppingListViewModelTest {
         assertEquals("Soup\n☑ 1 onion\n☐ 2 carrots\n\nOther\n☐ milk", shareText(groups, "Other"))
     }
 
+    private fun aisleVm(grouping: kotlinx.coroutines.flow.Flow<Boolean>) = ShoppingListViewModel(
+        shopping,
+        com.postpole.spoonfile.analytics.NoOpAnalytics,
+        grouping,
+        { AisleKeywords.load(ApplicationProvider.getApplicationContext<Context>().resources) },
+    )
+
+    private suspend fun ShoppingListViewModel.awaitState(p: (ShoppingListUiState) -> Boolean) =
+        withContext(Dispatchers.Default) { withTimeout(10_000) { state.first(p) } }
+
+    @Test
+    fun grouping_on_groupsBySectionWithOtherLast_andOffRestoresOrderWithoutRewritingPositions() = runTest {
+        shopping.addByHand("batteries")
+        shopping.addByHand("2 onions")
+        shopping.addByHand("milk")
+        shopping.addByHand("chicken thighs")
+        val positionsBefore = allRows().map { it.id to it.position }
+        val grouping = kotlinx.coroutines.flow.MutableStateFlow(true)
+        val vm2 = aisleVm(grouping)
+        val job = scope.launch { vm2.state.collect { } }
+
+        val on = vm2.awaitState { it.groups.size == 4 }
+        assertEquals(
+            listOf(
+                com.postpole.spoonfile.domain.Aisle.PRODUCE to listOf("2 onions"),
+                com.postpole.spoonfile.domain.Aisle.DAIRY to listOf("milk"),
+                com.postpole.spoonfile.domain.Aisle.MEAT_FISH to listOf("chicken thighs"),
+                com.postpole.spoonfile.domain.Aisle.OTHER to listOf("batteries"),
+            ),
+            on.groups.map { it.aisle to it.items.map { i -> i.text } },
+        )
+
+        grouping.value = false
+        val off = vm2.awaitState { it.groups.size == 1 && it.groups[0].aisle == null }
+        assertEquals(listOf("batteries", "2 onions", "milk", "chicken thighs"), off.groups[0].items.map { it.text })
+        assertEquals(positionsBefore, allRows().map { it.id to it.position })
+        job.cancel()
+    }
+
+    @Test
+    fun grouping_checkedItemsStayAndUndoRestores() = runTest {
+        shopping.addByHand("milk")
+        shopping.addByHand("butter")
+        val grouping = kotlinx.coroutines.flow.MutableStateFlow(true)
+        val vm2 = aisleVm(grouping)
+        val job = scope.launch { vm2.state.collect { } }
+        val id = vm2.awaitState { it.groups.sumOf { g -> g.items.size } == 2 }.groups.single().items.first().id
+
+        vm2.setChecked(id, true)
+        val checked = vm2.awaitState { it.hasChecked }
+        assertEquals(1, checked.groups.size)
+        assertEquals(2, checked.groups[0].items.size)
+
+        vm2.removeItem(id)
+        vm2.awaitState { it.groups.sumOf { g -> g.items.size } == 1 }
+        vm2.undo()
+        vm2.awaitState { it.groups.sumOf { g -> g.items.size } == 2 }
+        job.cancel()
+    }
+
+    @Test
+    fun shareText_usesSectionLabelsWhenGrouped() {
+        val groups = listOf(
+            ShoppingGroup(null, null, listOf(item(1, "milk")), com.postpole.spoonfile.domain.Aisle.DAIRY),
+            ShoppingGroup(null, null, listOf(item(2, "batteries")), com.postpole.spoonfile.domain.Aisle.OTHER),
+        )
+        assertEquals(
+            "Dairy\n☐ milk\n\nOther\n☐ batteries",
+            shareText(groups, "Other") { if (it == com.postpole.spoonfile.domain.Aisle.DAIRY) "Dairy" else "Other" },
+        )
+    }
+
     private fun item(id: Long, text: String, checked: Boolean = false) =
         com.postpole.spoonfile.data.ShoppingItemEntity(id = id, text = text, checked = checked, createdAt = 1)
 }

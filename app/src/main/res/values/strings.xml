@@ -79,6 +79,50 @@
     <string name="meal_plan_share_empty">No recipes planned this week.</string>
     <string name="meal_plan_share_day">%1$s: %2$s</string>
     <string name="shopping_other">Other</string>
+    <string name="shopping_aisle_produce">Produce</string>
+    <string name="shopping_aisle_dairy">Dairy and eggs</string>
+    <string name="shopping_aisle_meat_fish">Meat and fish</string>
+    <string name="shopping_aisle_bakery">Bakery</string>
+    <string name="shopping_aisle_pantry">Pantry</string>
+    <string name="shopping_aisle_frozen">Frozen</string>
+    <string name="settings_shopping_group">Group shopping list by store section</string>
+    <string name="settings_shopping_group_hint">Produce, dairy, meat and so on. Off shows the list by recipe.</string>
+    <!-- Keywords used to sort shopping items into store sections. Translate them to the words people write in your language; one word or phrase per item, singular form (simple plurals match too). -->
+    <string-array name="aisle_keywords_produce">
+        <item>onion</item><item>garlic</item><item>tomato</item><item>potato</item><item>carrot</item><item>apple</item>
+        <item>banana</item><item>lemon</item><item>lime</item><item>orange</item><item>lettuce</item><item>spinach</item>
+        <item>cucumber</item><item>pepper</item><item>broccoli</item><item>cauliflower</item><item>zucchini</item>
+        <item>courgette</item><item>mushroom</item><item>celery</item><item>leek</item><item>ginger</item>
+        <item>parsley</item><item>basil</item><item>cilantro</item><item>coriander</item><item>mint</item><item>thyme</item>
+        <item>rosemary</item><item>avocado</item><item>berry</item><item>strawberry</item><item>grape</item><item>cabbage</item>
+        <item>scallion</item><item>shallot</item><item>eggplant</item><item>pear</item><item>peach</item><item>herb</item>
+    </string-array>
+    <string-array name="aisle_keywords_dairy">
+        <item>milk</item><item>butter</item><item>cheese</item><item>yogurt</item><item>yoghurt</item><item>cream</item>
+        <item>egg</item><item>sour cream</item><item>mozzarella</item><item>parmesan</item><item>cheddar</item>
+        <item>feta</item><item>ricotta</item><item>buttermilk</item><item>cream cheese</item>
+    </string-array>
+    <string-array name="aisle_keywords_meat_fish">
+        <item>chicken</item><item>beef</item><item>pork</item><item>lamb</item><item>turkey</item><item>bacon</item>
+        <item>sausage</item><item>ham</item><item>mince</item><item>ground beef</item><item>steak</item><item>salmon</item>
+        <item>tuna</item><item>cod</item><item>shrimp</item><item>prawn</item><item>fish</item><item>fillet</item>
+    </string-array>
+    <string-array name="aisle_keywords_bakery">
+        <item>bread</item><item>bun</item><item>roll</item><item>baguette</item><item>bagel</item><item>tortilla</item>
+        <item>pita</item><item>croissant</item><item>naan</item><item>sourdough</item>
+    </string-array>
+    <string-array name="aisle_keywords_pantry">
+        <item>flour</item><item>sugar</item><item>salt</item><item>rice</item><item>pasta</item><item>oil</item>
+        <item>olive oil</item><item>vinegar</item><item>honey</item><item>oats</item><item>bean</item><item>lentil</item>
+        <item>chickpea</item><item>stock</item><item>broth</item><item>spice</item><item>cumin</item>
+        <item>cinnamon</item><item>baking powder</item><item>baking soda</item><item>yeast</item><item>sauce</item>
+        <item>soy sauce</item><item>coffee</item><item>tea</item><item>peanut butter</item><item>jam</item>
+        <item>noodle</item><item>cereal</item><item>nut</item><item>almond</item><item>chocolate</item><item>canned</item>
+        <item>black pepper</item><item>mustard</item><item>ketchup</item><item>mayonnaise</item><item>cornstarch</item>
+    </string-array>
+    <string-array name="aisle_keywords_frozen">
+        <item>frozen</item><item>ice cream</item><item>ice</item><item>popsicle</item>
+    </string-array>
     <string name="shopping_share">Share list</string>
     <string name="shopping_clear_checked">Clear checked</string>
     <string name="shopping_empty">Your shopping list is empty. Add ingredients from a recipe, or type an item below.</string>
