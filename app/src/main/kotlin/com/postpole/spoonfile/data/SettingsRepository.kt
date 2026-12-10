@@ -6,6 +6,7 @@ import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
+import com.postpole.spoonfile.domain.UnitSystem
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import javax.inject.Inject
@@ -66,6 +67,13 @@ class SettingsRepository @Inject constructor(
     /** True when the Recipes list is shown as a grid. */
     val recipeGrid: Flow<Boolean> = dataStore.data.map { it[RECIPE_GRID] ?: false }
 
+    /** Units ingredient amounts are displayed in. Display only; default is as written. */
+    val unitSystem: Flow<UnitSystem> = dataStore.data.map { UnitSystem.fromStored(it[UNIT_SYSTEM]) }
+
+    suspend fun setUnitSystem(system: UnitSystem) {
+        dataStore.edit { it[UNIT_SYSTEM] = system.name }
+    }
+
     suspend fun setRecipeSort(sort: RecipeSort) {
         dataStore.edit { it[RECIPE_SORT] = sort.name }
     }
@@ -106,6 +114,7 @@ class SettingsRepository @Inject constructor(
         val SHARE_FOOTER = booleanPreferencesKey("share_footer")
         val RECIPE_SORT =stringPreferencesKey("recipe_sort")
         val RECIPE_GRID = booleanPreferencesKey("recipe_grid")
+        val UNIT_SYSTEM = stringPreferencesKey("unit_system")
         val NUDGE_DISMISSED_AT =longPreferencesKey("backup_nudge_dismissed_at")
     }
 }

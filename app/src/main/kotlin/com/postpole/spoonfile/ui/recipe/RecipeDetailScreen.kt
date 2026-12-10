@@ -80,6 +80,7 @@ import androidx.compose.material3.Checkbox
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.ui.semantics.Role
 import com.postpole.spoonfile.domain.QuantityScaler
+import com.postpole.spoonfile.domain.UnitConverter
 import com.postpole.spoonfile.ui.showLatestSnackbar
 import com.postpole.spoonfile.ui.theme.ExtendedFabShape
 import com.postpole.spoonfile.ui.theme.RecipePhotoShape
@@ -427,7 +428,7 @@ private fun DetailContent(state: RecipeDetailUiState, viewModel: RecipeDetailVie
                         modifier = Modifier.padding(top = 8.dp),
                     )
                 } else {
-                    Text(QuantityScaler.scale(ingredient.text, scale), style = MaterialTheme.typography.bodyLarge)
+                    Text(UnitConverter.display(ingredient.text, scale, state.units), style = MaterialTheme.typography.bodyLarge)
                 }
             }
         }

@@ -351,6 +351,10 @@
         <item quantity="one">+%d weiteres</item>
         <item quantity="other">+%d weitere</item>
     </plurals>
+    <string name="settings_units">Einheiten für Zutaten</string>
+    <string name="units_as_written">Wie geschrieben</string>
+    <string name="units_metric">Metrisch (g, ml)</string>
+    <string name="units_us">US (oz, Cups)</string>
     <string name="settings_theme">Design</string>
     <string name="theme_system">Systemstandard</string>
     <string name="theme_system_hint">Folgt der Einstellung deines Geräts</string>

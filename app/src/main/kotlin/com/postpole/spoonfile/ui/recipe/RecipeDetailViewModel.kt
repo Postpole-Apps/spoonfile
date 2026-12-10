@@ -17,7 +17,9 @@ import com.postpole.spoonfile.pro.NoOpProPromptSignals
 import com.postpole.spoonfile.pro.ProPromptSignals
 import com.postpole.spoonfile.data.RecipeWithDetails
 import com.postpole.spoonfile.data.ShoppingRepository
+import com.postpole.spoonfile.data.SettingsRepository
 import com.postpole.spoonfile.domain.QuantityScaler
+import com.postpole.spoonfile.domain.UnitSystem
 import com.postpole.spoonfile.ui.mealplan.weekStartOf
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CancellationException
@@ -45,6 +47,8 @@ data class RecipeDetailUiState(
     val details: RecipeWithDetails? = null,
     /** Servings currently shown; null when the recipe has no numeric servings. */
     val servings: Double? = null,
+    /** Units ingredient amounts are displayed in (display only). */
+    val units: UnitSystem = UnitSystem.AS_WRITTEN,
 ) {
     /** Factor applied to every ingredient quantity (1.0 when servings are unchanged or unknown). */
     val scale: Double
@@ -72,6 +76,7 @@ class RecipeDetailViewModel @Inject constructor(
     private val shopping: ShoppingRepository,
     private val mealPlan: MealPlanRepository,
     private val billing: BillingRepository,
+    settings: SettingsRepository,
     private val analytics: Analytics,
     private val proPrompts: ProPromptSignals = NoOpProPromptSignals,
 ) : ViewModel() {
@@ -91,11 +96,13 @@ class RecipeDetailViewModel @Inject constructor(
     val state: StateFlow<RecipeDetailUiState> = combine(
         repository.observeDetails(recipeId),
         servingsOverride,
-    ) { details, override ->
+        settings.unitSystem,
+    ) { details, override, units ->
         RecipeDetailUiState(
             loading = false,
             details = details,
             servings = override ?: details?.recipe?.servings,
+            units = units,
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), RecipeDetailUiState())
 

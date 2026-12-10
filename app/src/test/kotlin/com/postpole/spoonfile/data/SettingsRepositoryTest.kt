@@ -5,6 +5,7 @@ import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
+import com.postpole.spoonfile.domain.UnitSystem
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.Dispatchers
@@ -99,6 +100,30 @@ class SettingsRepositoryTest {
         SettingsRepository(openStore(file)).setRecipeGrid(true)
         restart()
         assertEquals(true, SettingsRepository(openStore(file)).recipeGrid.first())
+    }
+
+    @Test
+    fun unitSystem_defaultsToAsWritten() = runBlocking {
+        val repo = SettingsRepository(openStore(File(tmp.root, "prefs.preferences_pb")))
+        assertEquals(UnitSystem.AS_WRITTEN, repo.unitSystem.first())
+    }
+
+    @Test
+    fun unitSystem_unknownStoredValueReadsAsWritten() = runBlocking {
+        val store = openStore(File(tmp.root, "prefs.preferences_pb"))
+        store.edit { it[stringPreferencesKey("unit_system")] = "IMPERIAL" }
+        assertEquals(UnitSystem.AS_WRITTEN, SettingsRepository(store).unitSystem.first())
+    }
+
+    @Test
+    fun unitSystem_savedValueSurvivesARestart() = runBlocking {
+        val file = File(tmp.root, "prefs.preferences_pb")
+        for (system in listOf(UnitSystem.METRIC, UnitSystem.US)) {
+            SettingsRepository(openStore(file)).setUnitSystem(system)
+            restart()
+            assertEquals(system, SettingsRepository(openStore(file)).unitSystem.first())
+            restart()
+        }
     }
 
     @Test

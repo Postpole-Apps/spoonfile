@@ -71,6 +71,7 @@ internal fun detailViewModel(
         shopping,
         plan,
         billing,
+        com.postpole.spoonfile.data.SettingsRepository(dataStore),
         analytics,
         signals,
     )

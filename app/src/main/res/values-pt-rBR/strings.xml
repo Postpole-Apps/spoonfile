@@ -360,6 +360,10 @@
         <item quantity="many">+%d outras</item>
         <item quantity="other">+%d outras</item>
     </plurals>
+    <string name="settings_units">Unidades dos ingredientes</string>
+    <string name="units_as_written">Como escrito</string>
+    <string name="units_metric">Métrico (g, ml)</string>
+    <string name="units_us">EUA (oz, xícaras)</string>
     <string name="settings_theme">Tema</string>
     <string name="theme_system">Padrão do sistema</string>
     <string name="theme_system_hint">Segue a configuração do seu dispositivo</string>
