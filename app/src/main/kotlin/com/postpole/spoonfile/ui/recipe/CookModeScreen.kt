@@ -106,6 +106,9 @@ internal fun cookPages(details: RecipeWithDetails): List<CookPage> {
     }
 }
 
+/** Clamps a restored step [index] into `0..lastStep`; 0 when there are no steps. */
+internal fun clampStepIndex(index: Int, stepCount: Int): Int = index.coerceIn(0, maxOf(stepCount - 1, 0))
+
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun CookModeScreen(onBack: () -> Unit, viewModel: RecipeDetailViewModel = hiltViewModel()) {
@@ -159,7 +162,7 @@ fun CookModeScreen(onBack: () -> Unit, viewModel: RecipeDetailViewModel = hiltVi
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-private fun CookPager(
+internal fun CookPager(
     details: RecipeWithDetails,
     pages: List<CookPage>,
     scale: Double,
@@ -174,7 +177,8 @@ private fun CookPager(
     val scope = rememberCoroutineScope()
     var showIngredients by rememberSaveable { mutableStateOf(false) }
     var showFeedback by rememberSaveable { mutableStateOf(false) }
-    val page = pagerState.currentPage
+    // The pager restores its own page across rotation and process death; clamp in case the recipe shrank.
+    val page = clampStepIndex(pagerState.currentPage, pages.size)
     val last = page == pages.lastIndex
     // One timer per cook-mode session; it lives here so it survives step swipes and rotation.
     var timer by rememberSaveable(stateSaver = CookTimerState.Saver) { mutableStateOf(CookTimerState()) }
