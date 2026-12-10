@@ -14,7 +14,19 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.isToggleable
 import androidx.compose.ui.test.junit4.createComposeRule
+import com.postpole.spoonfile.data.RecipeEntity
+import com.postpole.spoonfile.data.RecipeWithDetails
+import com.postpole.spoonfile.data.ShoppingItemEntity
+import com.postpole.spoonfile.ui.recipe.CookPage
+import com.postpole.spoonfile.ui.recipe.CookPager
+import com.postpole.spoonfile.ui.recipes.RecipeGridCard
+import com.postpole.spoonfile.ui.recipes.RecipeRow
+import com.postpole.spoonfile.ui.shopping.ShoppingItemRow
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.text.TextLayoutResult
@@ -151,6 +163,88 @@ class LayoutRegressionTest {
         // Smoke check that the default parameter composes (no inset on the JVM, so it just renders).
         rule.setContent { SpoonfileTheme(darkTheme = false) { AddRecipeSheetContent(onAction = {}) } }
         rule.onNodeWithText(context.getString(R.string.add_privacy)).assertExists()
+    }
+
+    // 5. Large system font (fontScale 2.0): nothing clipped or unreachable
+
+    private fun assertInsideScreen(node: SemanticsNode, what: String) {
+        val root = rule.onRoot().fetchSemanticsNode().boundsInRoot
+        val b = node.boundsInRoot
+        assertTrue("$what must have size ($b)", b.width > 0f && b.height > 0f)
+        assertTrue("$what must sit inside the screen width ($b in $root)", b.left >= 0f && b.right <= root.right + 0.5f)
+    }
+
+    private fun assertTitleComplete(text: String) {
+        val node = rule.onNodeWithText(text).assertIsDisplayed().fetchSemanticsNode()
+        val layout = layoutOf(node)
+        assertFalse("'$text' must not be ellipsized", (0 until layout.lineCount).any { layout.isLineEllipsized(it) })
+        assertEquals("'$text' must not be truncated", text.length, layout.getLineEnd(layout.lineCount - 1, visibleEnd = true))
+        assertInsideScreen(node, text)
+    }
+
+    private val sampleRecipe = RecipeEntity(
+        id = 1, uid = "u", title = "Lemon ricotta pancakes", cookMinutes = 20, rating = 4, favorite = true,
+        createdAt = 0, updatedAt = 0,
+    )
+
+    @Config(sdk = [34], qualifiers = "w360dp-h800dp-xhdpi")
+    @Test fun recipeRow_titleShowsAtFontScale2() {
+        withFontScale(2.0f) {
+            Box(Modifier.size(width = 360.dp, height = 600.dp)) { RecipeRow(sampleRecipe, { _, _ -> null }, {}) }
+        }
+        assertTitleComplete("Lemon ricotta pancakes")
+    }
+
+    @Config(sdk = [34], qualifiers = "w360dp-h800dp-xhdpi")
+    @Test fun recipeGridCard_titleShowsAtFontScale2() {
+        withFontScale(2.0f) {
+            Box(Modifier.size(width = 180.dp, height = 600.dp)) { RecipeGridCard(sampleRecipe.copy(title = "Pancakes"), { _, _ -> null }, {}) }
+        }
+        assertTitleComplete("Pancakes")
+    }
+
+    @Config(sdk = [34], qualifiers = "w360dp-h800dp-xhdpi")
+    @Test fun cookMode_stepAndButtonsShowAtFontScale2() {
+        val details = RecipeWithDetails(sampleRecipe, emptyList(), emptyList(), emptyList())
+        val pages = listOf(CookPage(1, "Whisk the eggs", null), CookPage(2, "Fold in the ricotta", null))
+        rule.mainClock.autoAdvance = true
+        withFontScale(2.0f) {
+            Box(Modifier.size(width = 360.dp, height = 740.dp)) {
+                CookPager(details, pages, 1.0, Color.White, Color.Black, {}, {}, { _, _ -> }, {})
+            }
+        }
+        rule.onNodeWithText("Whisk the eggs").assertIsDisplayed()
+        listOf(R.string.cook_next, R.string.cook_ingredients, R.string.cook_back).forEach { res ->
+            val node = rule.onNodeWithText(context.getString(res)).assertIsDisplayed().fetchSemanticsNode()
+            assertInsideScreen(node, context.getString(res))
+            val layout = layoutOf(node)
+            assertFalse("button label must not be ellipsized", (0 until layout.lineCount).any { layout.isLineEllipsized(it) })
+        }
+        // 48dp touch target is kept.
+        val next = rule.onNodeWithText(context.getString(R.string.cook_next)).fetchSemanticsNode()
+        val minPx = with(rule.density) { 48.dp.toPx() }
+        assertTrue("Next button stays at least 48dp tall", next.boundsInRoot.height >= minPx)
+    }
+
+    @Config(sdk = [34], qualifiers = "w360dp-h800dp-xhdpi")
+    @Test fun shoppingItemRow_checkboxAndTextShowAtFontScale2() {
+        val item = ShoppingItemEntity(id = 1, text = "2 cups all-purpose flour, sifted", createdAt = 0)
+        withFontScale(2.0f) {
+            Box(Modifier.size(width = 360.dp, height = 600.dp)) { ShoppingItemRow(item, {}, {}) }
+        }
+        val checkbox = rule.onNode(isToggleable()).assertIsDisplayed().fetchSemanticsNode()
+        assertInsideScreen(checkbox, "checkbox")
+        val nameNode = rule.onNodeWithText("flour, sifted", substring = true).fetchSemanticsNode()
+        val nameLayout = layoutOf(nameNode)
+        assertTrue(
+            "item name must be visible: bounds=${nameNode.boundsInRoot} root=${rule.onRoot().fetchSemanticsNode().boundsInRoot} lines=${nameLayout.lineCount}",
+            nameNode.boundsInRoot.width > 0f && nameNode.boundsInRoot.height > 0f,
+        )
+        assertEquals("item name must show in full", nameLayout.layoutInput.text.length, nameLayout.getLineEnd(nameLayout.lineCount - 1, visibleEnd = true))
+        val remove = rule.onNode(hasClickAction().and(isToggleable().not())).assertIsDisplayed().fetchSemanticsNode()
+        assertInsideScreen(remove, "remove button")
+        val minPx = with(rule.density) { 48.dp.toPx() }
+        assertTrue("remove target stays 48dp", remove.boundsInRoot.height >= minPx && remove.boundsInRoot.width >= minPx)
     }
 
     @Test fun addSheetCopy_isTheSameSentenceInAllFourLocales() {

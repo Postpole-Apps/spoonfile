@@ -440,9 +440,9 @@ private fun RecipeGrid(
         }
         items(state.recipes, key = { it.id }) { recipe ->
             if (state.grid) {
-                RecipeGridCard(recipe, viewModel) { onOpenRecipe(recipe.id) }
+                RecipeGridCard(recipe, viewModel::loadPhoto) { onOpenRecipe(recipe.id) }
             } else {
-                RecipeRow(recipe, viewModel) { onOpenRecipe(recipe.id) }
+                RecipeRow(recipe, viewModel::loadPhoto) { onOpenRecipe(recipe.id) }
             }
         }
     }
@@ -683,7 +683,11 @@ internal fun CategoryTile(label: String, shape: Shape, selected: Boolean, onClic
 }
 
 @Composable
-private fun RecipeRow(recipe: RecipeEntity, viewModel: RecipeListViewModel, onClick: () -> Unit) {
+internal fun RecipeRow(
+    recipe: RecipeEntity,
+    load: suspend (String, Int) -> androidx.compose.ui.graphics.ImageBitmap?,
+    onClick: () -> Unit,
+) {
     Surface(
         onClick = onClick,
         shape = MaterialTheme.shapes.large,
@@ -693,7 +697,7 @@ private fun RecipeRow(recipe: RecipeEntity, viewModel: RecipeListViewModel, onCl
         Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
             RecipePhoto(
                 imageFile = recipe.imageFile,
-                load = viewModel::loadPhoto,
+                load = load,
                 shape = SpoonfilePolygons.thumbnail,
                 modifier = Modifier.size(56.dp),
                 maxEdge = 160,
@@ -711,7 +715,11 @@ private fun RecipeRow(recipe: RecipeEntity, viewModel: RecipeListViewModel, onCl
 }
 
 @Composable
-private fun RecipeGridCard(recipe: RecipeEntity, viewModel: RecipeListViewModel, onClick: () -> Unit) {
+internal fun RecipeGridCard(
+    recipe: RecipeEntity,
+    load: suspend (String, Int) -> androidx.compose.ui.graphics.ImageBitmap?,
+    onClick: () -> Unit,
+) {
     Surface(
         onClick = onClick,
         shape = MaterialTheme.shapes.large,
@@ -721,7 +729,7 @@ private fun RecipeGridCard(recipe: RecipeEntity, viewModel: RecipeListViewModel,
         Column(Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             RecipePhoto(
                 imageFile = recipe.imageFile,
-                load = viewModel::loadPhoto,
+                load = load,
                 shape = MaterialTheme.shapes.medium,
                 modifier = Modifier.fillMaxWidth().height(110.dp),
                 maxEdge = 480,

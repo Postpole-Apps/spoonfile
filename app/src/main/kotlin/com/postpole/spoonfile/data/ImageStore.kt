@@ -3,6 +3,7 @@ package com.postpole.spoonfile.data
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.util.LruCache
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.io.File
 import java.util.UUID
@@ -17,7 +18,16 @@ open class ImageStore(val dir: File) {
 
     open fun resolve(name: String): File = File(dir, File(name).name)
 
-    open fun delete(name: String): Boolean = resolve(name).delete()
+    open fun delete(name: String): Boolean {
+        val prefix = "${File(name).name}@"
+        thumbnails.snapshot().keys.filter { it.startsWith(prefix) }.forEach { thumbnails.remove(it) }
+        return resolve(name).delete()
+    }
+
+    /** Small in-memory cache of decoded thumbnails (sized in KB) so scrolling lists don't re-decode files. */
+    private val thumbnails = object : LruCache<String, Bitmap>(CACHE_KB) {
+        override fun sizeOf(key: String, value: Bitmap): Int = value.byteCount / 1024
+    }
 
     /**
      * Copies the stored photo [name] to a new `<uuid>.jpg` in [dir] and returns the new name. Null if the source is
@@ -52,6 +62,8 @@ open class ImageStore(val dir: File) {
     /** Decodes the stored photo [name] downsampled so its long edge is about [maxEdge] px; null if missing/unreadable. */
     open fun decode(name: String, maxEdge: Int): Bitmap? {
         val file = resolve(name)
+        val key = "${file.name}@$maxEdge"
+        thumbnails.get(key)?.let { return it }
         if (!file.exists()) return null
         val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
         BitmapFactory.decodeFile(file.path, bounds)
@@ -61,7 +73,9 @@ open class ImageStore(val dir: File) {
             sample *= 2
             edge /= 2
         }
-        return BitmapFactory.decodeFile(file.path, BitmapFactory.Options().apply { inSampleSize = sample })
+        val bitmap = BitmapFactory.decodeFile(file.path, BitmapFactory.Options().apply { inSampleSize = sample })
+        if (bitmap != null) thumbnails.put(key, bitmap)
+        return bitmap
     }
 
     open fun saveBitmap(bitmap: Bitmap): String {
@@ -74,6 +88,7 @@ open class ImageStore(val dir: File) {
 
     companion object {
         const val MAX_EDGE = 1600
+        private const val CACHE_KB = 8 * 1024
         private const val JPEG_QUALITY = 85
 
         fun sampleSize(width: Int, height: Int): Int {
