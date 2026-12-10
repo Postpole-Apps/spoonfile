@@ -13,6 +13,7 @@ import com.postpole.spoonfile.billing.PurchaseUpdate
 import com.postpole.spoonfile.data.AppDatabase
 import com.postpole.spoonfile.data.MealPlanRepository
 import com.postpole.spoonfile.data.RecipeRepository
+import com.postpole.spoonfile.data.SettingsRepository
 import com.postpole.spoonfile.data.ShoppingRepository
 import com.postpole.spoonfile.pro.ProPromptSignals
 import kotlinx.coroutines.CoroutineScope
@@ -72,6 +73,7 @@ internal fun detailViewModel(
         plan,
         billing,
         analytics,
+        SettingsRepository(dataStore),
         signals,
     )
 }

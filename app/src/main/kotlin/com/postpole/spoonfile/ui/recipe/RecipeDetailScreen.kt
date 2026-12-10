@@ -361,7 +361,7 @@ fun RecipeDetailScreen(
 }
 
 @Composable
-private fun DetailContent(state: RecipeDetailUiState, viewModel: RecipeDetailViewModel) {
+internal fun DetailContent(state: RecipeDetailUiState, viewModel: RecipeDetailViewModel) {
     val details = requireNotNull(state.details)
     val recipe = details.recipe
     val uriHandler = LocalUriHandler.current
@@ -427,7 +427,7 @@ private fun DetailContent(state: RecipeDetailUiState, viewModel: RecipeDetailVie
                         modifier = Modifier.padding(top = 8.dp),
                     )
                 } else {
-                    Text(QuantityScaler.scale(ingredient.text, scale), style = MaterialTheme.typography.bodyLarge)
+                    Text(state.ingredientLine(ingredient.text), style = MaterialTheme.typography.bodyLarge)
                 }
             }
         }

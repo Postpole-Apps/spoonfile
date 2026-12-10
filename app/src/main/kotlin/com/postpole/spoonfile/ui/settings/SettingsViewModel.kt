@@ -16,6 +16,7 @@ import com.postpole.spoonfile.data.InvalidBackupException
 import com.postpole.spoonfile.data.RecipeRepository
 import com.postpole.spoonfile.data.SettingsRepository
 import com.postpole.spoonfile.data.ThemeMode
+import com.postpole.spoonfile.domain.UnitSystem
 import com.postpole.spoonfile.exporter.PaprikaArchiveWriter
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CancellationException
@@ -87,6 +88,8 @@ class SettingsViewModel @Inject constructor(
 
     val themeMode: StateFlow<ThemeMode> = settings.themeMode
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), ThemeMode.SYSTEM)
+    val unitSystem: StateFlow<UnitSystem> = settings.unitSystem
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), UnitSystem.AS_WRITTEN)
     val lastBackupAt: StateFlow<Long?> = settings.lastBackupAt
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
     val remindBackup: StateFlow<Boolean> = settings.remindBackup
@@ -97,6 +100,10 @@ class SettingsViewModel @Inject constructor(
 
     fun setThemeMode(mode: ThemeMode) {
         viewModelScope.launch { settings.setThemeMode(mode) }
+    }
+
+    fun setUnitSystem(system: UnitSystem) {
+        viewModelScope.launch { settings.setUnitSystem(system) }
     }
 
     fun setRemindBackup(enabled: Boolean) {

@@ -443,5 +443,10 @@
     <string name="share_image_more">+%1$d more</string>
     <string name="share_image_failed">Couldn\'t create the image</string>
     <string name="settings_share_footer">Add a Spoonfile link when sharing</string>
+    <string name="settings_units">Ingredient units</string>
+    <string name="settings_units_hint">Only changes how amounts are shown. Your recipes, backups and shared text stay as written.</string>
+    <string name="units_as_written">As written</string>
+    <string name="units_metric">Metric (g, ml)</string>
+    <string name="units_us">US (oz, cups)</string>
     <string name="settings_share_footer_hint">Adds one line with a link to Spoonfile at the end of a shared recipe, list or meal plan.</string>
 </resources>
