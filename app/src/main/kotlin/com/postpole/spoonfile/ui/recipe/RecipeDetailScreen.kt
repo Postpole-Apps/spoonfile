@@ -1,7 +1,9 @@
 package com.postpole.spoonfile.ui.recipe
 
 import com.postpole.spoonfile.ui.share.ShareSource
+import com.postpole.spoonfile.ui.share.rememberShareImageLauncher
 import com.postpole.spoonfile.ui.share.rememberShareLauncher
+import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.foundation.clickable
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
@@ -132,6 +134,7 @@ fun RecipeDetailScreen(
     var showAddToShopping by rememberSaveable { mutableStateOf(false) }
     val context = LocalContext.current
     val share = rememberShareLauncher()
+    val shareImage = rememberShareImageLauncher()
     val viewList = stringResource(R.string.shopping_view_list)
     var showPickDay by rememberSaveable { mutableStateOf(false) }
     val currentOnOpenPro by rememberUpdatedState(onOpenPro)
@@ -200,6 +203,17 @@ fun RecipeDetailScreen(
                                     onClick = {
                                         menu = false
                                         showPickDay = true
+                                    },
+                                )
+                                DropdownMenuItem(
+                                    text = { Text(stringResource(R.string.detail_share_image)) },
+                                    onClick = {
+                                        menu = false
+                                        shareImage(
+                                            details,
+                                            { name -> viewModel.loadPhoto(name, 1080)?.asAndroidBitmap() },
+                                            shareTitle,
+                                        )
                                     },
                                 )
                                 DropdownMenuItem(

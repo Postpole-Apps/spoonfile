@@ -93,6 +93,21 @@ class ShareViewModelTest {
         assertEquals(mapOf("content_type" to "shopping_list", "footer" to "off"), events[1].second)
     }
 
+    @Test fun prepareImage_switchOn_returnsFooterAndRecipeImageLink_andLogs() = runBlocking {
+        val text = viewModel.prepareImage("Shared from Spoonfile")
+        assertEquals("Shared from Spoonfile\n" + ShareFooter.link(BuildConfig.APPLICATION_ID, ShareSource.RECIPE_IMAGE), text)
+        awaitEvents(1)
+        assertEquals("share", events[0].first)
+        assertEquals(mapOf("content_type" to "recipe_image", "footer" to "on"), events[0].second)
+    }
+
+    @Test fun prepareImage_switchOff_hasNoLink() = runBlocking {
+        settings.setShareFooter(false)
+        assertEquals(null, viewModel.prepareImage("Shared from Spoonfile"))
+        awaitEvents(1)
+        assertEquals(mapOf("content_type" to "recipe_image", "footer" to "off"), events[0].second)
+    }
+
     @Test fun setFooterEnabled_updatesFlow_andLogsToggleOnce() = runBlocking {
         viewModel.setFooterEnabled(false)
         awaitEvents(1)

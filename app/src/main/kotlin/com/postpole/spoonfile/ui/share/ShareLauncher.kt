@@ -1,6 +1,11 @@
 package com.postpole.spoonfile.ui.share
 
 import android.content.Intent
+import android.graphics.Bitmap
+import com.postpole.spoonfile.data.RecipeWithDetails
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import android.widget.Toast
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -12,6 +17,67 @@ import androidx.compose.ui.res.stringResource
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.postpole.spoonfile.R
 import kotlinx.coroutines.launch
+
+/**
+ * Returns a function that renders a recipe card image, writes it to the cache (deleting older cards) and opens the
+ * share chooser for it. The Play link text is added only when the Settings footer switch is on. Never throws:
+ * a render or write failure, or a missing handler, shows a toast.
+ */
+@Composable
+fun rememberShareImageLauncher(): (details: RecipeWithDetails, loadPhoto: suspend (String) -> Bitmap?, chooserTitle: String) -> Unit {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val viewModel = hiltViewModel<ShareViewModel>()
+    val labels = RecipeCardLabels(
+        servings = stringResource(R.string.detail_servings),
+        total = stringResource(R.string.detail_time_total),
+        minutes = { context.getString(R.string.detail_minutes, it) },
+        more = { context.getString(R.string.share_image_more, it) },
+        footer = stringResource(R.string.app_name),
+    )
+    val currentLabels by rememberUpdatedState(labels)
+    val footerLine = stringResource(R.string.share_footer_line)
+    val currentFooterLine by rememberUpdatedState(footerLine)
+    val noAppMessage = stringResource(R.string.share_no_app)
+    val failedMessage = stringResource(R.string.share_image_failed)
+    return remember(context, scope, viewModel) {
+        { details, loadPhoto, chooserTitle ->
+            scope.launch {
+                val file = try {
+                    withContext(Dispatchers.Default) {
+                        val card = RecipeCardRenderer.renderRecipe(details, currentLabels, loadPhoto)
+                        try {
+                            RecipeCardRenderer.writeToCache(context.cacheDir, card)
+                        } finally {
+                            card.recycle()
+                        }
+                    }
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (_: Exception) {
+                    null
+                }
+                if (file == null) {
+                    Toast.makeText(context, failedMessage, Toast.LENGTH_SHORT).show()
+                    return@launch
+                }
+                val text = viewModel.prepareImage(currentFooterLine)
+                val launched = try {
+                    val send = RecipeCardRenderer.shareIntent(
+                        RecipeCardRenderer.uriFor(context, file),
+                        details.recipe.title,
+                        text,
+                    )
+                    safeLaunch { context.startActivity(Intent.createChooser(send, chooserTitle)) }
+                } catch (_: IllegalArgumentException) {
+                    false
+                }
+                if (!launched) Toast.makeText(context, noAppMessage, Toast.LENGTH_SHORT).show()
+            }
+            Unit
+        }
+    }
+}
 
 /**
  * Returns a function that opens the system share chooser for plain text. The setting is read when it is

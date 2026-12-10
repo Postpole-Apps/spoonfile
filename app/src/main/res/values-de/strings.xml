@@ -455,6 +455,9 @@
     <!-- NEEDS NATIVE REVIEW -->
     <string name="share_footer_line">Geteilt aus Spoonfile</string>
     <string name="share_no_app">Keine App zum Teilen verfügbar</string>
+    <string name="detail_share_image">Als Bild teilen</string>
+    <string name="share_image_more">+%1$d weitere</string>
+    <string name="share_image_failed">Das Bild konnte nicht erstellt werden</string>
     <string name="settings_share_footer">Spoonfile-Link beim Teilen anhängen</string>
     <string name="settings_share_footer_hint">Fügt am Ende eines geteilten Rezepts, einer Liste oder eines Essensplans eine Zeile mit einem Link zu Spoonfile hinzu.</string>
 </resources>

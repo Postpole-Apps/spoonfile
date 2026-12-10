@@ -464,6 +464,9 @@
     <!-- NEEDS NATIVE REVIEW -->
     <string name="share_footer_line">Partagé depuis Spoonfile</string>
     <string name="share_no_app">Aucune application disponible pour partager</string>
+    <string name="detail_share_image">Partager en image</string>
+    <string name="share_image_more">+%1$d de plus</string>
+    <string name="share_image_failed">Impossible de créer l\'image</string>
     <string name="settings_share_footer">Ajouter un lien Spoonfile lors du partage</string>
     <string name="settings_share_footer_hint">Ajoute une ligne avec un lien vers Spoonfile à la fin d\'une recette, d\'une liste ou d\'un planning des repas partagés.</string>
 </resources>
