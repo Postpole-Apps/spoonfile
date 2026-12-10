@@ -246,16 +246,16 @@ internal fun CookPager(
             OutlinedButton(
                 onClick = { scope.launch { pagerState.animateScrollToPage(page - 1) } },
                 enabled = page > 0,
-                modifier = Modifier.height(56.dp).weight(1f),
+                modifier = Modifier.heightIn(min = 56.dp).weight(1f),
             ) { Text(stringResource(R.string.cook_back), color = content.copy(alpha = if (page > 0) 1f else 0.4f)) }
-            TextButton(onClick = { showIngredients = true }, modifier = Modifier.height(56.dp)) {
+            TextButton(onClick = { showIngredients = true }, modifier = Modifier.heightIn(min = 56.dp)) {
                 Text(stringResource(R.string.cook_ingredients), color = content)
             }
             Button(
                 // "Done" on the last step is a completion; Exit / back is not. Recorded first, so a cook counts
                 // even if the feedback sheet is skipped.
                 onClick = { if (last) scope.launch { onCompleted(); showFeedback = true } else scope.launch { pagerState.animateScrollToPage(page + 1) } },
-                modifier = Modifier.height(56.dp).weight(1f),
+                modifier = Modifier.heightIn(min = 56.dp).weight(1f),
             ) { Text(stringResource(if (last) R.string.cook_done else R.string.cook_next)) }
         }
     }
