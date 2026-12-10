@@ -66,7 +66,13 @@ data class RecipeListUiState(
     val loaded: Boolean = false,
     val showBackupNudge: Boolean = false,
     val todayPlan: List<TodayPlanItem> = emptyList(),
+    /** Most recently cooked recipes, newest first, at most [RecipeListViewModel.COOK_AGAIN_MAX]. */
+    val recentlyCooked: List<RecipeEntity> = emptyList(),
 ) {
+    /** Free "Cook again" row: needs [RecipeListViewModel.COOK_AGAIN_MIN] cooked recipes; hidden while filtering. */
+    val showCookAgain: Boolean
+        get() = recentlyCooked.size >= RecipeListViewModel.COOK_AGAIN_MIN && !hasActiveFilters
+
     /** The Pro-only Today's plan card; hidden while searching or filtering so results start at the top. */
     val showTodayPlan: Boolean
         get() = isPro && todayPlan.isNotEmpty() && query.isBlank() && selectedCategoryId == null && !favoritesOnly
@@ -196,13 +202,20 @@ class RecipeListViewModel @Inject constructor(
         )
     }
 
-    val state: StateFlow<RecipeListUiState> = combine(base, showBackupNudge, todayPlan) { s, nudge, plan ->
-        s.copy(showBackupNudge = nudge, todayPlan = plan)
+    private val recentlyCooked = repository.observeRecentlyCooked(COOK_AGAIN_MAX)
+
+    val state: StateFlow<RecipeListUiState> = combine(base, showBackupNudge, todayPlan, recentlyCooked) { s, nudge, plan, cooked ->
+        s.copy(showBackupNudge = nudge, todayPlan = plan, recentlyCooked = cooked)
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), RecipeListUiState())
 
     /** A tap on the Today's plan card; [target] is a `TodayPlanTarget` value. */
     fun onTodayPlanTap(target: String) {
         analytics.logEvent(AnalyticsEvents.TODAY_PLAN_TAP, mapOf(AnalyticsParams.TARGET to target))
+    }
+
+    /** A tap on a "Cook again" card. Logs no recipe data. */
+    fun onCookAgainTap() {
+        analytics.logEvent(AnalyticsEvents.COOK_AGAIN_TAP)
     }
 
     fun dismissBackupNudge() {
@@ -257,5 +270,7 @@ class RecipeListViewModel @Inject constructor(
 
     companion object {
         const val MAX_CATEGORY_TILES = 6
+        const val COOK_AGAIN_MIN = 3
+        const val COOK_AGAIN_MAX = 8
     }
 }

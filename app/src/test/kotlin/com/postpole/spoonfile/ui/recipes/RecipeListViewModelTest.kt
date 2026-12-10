@@ -387,6 +387,70 @@ class RecipeListViewModelTest {
         )
     }
 
+    private suspend fun cook(n: Int) = (1..n).map { i ->
+        addRecipe("Cooked $i").also { repo.markCooked(it, nowMillis = 1_000L * i) }
+    }
+
+    @Test
+    fun cookAgain_fewerThanThreeCooked_isHidden() = runTest {
+        cook(2)
+        addRecipe("Never cooked")
+        val job = launchCollect { it.loaded && it.count == 3 && it.recentlyCooked.size == 2 }
+        assertFalse(vm.state.value.showCookAgain)
+        job.cancel()
+    }
+
+    @Test
+    fun cookAgain_threeCooked_showsNewestFirst() = runTest {
+        val ids = cook(3)
+        val job = launchCollect { it.recentlyCooked.size == 3 }
+        assertTrue(vm.state.value.showCookAgain)
+        assertEquals(ids.reversed(), vm.state.value.recentlyCooked.map { it.id })
+        job.cancel()
+    }
+
+    @Test
+    fun cookAgain_cappedAtEight() = runTest {
+        val ids = cook(10)
+        val job = launchCollect { it.recentlyCooked.size == 8 }
+        assertEquals(ids.reversed().take(8), vm.state.value.recentlyCooked.map { it.id })
+        job.cancel()
+    }
+
+    @Test
+    fun cookAgain_hiddenWhileSearchingOrFiltered() = runTest {
+        cook(3)
+        val job = launchCollect { it.recentlyCooked.size == 3 }
+        assertTrue(vm.state.value.showCookAgain)
+
+        vm.setQuery("zzz")
+        assertFalse(awaitState { it.query == "zzz" }.showCookAgain)
+        vm.setQuery("")
+        assertTrue(awaitState { it.query.isEmpty() }.showCookAgain)
+
+        val category = db.categoryDao().getOrCreate("cat")
+        vm.selectCategory(category)
+        assertFalse(awaitState { it.selectedCategoryId == category }.showCookAgain)
+        vm.selectCategory(category)
+        assertTrue(awaitState { it.selectedCategoryId == null }.showCookAgain)
+
+        vm.toggleFavoritesOnly()
+        assertFalse(awaitState { it.favoritesOnly }.showCookAgain)
+        job.cancel()
+    }
+
+    @Test
+    fun onCookAgainTap_logsEventWithoutParams() = runTest {
+        vm.onCookAgainTap()
+        withContext(Dispatchers.Default) {
+            withTimeout(10_000) { while (analytics.events.isEmpty()) delay(20) }
+        }
+        assertEquals(
+            listOf(AnalyticsEvents.COOK_AGAIN_TAP to emptyMap<String, Any>()),
+            analytics.events.toList(),
+        )
+    }
+
     private val settings get() = SettingsRepository(dataStore)
 
     private suspend fun awaitStoredSort(sort: RecipeSort) {

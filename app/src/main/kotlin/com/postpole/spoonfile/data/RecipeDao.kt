@@ -98,6 +98,10 @@ abstract class RecipeDao {
     @Query("UPDATE recipes SET lastCookedAt = :nowMillis WHERE id = :id")
     abstract suspend fun markCooked(id: Long, nowMillis: Long)
 
+    /** The most recently cooked recipes (uses the existing `lastCookedAt`; no schema change). */
+    @Query("SELECT * FROM recipes WHERE lastCookedAt IS NOT NULL ORDER BY lastCookedAt DESC, id DESC LIMIT :limit")
+    abstract fun observeRecentlyCooked(limit: Int): Flow<List<RecipeEntity>>
+
     /** Different recipes cooked at or after [sinceMillis] (each recipe has one `lastCookedAt`, so it counts once). */
     @Query("SELECT COUNT(*) FROM recipes WHERE lastCookedAt IS NOT NULL AND lastCookedAt >= :sinceMillis")
     abstract suspend fun countCookedSince(sinceMillis: Long): Int

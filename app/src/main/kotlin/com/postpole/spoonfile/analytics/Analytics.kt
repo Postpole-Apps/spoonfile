@@ -60,6 +60,9 @@ object AnalyticsEvents {
     /** A tap on the Today's plan card. [AnalyticsParams.TARGET] is a [TodayPlanTarget] value. */
     const val TODAY_PLAN_TAP = "today_plan_tap"
 
+    /** A tap on a card in the Recipes tab's "Cook again" row. No params: never recipe ids or titles. */
+    const val COOK_AGAIN_TAP = "cook_again_tap"
+
     /** Cook feedback sheet saved something. [AnalyticsParams.FIELDS] is a [CookFeedbackFields] value. */
     const val COOK_FEEDBACK_SAVED = "cook_feedback_saved"
 
