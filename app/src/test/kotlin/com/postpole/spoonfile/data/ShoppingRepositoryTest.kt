@@ -2,6 +2,7 @@ package com.postpole.spoonfile.data
 
 import android.content.Context
 import androidx.room.Room
+import androidx.room.withTransaction
 import androidx.test.core.app.ApplicationProvider
 import kotlinx.coroutines.runBlocking
 import org.junit.After
@@ -104,6 +105,35 @@ class ShoppingRepositoryTest {
 
         assertEquals(AddLinesResult(1, 0), repo.addRecipeLines(soup, listOf("1 onion")))
         assertEquals(listOf("1 onion"), texts())
+    }
+
+    @Test
+    fun addToShopping_isAllOrNothing() = runBlocking {
+        val soup = db.recipeDao().upsertWithChildren(
+            RecipeEntity(uid = "soup", title = "Soup", createdAt = 1, updatedAt = 1),
+            listOf(IngredientEntity(position = 0, text = "2 onions")),
+            emptyList(),
+            emptyList(),
+        )
+        val stew = db.recipeDao().upsertWithChildren(
+            RecipeEntity(uid = "stew", title = "Stew", createdAt = 1, updatedAt = 1),
+            listOf(IngredientEntity(position = 0, text = "1 onion")),
+            emptyList(),
+            emptyList(),
+        )
+        // A failure after the first write rolls the whole add back.
+        val failed = runCatching {
+            db.withTransaction {
+                repo.addRecipeLines(soup, listOf("2 onions"))
+                error("boom")
+            }
+        }
+        assertEquals(true, failed.isFailure)
+        assertEquals(emptyList<String>(), texts())
+
+        val plan = MealPlanRepository(db, db.mealPlanDao(), db.recipeDao(), repo)
+        assertEquals(AddLinesResult(1, 0), plan.addToShopping(listOf(soup, stew)))
+        assertEquals(listOf("3 onions"), texts())
     }
 
     @Test

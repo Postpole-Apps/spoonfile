@@ -264,6 +264,36 @@ class MealPlanViewModelTest {
     }
 
     @Test
+    fun addWeekToShopping_overlappingIngredients_areMerged() = runTest {
+        val other = recipes.upsertWithChildren(
+            RecipeEntity(uid = "u2", title = "Stew", createdAt = 1, updatedAt = 1),
+            listOf(
+                IngredientEntity(position = 0, text = "1 tomato"),
+                IngredientEntity(position = 1, text = "1 cup flour"),
+                IngredientEntity(position = 2, text = "salt to taste"),
+            ),
+            emptyList(), emptyList(),
+        )
+        val third = recipes.upsertWithChildren(
+            RecipeEntity(uid = "u3", title = "Bread", createdAt = 1, updatedAt = 1),
+            listOf(
+                IngredientEntity(position = 0, text = "200 g flour"),
+                IngredientEntity(position = 1, text = "Salt to taste"),
+            ),
+            emptyList(), emptyList(),
+        )
+        proWithPlan(0 to recipeId, 1 to other, 2 to third)
+
+        vm.addWeekToShopping()
+
+        assertEquals(MealPlanEvent.AddedToShopping(4, 0), vm.events.first())
+        assertEquals(
+            listOf("3 tomatoes", "1 cup flour", "salt to taste", "200 g flour"),
+            db.shoppingDao().getAll().map { it.text },
+        )
+    }
+
+    @Test
     fun addWeekToShopping_sameRecipeOnTwoDays_addsIngredientsOnce() = runTest {
         proWithPlan(0 to recipeId, 4 to recipeId)
 
