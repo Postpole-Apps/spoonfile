@@ -350,6 +350,7 @@
     <string name="recipes_backup_nudge">Votre dernière sauvegarde remonte à un moment. Enregistrez une copie de vos recettes et de vos photos.</string>
     <string name="recipes_backup_nudge_dismiss">Pas maintenant</string>
     <!-- Today's plan card (NEEDS NATIVE REVIEW) -->
+    <string name="recipes_cook_again_title">À refaire</string>
     <string name="recipes_today_plan_title">Au menu aujourd\'hui</string>
     <string name="recipes_today_plan_open_label">Ouvrir la recette</string>
     <string name="recipes_today_plan_cook_cd">Lancer le mode cuisine pour %1$s</string>

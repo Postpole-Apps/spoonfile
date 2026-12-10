@@ -394,6 +394,17 @@ private fun RecipeGrid(
                 )
             }
         }
+        if (state.showCookAgain) {
+            item(span = full, key = "cook-again") {
+                CookAgainRow(
+                    recipes = state.recentlyCooked,
+                    onOpenRecipe = {
+                        viewModel.onCookAgainTap()
+                        onOpenRecipe(it)
+                    },
+                )
+            }
+        }
         if (state.atLimit) {
             item(span = full) { LimitBanner(onOpenPro) }
         }
@@ -531,6 +542,41 @@ internal fun TodayPlanCard(
             }
             TextButton(onClick = onSeeWeek, modifier = Modifier.align(Alignment.End)) {
                 Text(stringResource(R.string.recipes_today_plan_see_week))
+            }
+        }
+    }
+}
+
+/** Free "Cook again" row: recently cooked recipes, newest first. Each card is at least 48dp tall. */
+@Composable
+internal fun CookAgainRow(recipes: List<RecipeEntity>, onOpenRecipe: (Long) -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(
+            stringResource(R.string.recipes_cook_again_title),
+            style = MaterialTheme.typography.titleLarge,
+            modifier = Modifier.semantics { heading() },
+        )
+        LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            items(recipes, key = { it.id }) { recipe ->
+                Surface(
+                    onClick = { onOpenRecipe(recipe.id) },
+                    shape = MaterialTheme.shapes.large,
+                    color = MaterialTheme.colorScheme.secondaryContainer,
+                    contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                    modifier = Modifier
+                        .width(160.dp)
+                        .heightIn(min = 72.dp)
+                        .semantics { contentDescription = recipe.title },
+                ) {
+                    Box(Modifier.padding(12.dp), contentAlignment = Alignment.CenterStart) {
+                        Text(
+                            recipe.title,
+                            style = MaterialTheme.typography.titleSmall,
+                            maxLines = 3,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                }
             }
         }
     }
