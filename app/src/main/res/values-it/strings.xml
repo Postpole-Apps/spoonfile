@@ -147,6 +147,9 @@
     </plurals>
     <!-- Shopping list remove / undo (NEEDS NATIVE REVIEW) -->
     <string name="shopping_remove_item_cd">Rimuovi %1$s</string>
+    <string name="shopping_edit_item">Modifica elemento</string>
+    <string name="shopping_edit_item_label">Elemento</string>
+    <string name="shopping_edit_empty_error">Inserisci del testo</string>
     <string name="shopping_item_removed">%1$s: rimosso dalla lista</string>
     <string name="shopping_undo">Annulla</string>
     <plurals name="shopping_cleared">

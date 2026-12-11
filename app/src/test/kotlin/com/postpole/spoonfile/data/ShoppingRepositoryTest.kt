@@ -143,4 +143,33 @@ class ShoppingRepositoryTest {
         assertEquals(AddLinesResult(0, 0), repo.addRecipeLines(soup, listOf("", "   ")))
         assertEquals(0, db.shoppingDao().getAll().size)
     }
+
+    @Test
+    fun updateText_keepsIdCheckedAndPosition_andTrims() = runBlocking {
+        val soup = recipe("Soup")
+        repo.addRecipeLines(soup, listOf("1 leek", "2 onions", "3 carrots"))
+        val before = db.shoppingDao().getAll()
+        val target = before[1]
+        repo.setChecked(target.id, true)
+
+        assertEquals(true, repo.updateText(target.id, "  3 onions  "))
+
+        val after = db.shoppingDao().getAll()
+        assertEquals(before.map { it.id }, after.map { it.id })
+        assertEquals(listOf("1 leek", "3 onions", "3 carrots"), after.map { it.text })
+        assertEquals(before.map { it.position }, after.map { it.position })
+        assertEquals(listOf(false, true, false), after.map { it.checked })
+        assertEquals(soup, after[1].recipeId)
+    }
+
+    @Test
+    fun updateText_blankOrUnchangedWritesNothing() = runBlocking {
+        repo.addByHand("2 onions")
+        val id = db.shoppingDao().getAll().single().id
+
+        assertEquals(false, repo.updateText(id, "   "))
+        assertEquals(false, repo.updateText(id, " 2 onions "))
+        assertEquals(false, repo.updateText(id + 99, "x"))
+        assertEquals(listOf("2 onions"), texts())
+    }
 }

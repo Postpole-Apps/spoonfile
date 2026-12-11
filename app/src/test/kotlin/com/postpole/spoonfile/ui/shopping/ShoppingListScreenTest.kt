@@ -7,6 +7,12 @@ import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertTextContains
+import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.isToggleable
+import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.text.AnnotatedString
+import org.junit.Assert.assertEquals
 import androidx.compose.ui.test.assertWidthIsAtLeast
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
@@ -122,6 +128,71 @@ class ShoppingListScreenTest {
             ).assertExists()
         }
         rule.onNodeWithContentDescription("Remove batteries").assertIsDisplayed()
+    }
+
+    // A text field inside a real Dialog window never goes idle under Robolectric (it grabs focus and the
+    // compose idle check spins), so the dialog body is tested without the window.
+    private fun setField(text: String) {
+        rule.onNode(hasSetTextAction()).performSemanticsAction(SemanticsActions.SetText) { it(AnnotatedString(text)) }
+    }
+
+    @Test
+    fun tapOnItemText_callsOnEdit_butCheckboxDoesNot() {
+        var edits = 0
+        var checks = 0
+        val item = ShoppingItemEntity(id = 1, text = "2 onions", createdAt = 1)
+        rule.setContent {
+            SpoonfileTheme { ShoppingItemRow(item, onChecked = { checks++ }, onRemove = {}, onEdit = { edits++ }) }
+        }
+        rule.onNodeWithText("onions").performClick()
+        assertEquals(1, edits)
+        rule.onNode(isToggleable()).performClick()
+        assertEquals(1, edits)
+        assertEquals(1, checks)
+    }
+
+    @Test
+    fun editBody_opensPrefilled_andSaveSendsTheNewText() {
+        var saved: String? = null
+        rule.setContent { SpoonfileTheme { EditItemDialogBody("2 onions", {}, { saved = it; true }) } }
+        rule.onNode(hasSetTextAction()).assertTextContains("2 onions")
+
+        setField("3 onions")
+        rule.onNodeWithText("Save").performClick()
+
+        assertEquals("3 onions", saved)
+    }
+
+    @Test
+    fun editBody_emptyTextShowsErrorAndStaysOpen_cancelDismisses() {
+        var dismissed = 0
+        var saves = 0
+        rule.setContent { SpoonfileTheme { EditItemDialogBody("2 onions", { dismissed++ }, { saves++; false }) } }
+
+        setField("   ")
+        rule.onNodeWithText("Save").performClick()
+        rule.onNodeWithText("Enter some text").assertIsDisplayed()
+        assertEquals(0, dismissed)
+
+        // Typing again clears the error.
+        setField("x")
+        rule.onNodeWithText("Enter some text").assertDoesNotExist()
+
+        rule.onNodeWithText("Cancel").performClick()
+        assertEquals(1, dismissed)
+        assertEquals(1, saves)
+    }
+
+    @Test
+    fun editBody_unchangedTextJustCloses() {
+        var dismissed = 0
+        var saves = 0
+        rule.setContent { SpoonfileTheme { EditItemDialogBody("2 onions", { dismissed++ }, { saves++; true }) } }
+
+        rule.onNodeWithText("Save").performClick()
+
+        assertEquals(1, dismissed)
+        assertEquals(0, saves)
     }
 
     @Test

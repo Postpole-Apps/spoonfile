@@ -448,6 +448,34 @@ class ShoppingListViewModelTest {
     }
 
     @Test
+    fun editItem_savesNewTextInSamePlace() = runTest {
+        shopping.addByHand("2 onions")
+        shopping.addByHand("milk")
+        val job = scope.launch { vm.state.collect { } }
+        val first = vm.awaitState { it.groups.sumOf { g -> g.items.size } == 2 }.groups.single().items.first()
+
+        assertTrue(vm.editItem(first.id, "  3 onions "))
+
+        val items = vm.awaitState { s -> s.groups.single().items.any { it.text == "3 onions" } }.groups.single().items
+        assertEquals(listOf("3 onions", "milk"), items.map { it.text })
+        assertEquals(first.id, items.first().id)
+        job.cancel()
+    }
+
+    @Test
+    fun editItem_blankRejected_unchangedIsNoOp() = runTest {
+        shopping.addByHand("2 onions")
+        val job = scope.launch { vm.state.collect { } }
+        val only = vm.awaitState { it.groups.isNotEmpty() }.groups.single().items.single()
+
+        assertFalse(vm.editItem(only.id, "   "))
+        assertTrue(vm.editItem(only.id, "2 onions"))
+
+        assertEquals(listOf(only), db.shoppingDao().getAll())
+        job.cancel()
+    }
+
+    @Test
     fun shareText_usesSectionLabelsWhenGrouped() {
         val groups = listOf(
             ShoppingGroup(null, null, listOf(item(1, "milk")), com.postpole.spoonfile.domain.Aisle.DAIRY),

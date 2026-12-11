@@ -33,6 +33,9 @@ import androidx.compose.runtime.LaunchedEffect
 import com.postpole.spoonfile.ui.findActivity
 import com.postpole.spoonfile.ui.showLatestSnackbar
 import androidx.compose.material.icons.filled.Share
+import androidx.compose.foundation.clickable
+import androidx.compose.material3.AlertDialogDefaults
+import androidx.compose.material3.BasicAlertDialog
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -85,6 +88,20 @@ fun ShoppingListScreen(
     val pendingUndo by viewModel.pendingUndo.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
     val undoLabel = stringResource(R.string.shopping_undo)
+    var editingId by rememberSaveable { mutableStateOf<Long?>(null) }
+    // Resolve the id against the live list so the dialog closes if the item disappears.
+    val editing = editingId?.let { id -> state.groups.firstNotNullOfOrNull { g -> g.items.firstOrNull { it.id == id } } }
+    editing?.let { item ->
+        EditItemDialog(
+            initial = item.text,
+            onDismiss = { editingId = null },
+            onSave = { text ->
+                val ok = viewModel.editItem(item.id, text)
+                if (ok) editingId = null
+                ok
+            },
+        )
+    }
 
     LaunchedEffect(pendingUndo) {
         val pending = pendingUndo ?: return@LaunchedEffect
@@ -192,6 +209,7 @@ fun ShoppingListScreen(
                                 item,
                                 onChecked = { viewModel.setChecked(item.id, it) },
                                 onRemove = { viewModel.removeItem(item.id) },
+                                onEdit = { editingId = item.id },
                             )
                         }
                     }
@@ -202,27 +220,38 @@ fun ShoppingListScreen(
 }
 
 @Composable
-internal fun ShoppingItemRow(item: ShoppingItemEntity, onChecked: (Boolean) -> Unit, onRemove: () -> Unit) {
+internal fun ShoppingItemRow(
+    item: ShoppingItemEntity,
+    onChecked: (Boolean) -> Unit,
+    onRemove: () -> Unit,
+    onEdit: () -> Unit = {},
+) {
     val (quantity, name) = remember(item.text) { QuantityScaler.split(item.text) }
     val decoration = if (item.checked) TextDecoration.LineThrough else TextDecoration.None
     val color = if (item.checked) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Checkbox(checked = item.checked, onCheckedChange = onChecked)
+        // Tapping the text (not the checkbox) edits the item.
         // Quantity column, then the item. Text always wraps in full: no truncation.
-        Text(
-            quantity,
-            style = MaterialTheme.typography.bodyLarge,
-            textDecoration = decoration,
-            color = color,
-            modifier = Modifier.width(64.dp),
-        )
-        Text(
-            name,
-            style = MaterialTheme.typography.bodyLarge,
-            textDecoration = decoration,
-            color = color,
-            modifier = Modifier.weight(1f).padding(vertical = 8.dp),
-        )
+        Row(
+            Modifier.weight(1f).clickable(onClickLabel = stringResource(R.string.shopping_edit_item), onClick = onEdit),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                quantity,
+                style = MaterialTheme.typography.bodyLarge,
+                textDecoration = decoration,
+                color = color,
+                modifier = Modifier.width(64.dp),
+            )
+            Text(
+                name,
+                style = MaterialTheme.typography.bodyLarge,
+                textDecoration = decoration,
+                color = color,
+                modifier = Modifier.weight(1f).padding(vertical = 8.dp),
+            )
+        }
         IconButton(onClick = onRemove, modifier = Modifier.size(48.dp)) {
             Icon(
                 Icons.Filled.Close,
@@ -234,6 +263,64 @@ internal fun ShoppingItemRow(item: ShoppingItemEntity, onChecked: (Boolean) -> U
 }
 
 private const val MAX_SNACKBAR_ITEM_CHARS = 40
+
+/** Small edit dialog. [onSave] returns false when the text is rejected (blank), keeping the dialog open. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+internal fun EditItemDialog(initial: String, onDismiss: () -> Unit, onSave: (String) -> Boolean) {
+    BasicAlertDialog(onDismissRequest = onDismiss) {
+        Surface(
+            shape = AlertDialogDefaults.shape,
+            color = AlertDialogDefaults.containerColor,
+            tonalElevation = AlertDialogDefaults.TonalElevation,
+        ) {
+            EditItemDialogBody(initial, onDismiss, onSave)
+        }
+    }
+}
+
+/** The dialog's content, kept free of any window so it can be tested directly. */
+@Composable
+internal fun EditItemDialogBody(initial: String, onDismiss: () -> Unit, onSave: (String) -> Boolean) {
+    var text by rememberSaveable { mutableStateOf(initial) }
+    var error by rememberSaveable { mutableStateOf(false) }
+    val save: () -> Unit = {
+        if (text.trim() == initial.trim()) {
+            onDismiss()
+        } else if (!onSave(text)) {
+            error = true
+        }
+    }
+    Column(Modifier.padding(24.dp)) {
+        Text(
+            stringResource(R.string.shopping_edit_item),
+            style = MaterialTheme.typography.headlineSmall,
+            modifier = Modifier.semantics { heading() },
+        )
+        OutlinedTextField(
+            value = text,
+            onValueChange = {
+                text = it
+                error = false
+            },
+            label = { Text(stringResource(R.string.shopping_edit_item_label)) },
+            isError = error,
+            supportingText = if (error) {
+                { Text(stringResource(R.string.shopping_edit_empty_error)) }
+            } else {
+                null
+            },
+            singleLine = true,
+            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+            keyboardActions = KeyboardActions(onDone = { save() }),
+            modifier = Modifier.fillMaxWidth().padding(top = 16.dp),
+        )
+        Row(Modifier.fillMaxWidth().padding(top = 24.dp), horizontalArrangement = Arrangement.End) {
+            TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) }
+            TextButton(onClick = { save() }) { Text(stringResource(R.string.save)) }
+        }
+    }
+}
 
 /** Docked at the bottom: a 56 dp pill. New items go to "Other". */
 @Composable

@@ -141,6 +141,9 @@
         <item quantity="other">%d items added to your shopping list</item>
     </plurals>
     <string name="shopping_remove_item_cd">Remove %1$s</string>
+    <string name="shopping_edit_item">Edit item</string>
+    <string name="shopping_edit_item_label">Item</string>
+    <string name="shopping_edit_empty_error">Enter some text</string>
     <string name="shopping_item_removed">%1$s removed</string>
     <string name="shopping_undo">Undo</string>
     <plurals name="shopping_cleared">

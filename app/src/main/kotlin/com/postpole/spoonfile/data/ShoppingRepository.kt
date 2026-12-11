@@ -42,6 +42,19 @@ class ShoppingRepository @Inject constructor(private val dao: ShoppingDao) {
 
     suspend fun setChecked(id: Long, checked: Boolean) = dao.setChecked(id, checked)
 
+    /**
+     * Replaces the text of row [id] with [text] trimmed; id, checked, recipe and position are untouched.
+     * Returns false (and writes nothing) for blank text, a missing row, or text that did not change.
+     */
+    suspend fun updateText(id: Long, text: String): Boolean {
+        val clean = text.trim()
+        if (clean.isEmpty()) return false
+        val row = dao.getById(id) ?: return false
+        if (row.text == clean) return false
+        dao.setText(id, clean)
+        return true
+    }
+
     /** Deletes one row and returns it (null if it was already gone). */
     suspend fun remove(id: Long): ShoppingItemEntity? {
         val row = dao.getById(id) ?: return null

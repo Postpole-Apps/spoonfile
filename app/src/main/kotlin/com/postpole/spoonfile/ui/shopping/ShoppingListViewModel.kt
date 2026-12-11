@@ -136,6 +136,13 @@ class ShoppingListViewModel internal constructor(
         viewModelScope.launch { repository.setChecked(id, checked) }
     }
 
+    /** Returns false when [text] is blank (nothing is saved); unchanged text is a no-op that still returns true. */
+    fun editItem(id: Long, text: String): Boolean {
+        if (text.isBlank()) return false
+        viewModelScope.launch { repository.updateText(id, text) }
+        return true
+    }
+
     fun removeItem(id: Long) {
         viewModelScope.launch {
             val row = repository.remove(id) ?: return@launch
