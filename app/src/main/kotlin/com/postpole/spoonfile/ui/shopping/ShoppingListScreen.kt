@@ -53,6 +53,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextDecoration
@@ -141,7 +143,7 @@ fun ShoppingListScreen(
                         onClick = {
                             share(
                                 context.getString(R.string.nav_shopping_list),
-                                shareText(state.groups, otherLabel),
+                                shareText(state.groups, otherLabel) { context.getString(AisleKeywords.label(it)) },
                                 ShareSource.SHOPPING_LIST,
                                 shareTitle,
                             )
@@ -177,12 +179,12 @@ fun ShoppingListScreen(
                     contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
                 ) {
                     state.groups.forEach { group ->
-                        item(key = "h${group.recipeId}") {
+                        item(key = group.key) {
                             Text(
-                                group.title ?: otherLabel,
+                                group.aisle?.let { stringResource(AisleKeywords.label(it)) } ?: group.title ?: otherLabel,
                                 style = MaterialTheme.typography.titleMedium,
                                 color = MaterialTheme.colorScheme.primary,
-                                modifier = Modifier.padding(top = 16.dp, bottom = 4.dp),
+                                modifier = Modifier.padding(top = 16.dp, bottom = 4.dp).semantics { heading() },
                             )
                         }
                         items(group.items, key = { "i${it.id}" }) { item ->

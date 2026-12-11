@@ -82,6 +82,49 @@
     <string name="meal_plan_share_empty">Diese Woche sind keine Rezepte geplant.</string>
     <string name="meal_plan_share_day">%1$s: %2$s</string>
     <string name="shopping_other">Sonstiges</string>
+    <string name="shopping_aisle_produce">Obst und Gemüse</string>
+    <string name="shopping_aisle_dairy">Milchprodukte und Eier</string>
+    <string name="shopping_aisle_meat_fish">Fleisch und Fisch</string>
+    <string name="shopping_aisle_bakery">Backwaren</string>
+    <string name="shopping_aisle_pantry">Vorrat</string>
+    <string name="shopping_aisle_frozen">Tiefkühl</string>
+    <string name="settings_shopping_group">Einkaufsliste nach Abteilung gruppieren</string>
+    <string name="settings_shopping_group_hint">Obst und Gemüse, Milchprodukte, Fleisch usw. Aus zeigt die Liste nach Rezept.</string>
+    <string-array name="aisle_keywords_produce">
+        <item>zwiebel</item><item>knoblauch</item><item>tomate</item><item>kartoffel</item><item>karotte</item><item>möhre</item>
+        <item>apfel</item><item>äpfel</item><item>banane</item><item>zitrone</item><item>limette</item><item>orange</item>
+        <item>salat</item><item>spinat</item><item>gurke</item><item>brokkoli</item><item>blumenkohl</item>
+        <item>zucchini</item><item>pilz</item><item>champignon</item><item>sellerie</item><item>lauch</item><item>ingwer</item>
+        <item>petersilie</item><item>basilikum</item><item>koriander</item><item>minze</item><item>thymian</item>
+        <item>rosmarin</item><item>avocado</item><item>beere</item><item>erdbeere</item><item>traube</item><item>kohl</item>
+        <item>frühlingszwiebel</item><item>schalotte</item><item>aubergine</item><item>birne</item><item>pfirsich</item>
+    </string-array>
+    <string-array name="aisle_keywords_dairy">
+        <item>milch</item><item>butter</item><item>käse</item><item>joghurt</item><item>sahne</item><item>schlagsahne</item>
+        <item>ei</item><item>eier</item><item>quark</item><item>mozzarella</item><item>parmesan</item><item>feta</item>
+        <item>ricotta</item><item>buttermilch</item><item>frischkäse</item><item>saure sahne</item><item>schmand</item>
+    </string-array>
+    <string-array name="aisle_keywords_meat_fish">
+        <item>hähnchen</item><item>huhn</item><item>rind</item><item>rindfleisch</item><item>schwein</item><item>schweinefleisch</item>
+        <item>lamm</item><item>pute</item><item>speck</item><item>wurst</item><item>schinken</item><item>hackfleisch</item>
+        <item>steak</item><item>lachs</item><item>thunfisch</item><item>kabeljau</item><item>garnele</item><item>fisch</item>
+        <item>filet</item>
+    </string-array>
+    <string-array name="aisle_keywords_bakery">
+        <item>brot</item><item>brötchen</item><item>baguette</item><item>bagel</item><item>tortilla</item><item>fladenbrot</item>
+        <item>croissant</item><item>naan</item><item>toast</item>
+    </string-array>
+    <string-array name="aisle_keywords_pantry">
+        <item>mehl</item><item>zucker</item><item>salz</item><item>reis</item><item>nudel</item><item>pasta</item><item>öl</item>
+        <item>olivenöl</item><item>essig</item><item>honig</item><item>haferflocken</item><item>bohne</item><item>linse</item>
+        <item>kichererbse</item><item>brühe</item><item>gewürz</item><item>kreuzkümmel</item><item>zimt</item>
+        <item>backpulver</item><item>hefe</item><item>soße</item><item>sojasoße</item><item>kaffee</item><item>tee</item>
+        <item>erdnussbutter</item><item>marmelade</item><item>müsli</item><item>nuss</item><item>mandel</item>
+        <item>schokolade</item><item>senf</item><item>ketchup</item><item>mayonnaise</item><item>pfeffer</item>
+    </string-array>
+    <string-array name="aisle_keywords_frozen">
+        <item>tiefkühl</item><item>tk</item><item>gefroren</item><item>eis</item><item>speiseeis</item>
+    </string-array>
     <string name="shopping_share">Liste teilen</string>
     <string name="shopping_clear_checked">Erledigte löschen</string>
     <string name="shopping_empty">Deine Einkaufsliste ist leer. Füge Zutaten aus einem Rezept hinzu oder tippe unten einen Artikel ein.</string>

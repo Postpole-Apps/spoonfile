@@ -70,6 +70,13 @@ class SettingsRepository @Inject constructor(
     /** How ingredient amounts are displayed; unknown stored values read as "As written". */
     val unitSystem: Flow<UnitSystem> = dataStore.data.map { UnitSystem.fromStored(it[UNIT_SYSTEM]) }
 
+    /** True (default) when the shopping list is grouped by store section. */
+    val shoppingGroupByAisle: Flow<Boolean> = dataStore.data.map { it[SHOPPING_GROUP_BY_AISLE] ?: true }
+
+    suspend fun setShoppingGroupByAisle(enabled: Boolean) {
+        dataStore.edit { it[SHOPPING_GROUP_BY_AISLE] = enabled }
+    }
+
     suspend fun setUnitSystem(system: UnitSystem) {
         dataStore.edit { it[UNIT_SYSTEM] = system.name }
     }
@@ -114,6 +121,7 @@ class SettingsRepository @Inject constructor(
         val SHARE_FOOTER = booleanPreferencesKey("share_footer")
         val RECIPE_SORT =stringPreferencesKey("recipe_sort")
         val UNIT_SYSTEM = stringPreferencesKey("unit_system")
+        val SHOPPING_GROUP_BY_AISLE = booleanPreferencesKey("shopping_group_by_aisle")
         val RECIPE_GRID = booleanPreferencesKey("recipe_grid")
         val NUDGE_DISMISSED_AT =longPreferencesKey("backup_nudge_dismissed_at")
     }

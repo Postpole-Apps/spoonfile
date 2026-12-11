@@ -83,6 +83,49 @@
     <string name="meal_plan_share_empty">Nessuna ricetta pianificata questa settimana.</string>
     <string name="meal_plan_share_day">%1$s: %2$s</string>
     <string name="shopping_other">Altro</string>
+    <string name="shopping_aisle_produce">Frutta e verdura</string>
+    <string name="shopping_aisle_dairy">Latticini e uova</string>
+    <string name="shopping_aisle_meat_fish">Carne e pesce</string>
+    <string name="shopping_aisle_bakery">Panetteria</string>
+    <string name="shopping_aisle_pantry">Dispensa</string>
+    <string name="shopping_aisle_frozen">Surgelati</string>
+    <string name="settings_shopping_group">Raggruppa la lista della spesa per reparto</string>
+    <string name="settings_shopping_group_hint">Frutta e verdura, latticini, carne e così via. Disattivato mostra la lista per ricetta.</string>
+    <string-array name="aisle_keywords_produce">
+        <item>cipolla</item><item>aglio</item><item>pomodoro</item><item>patata</item><item>carota</item><item>mela</item>
+        <item>banana</item><item>limone</item><item>lime</item><item>arancia</item><item>lattuga</item><item>insalata</item>
+        <item>spinaci</item><item>cetriolo</item><item>peperone</item><item>broccoli</item><item>cavolfiore</item>
+        <item>zucchina</item><item>fungo</item><item>funghi</item><item>sedano</item><item>porro</item><item>zenzero</item>
+        <item>prezzemolo</item><item>basilico</item><item>coriandolo</item><item>menta</item><item>timo</item>
+        <item>rosmarino</item><item>avocado</item><item>fragola</item><item>uva</item><item>cavolo</item><item>scalogno</item>
+        <item>melanzana</item><item>pera</item><item>pesca</item>
+    </string-array>
+    <string-array name="aisle_keywords_dairy">
+        <item>latte</item><item>burro</item><item>formaggio</item><item>yogurt</item><item>panna</item><item>uovo</item>
+        <item>uova</item><item>mozzarella</item><item>parmigiano</item><item>feta</item><item>ricotta</item>
+        <item>mascarpone</item><item>formaggio spalmabile</item>
+    </string-array>
+    <string-array name="aisle_keywords_meat_fish">
+        <item>pollo</item><item>manzo</item><item>maiale</item><item>agnello</item><item>tacchino</item><item>pancetta</item>
+        <item>salsiccia</item><item>prosciutto</item><item>carne macinata</item><item>bistecca</item><item>salmone</item>
+        <item>tonno</item><item>merluzzo</item><item>gambero</item><item>pesce</item><item>filetto</item>
+    </string-array>
+    <string-array name="aisle_keywords_bakery">
+        <item>pane</item><item>panino</item><item>baguette</item><item>bagel</item><item>tortilla</item><item>piadina</item>
+        <item>cornetto</item><item>naan</item><item>focaccia</item>
+    </string-array>
+    <string-array name="aisle_keywords_pantry">
+        <item>farina</item><item>zucchero</item><item>sale</item><item>riso</item><item>pasta</item><item>olio</item>
+        <item>olio d oliva</item><item>aceto</item><item>miele</item><item>fiocchi d avena</item><item>fagiolo</item>
+        <item>fagioli</item><item>lenticchia</item><item>lenticchie</item><item>ceci</item><item>brodo</item><item>spezia</item>
+        <item>cumino</item><item>cannella</item><item>lievito</item><item>salsa</item><item>salsa di soia</item>
+        <item>caffè</item><item>tè</item><item>burro di arachidi</item><item>marmellata</item><item>cereali</item>
+        <item>noce</item><item>mandorla</item><item>cioccolato</item><item>senape</item><item>ketchup</item><item>maionese</item>
+        <item>pepe</item>
+    </string-array>
+    <string-array name="aisle_keywords_frozen">
+        <item>surgelato</item><item>congelato</item><item>gelato</item>
+    </string-array>
     <string name="shopping_share">Condividi lista</string>
     <string name="shopping_clear_checked">Rimuovi spuntati</string>
     <string name="shopping_empty">La tua lista della spesa è vuota. Aggiungi gli ingredienti di una ricetta o scrivi un elemento qui sotto.</string>
