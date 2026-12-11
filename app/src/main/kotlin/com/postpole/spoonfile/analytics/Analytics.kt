@@ -63,6 +63,9 @@ object AnalyticsEvents {
     /** A tap on a card in the Recipes tab's "Cook again" row. No params: never recipe ids or titles. */
     const val COOK_AGAIN_TAP = "cook_again_tap"
 
+    /** A Recipes-tab filter chip was switched on. [AnalyticsParams.TARGET] is a [FilterTarget] value; no recipe data. */
+    const val FILTER_USED = "filter_used"
+
     /** Cook feedback sheet saved something. [AnalyticsParams.FIELDS] is a [CookFeedbackFields] value. */
     const val COOK_FEEDBACK_SAVED = "cook_feedback_saved"
 
@@ -153,6 +156,12 @@ object TodayPlanTarget {
     const val RECIPE = "recipe"
     const val COOK = "cook"
     const val WEEK = "week"
+}
+
+/** Values for [AnalyticsParams.TARGET] on `filter_used`. */
+object FilterTarget {
+    const val QUICK = "quick"
+    const val UNCOOKED = "uncooked"
 }
 
 /** Values for [AnalyticsParams.METHOD] on `pro_prompt_dismissed`. */

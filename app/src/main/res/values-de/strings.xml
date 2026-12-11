@@ -35,6 +35,10 @@
     <!-- NEEDS NATIVE REVIEW -->
     <string name="recipes_search_clear">Suche löschen</string>
     <string name="recipes_clear_filters">Suche und Filter zurücksetzen</string>
+    <string name="filter_quick">Unter 30 Min.</string>
+    <string name="filter_quick_desc">Nur Rezepte mit höchstens 30 Minuten anzeigen</string>
+    <string name="filter_uncooked">Noch nicht gekocht</string>
+    <string name="filter_uncooked_desc">Nur Rezepte anzeigen, die du noch nicht gekocht hast</string>
     <string name="recipes_no_favorites">Noch keine Favoriten. Rezept öffnen und das Herz antippen.</string>
     <string name="categories_see_all">Alle anzeigen</string>
     <string name="categories_title">Kategorien</string>
