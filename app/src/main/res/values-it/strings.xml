@@ -331,6 +331,12 @@
     <!-- Cook mode -->
     <string name="cook_step_of">Passaggio %1$d di %2$d</string>
     <string name="cook_screen_on">Schermo acceso</string>
+    <string name="cook_text_size_cd">Dimensione del testo: %1$s. Tocca per cambiare.</string>
+    <string name="cook_text_size_glyph" translatable="false">A+</string>
+    <string name="cook_text_size_normal">Normale</string>
+    <string name="cook_text_size_large">Grande</string>
+    <string name="cook_text_size_larger">Più grande</string>
+    <string name="cook_text_size_largest">La più grande</string>
     <string name="cook_ingredients">Ingredienti</string>
     <string name="cook_back">Indietro</string>
     <string name="cook_next">Passaggio successivo</string>

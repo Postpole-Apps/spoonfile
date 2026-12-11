@@ -75,6 +75,9 @@ object AnalyticsEvents {
     /** Cook feedback sheet closed without saving. [AnalyticsParams.METHOD] is a [CookFeedbackDismissMethod] value. */
     const val COOK_FEEDBACK_SKIPPED = "cook_feedback_skipped"
 
+    /** Cook mode text size changed. [AnalyticsParams.VALUE] is a `CookTextSize.analyticsValue`; no recipe data. */
+    const val COOK_TEXT_SIZE = "cook_text_size"
+
     // --- Automatic Pro prompts. Params: TRIGGER and SURFACE (and METHOD on dismiss); enums only. ---
 
     /** An automatic Pro prompt (card or sheet) was put on screen. */

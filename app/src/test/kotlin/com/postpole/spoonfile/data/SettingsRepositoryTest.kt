@@ -5,6 +5,7 @@ import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
+import com.postpole.spoonfile.domain.CookTextSize
 import com.postpole.spoonfile.domain.UnitSystem
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -140,6 +141,33 @@ class SettingsRepositoryTest {
         for (bad in listOf("BOGUS", "")) {
             store.edit { it[stringPreferencesKey("unit_system")] = bad }
             assertEquals(UnitSystem.AS_WRITTEN, repo.unitSystem.first())
+        }
+    }
+
+    @Test
+    fun cookTextSize_defaultsToNormal() = runBlocking {
+        val repo = SettingsRepository(openStore(File(tmp.root, "prefs.preferences_pb")))
+        assertEquals(CookTextSize.NORMAL, repo.cookTextSize.first())
+    }
+
+    @Test
+    fun cookTextSize_savedChoiceSurvivesARestart() = runBlocking {
+        val file = File(tmp.root, "prefs.preferences_pb")
+        for (size in CookTextSize.entries) {
+            SettingsRepository(openStore(file)).setCookTextSize(size)
+            restart()
+            assertEquals(size, SettingsRepository(openStore(file)).cookTextSize.first())
+            restart()
+        }
+    }
+
+    @Test
+    fun cookTextSize_unknownStoredValue_fallsBackToNormal() = runBlocking {
+        val store = openStore(File(tmp.root, "prefs.preferences_pb"))
+        val repo = SettingsRepository(store)
+        for (bad in listOf("BOGUS", "")) {
+            store.edit { it[stringPreferencesKey("cook_text_size")] = bad }
+            assertEquals(CookTextSize.NORMAL, repo.cookTextSize.first())
         }
     }
 

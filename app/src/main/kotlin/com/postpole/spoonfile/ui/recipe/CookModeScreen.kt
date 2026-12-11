@@ -78,7 +78,10 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.postpole.spoonfile.R
 import com.postpole.spoonfile.data.RecipeWithDetails
+import com.postpole.spoonfile.domain.CookTextSize
 import com.postpole.spoonfile.domain.QuantityScaler
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.ui.platform.LocalDensity
 import com.postpole.spoonfile.domain.UnitConverter
 import com.postpole.spoonfile.domain.UnitSystem
 import com.postpole.spoonfile.domain.StepTimerParser
@@ -158,6 +161,8 @@ fun CookModeScreen(onBack: () -> Unit, viewModel: RecipeDetailViewModel = hiltVi
                     onBack()
                 },
                 units = state.units,
+                textSize = state.cookTextSize,
+                onTextSizeChange = viewModel::setCookTextSize,
             )
         }
     }
@@ -176,7 +181,10 @@ internal fun CookPager(
     onSaveFeedback: (rating: Int, note: String) -> Unit,
     onSkipFeedback: (method: String) -> Unit,
     units: UnitSystem = UnitSystem.AS_WRITTEN,
+    textSize: CookTextSize = CookTextSize.NORMAL,
+    onTextSizeChange: (CookTextSize) -> Unit = {},
 ) {
+    val textFactor = CookTextSize.effectiveMultiplier(LocalDensity.current.fontScale, textSize)
     val pagerState = rememberPagerState { pages.size }
     val scope = rememberCoroutineScope()
     var showIngredients by rememberSaveable { mutableStateOf(false) }
@@ -200,6 +208,11 @@ internal fun CookPager(
                 style = MaterialTheme.typography.titleMedium,
                 modifier = Modifier.weight(1f),
             )
+            val sizeCd = stringResource(R.string.cook_text_size_cd, stringResource(textSize.labelRes()))
+            TextButton(
+                onClick = { onTextSizeChange(CookTextSize.entries[(textSize.ordinal + 1) % CookTextSize.entries.size]) },
+                modifier = Modifier.heightIn(min = 48.dp).widthIn(min = 48.dp).semantics { contentDescription = sizeCd },
+            ) { Text(stringResource(R.string.cook_text_size_glyph), color = content, fontWeight = FontWeight.Bold) }
             Text("●  " + stringResource(R.string.cook_screen_on), style = MaterialTheme.typography.labelLarge)
         }
         val progressCd = stringResource(R.string.cook_progress_cd)
@@ -231,7 +244,7 @@ internal fun CookPager(
                     Text(it, style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center)
                 }
                 // The whole step is always shown; long steps scroll.
-                Text(item.text, fontSize = 31.sp, lineHeight = 40.sp, textAlign = TextAlign.Center)
+                Text(item.text, fontSize = 31.sp * textFactor, lineHeight = 40.sp * textFactor, textAlign = TextAlign.Center)
             }
         }
 
@@ -280,8 +293,17 @@ internal fun CookPager(
             onToggle = { id, checked -> checkedIds = if (checked) checkedIds + id else checkedIds - id },
             onDismiss = { showIngredients = false },
             units = units,
+            textSize = textSize,
         )
     }
+}
+
+@androidx.annotation.StringRes
+private fun CookTextSize.labelRes(): Int = when (this) {
+    CookTextSize.NORMAL -> R.string.cook_text_size_normal
+    CookTextSize.LARGE -> R.string.cook_text_size_large
+    CookTextSize.LARGER -> R.string.cook_text_size_larger
+    CookTextSize.LARGEST -> R.string.cook_text_size_largest
 }
 
 /** Saves the checked ingredient ids as a list so they survive rotation (and process death when a handle exists). */
@@ -303,7 +325,10 @@ internal fun CookIngredientsSheet(
     onToggle: (id: Long, checked: Boolean) -> Unit,
     onDismiss: () -> Unit,
     units: UnitSystem = UnitSystem.AS_WRITTEN,
+    textSize: CookTextSize = CookTextSize.NORMAL,
 ) {
+    val textFactor = CookTextSize.effectiveMultiplier(LocalDensity.current.fontScale, textSize)
+    val bodyStyle = MaterialTheme.typography.bodyLarge
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
@@ -339,7 +364,9 @@ internal fun CookIngredientsSheet(
                         Checkbox(checked = checked, onCheckedChange = null)
                         Text(
                             UnitConverter.convert(QuantityScaler.scale(ingredient.text, scale), units),
-                            style = MaterialTheme.typography.bodyLarge,
+                            style = bodyStyle,
+                            fontSize = bodyStyle.fontSize * textFactor,
+                            lineHeight = bodyStyle.lineHeight * textFactor,
                             textDecoration = if (checked) TextDecoration.LineThrough else TextDecoration.None,
                             color = if (checked) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface,
                             modifier = Modifier.padding(start = 12.dp),
