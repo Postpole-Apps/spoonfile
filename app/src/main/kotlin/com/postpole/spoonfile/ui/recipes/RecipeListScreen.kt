@@ -188,14 +188,17 @@ fun RecipeListScreen(
                     if (state.showCounter) {
                         val text = stringResource(R.string.recipes_counter, state.count, Limits.FREE_RECIPE_LIMIT)
                         val cd = stringResource(R.string.recipes_counter_cd, state.count, Limits.FREE_RECIPE_LIMIT)
-                        val tone = if (state.atLimit) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant
+                        val tone = if (state.atLimit) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant
                         Text(
                             text,
                             style = MaterialTheme.typography.titleMedium,
                             color = tone,
                             modifier = Modifier
                                 .heightIn(min = 48.dp)
-                                .clickable(onClick = onOpenPro)
+                                .clickable {
+                                    viewModel.onMeterTap()
+                                    onOpenAutoPro(RecipeListViewModel.METER_TRIGGER)
+                                }
                                 .wrapContentHeight(Alignment.CenterVertically)
                                 .padding(vertical = 8.dp, horizontal = 4.dp)
                                 .semantics { contentDescription = cd },
@@ -642,7 +645,7 @@ private fun BackupNudgeBanner(onBackUp: () -> Unit, onDismiss: () -> Unit) {
 }
 
 @Composable
-private fun LimitBanner(onOpenPro: () -> Unit) {
+internal fun LimitBanner(onOpenPro: () -> Unit) {
     Surface(
         shape = MaterialTheme.shapes.extraLarge,
         color = MaterialTheme.colorScheme.errorContainer,

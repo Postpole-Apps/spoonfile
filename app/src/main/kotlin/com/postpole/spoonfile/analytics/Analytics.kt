@@ -66,6 +66,9 @@ object AnalyticsEvents {
     /** A Recipes-tab filter chip was switched on. [AnalyticsParams.TARGET] is a [FilterTarget] value; no recipe data. */
     const val FILTER_USED = "filter_used"
 
+    /** The top-bar "N of 75 recipes" counter was tapped. No params; the Pro view it opens carries TRIGGER `pro_meter`. */
+    const val PRO_METER_TAP = "pro_meter_tap"
+
     /** Cook feedback sheet saved something. [AnalyticsParams.FIELDS] is a [CookFeedbackFields] value. */
     const val COOK_FEEDBACK_SAVED = "cook_feedback_saved"
 

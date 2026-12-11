@@ -27,7 +27,7 @@
     <string name="recipes_title">Rezepte</string>
     <string name="recipes_counter">%1$d von %2$d Rezepten</string>
     <string name="recipes_counter_cd">%1$d von %2$d Rezepten. Öffnet Pro.</string>
-    <string name="recipes_limit_banner">Du hast das kostenlose Limit von %1$d Rezepten erreicht. Schalte Pro für unbegrenzt viele Rezepte frei.</string>
+    <string name="recipes_limit_banner">Du hast das kostenlose Limit von %1$d Rezepten erreicht. Deine Rezepte sind sicher und bleiben auf deinem Gerät. Mit Pro kannst du mehr hinzufügen.</string>
     <string name="recipes_search_hint">Rezepte und Zutaten suchen</string>
     <string name="recipes_recent">Zuletzt hinzugefügt</string>
     <string name="recipes_results">Rezepte</string>

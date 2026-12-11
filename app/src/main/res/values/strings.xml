@@ -26,7 +26,7 @@
     <string name="recipes_title">Recipes</string>
     <string name="recipes_counter">%1$d of %2$d recipes</string>
     <string name="recipes_counter_cd">%1$d of %2$d recipes. Opens Pro.</string>
-    <string name="recipes_limit_banner">You\'ve reached the free limit of %1$d recipes. Unlock Pro for unlimited recipes.</string>
+    <string name="recipes_limit_banner">You\'ve reached the free limit of %1$d recipes. Your recipes are safe and stay on your device. Pro lets you add more.</string>
     <string name="recipes_search_hint">Search recipes and ingredients</string>
     <string name="recipes_recent">Recently added</string>
     <string name="recipes_results">Recipes</string>
