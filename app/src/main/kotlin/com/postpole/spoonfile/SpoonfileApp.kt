@@ -29,6 +29,7 @@ class SpoonfileApp : Application() {
 
     override fun onCreate() {
         super.onCreate()
+        DebugStrictMode.install(BuildConfig.DEBUG)
         billing.start()
         // Waits for UMP (gathered by MainActivity) before it initialises the Mobile Ads SDK.
         ads.start()
