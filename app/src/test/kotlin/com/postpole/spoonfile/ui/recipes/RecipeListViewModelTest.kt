@@ -645,7 +645,7 @@ class RecipeListViewModelTest {
         val job = launchCollect { it.count == 3 && it.recentlyCooked.size == 3 }
         assertTrue(vm.state.value.showCookAgain)
         vm.toggleQuickOnly()
-        val s = awaitState { it.quickOnly }
+        val s = awaitState { it.quickOnly && it.recipes.isEmpty() }
         assertTrue(s.hasActiveFilters)
         assertFalse(s.showCookAgain)
         assertTrue(s.showNoResults)
