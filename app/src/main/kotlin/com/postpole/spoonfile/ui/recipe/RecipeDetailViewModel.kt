@@ -18,6 +18,7 @@ import com.postpole.spoonfile.pro.ProPromptSignals
 import com.postpole.spoonfile.data.RecipeWithDetails
 import com.postpole.spoonfile.data.ShoppingRepository
 import com.postpole.spoonfile.data.SettingsRepository
+import com.postpole.spoonfile.domain.CookTextSize
 import com.postpole.spoonfile.domain.QuantityScaler
 import com.postpole.spoonfile.domain.UnitConverter
 import com.postpole.spoonfile.domain.UnitSystem
@@ -50,6 +51,8 @@ data class RecipeDetailUiState(
     val servings: Double? = null,
     /** How ingredient amounts are displayed (display only; stored text never changes). */
     val units: UnitSystem = UnitSystem.AS_WRITTEN,
+    /** Cook mode text size level (remembered across recipes). */
+    val cookTextSize: CookTextSize = CookTextSize.NORMAL,
 ) {
     /** An ingredient line as shown: scaled for the servings first, then converted to [units]. */
     fun ingredientLine(text: String): String = UnitConverter.convert(QuantityScaler.scale(text, scale), units)
@@ -81,7 +84,7 @@ class RecipeDetailViewModel @Inject constructor(
     private val mealPlan: MealPlanRepository,
     private val billing: BillingRepository,
     private val analytics: Analytics,
-    settings: SettingsRepository,
+    private val settings: SettingsRepository,
     private val proPrompts: ProPromptSignals = NoOpProPromptSignals,
 ) : ViewModel() {
     val recipeId: Long = savedStateHandle.get<Long>("id") ?: 0L
@@ -101,14 +104,24 @@ class RecipeDetailViewModel @Inject constructor(
         repository.observeDetails(recipeId),
         servingsOverride,
         settings.unitSystem,
-    ) { details, override, units ->
+        settings.cookTextSize,
+    ) { details, override, units, textSize ->
         RecipeDetailUiState(
             loading = false,
             details = details,
             servings = override ?: details?.recipe?.servings,
             units = units,
+            cookTextSize = textSize,
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), RecipeDetailUiState())
+
+    /** Remembers the Cook mode text size for all recipes and logs the chosen level (no recipe data). */
+    fun setCookTextSize(size: CookTextSize) {
+        viewModelScope.launch {
+            settings.setCookTextSize(size)
+            analytics.logEvent(AnalyticsEvents.COOK_TEXT_SIZE, mapOf(AnalyticsParams.VALUE to size.analyticsValue))
+        }
+    }
 
     suspend fun loadPhoto(name: String, maxEdge: Int): ImageBitmap? = repository.loadPhoto(name, maxEdge)?.asImageBitmap()
 

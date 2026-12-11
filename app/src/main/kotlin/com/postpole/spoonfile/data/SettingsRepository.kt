@@ -6,6 +6,7 @@ import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
+import com.postpole.spoonfile.domain.CookTextSize
 import com.postpole.spoonfile.domain.UnitSystem
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
@@ -73,6 +74,13 @@ class SettingsRepository @Inject constructor(
     /** True (default) when the shopping list is grouped by store section. */
     val shoppingGroupByAisle: Flow<Boolean> = dataStore.data.map { it[SHOPPING_GROUP_BY_AISLE] ?: true }
 
+    /** Cook mode text size, shared across recipes; unknown stored values read as Normal. */
+    val cookTextSize: Flow<CookTextSize> = dataStore.data.map { CookTextSize.fromStored(it[COOK_TEXT_SIZE]) }
+
+    suspend fun setCookTextSize(size: CookTextSize) {
+        dataStore.edit { it[COOK_TEXT_SIZE] = size.name }
+    }
+
     suspend fun setShoppingGroupByAisle(enabled: Boolean) {
         dataStore.edit { it[SHOPPING_GROUP_BY_AISLE] = enabled }
     }
@@ -121,6 +129,7 @@ class SettingsRepository @Inject constructor(
         val SHARE_FOOTER = booleanPreferencesKey("share_footer")
         val RECIPE_SORT =stringPreferencesKey("recipe_sort")
         val UNIT_SYSTEM = stringPreferencesKey("unit_system")
+        val COOK_TEXT_SIZE = stringPreferencesKey("cook_text_size")
         val SHOPPING_GROUP_BY_AISLE = booleanPreferencesKey("shopping_group_by_aisle")
         val RECIPE_GRID = booleanPreferencesKey("recipe_grid")
         val NUDGE_DISMISSED_AT =longPreferencesKey("backup_nudge_dismissed_at")

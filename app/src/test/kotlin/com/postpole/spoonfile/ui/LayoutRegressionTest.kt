@@ -22,6 +22,8 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import com.postpole.spoonfile.data.RecipeEntity
 import com.postpole.spoonfile.data.RecipeWithDetails
 import com.postpole.spoonfile.data.ShoppingItemEntity
+import androidx.compose.ui.test.onNodeWithContentDescription
+import com.postpole.spoonfile.domain.CookTextSize
 import com.postpole.spoonfile.ui.recipe.CookPage
 import com.postpole.spoonfile.ui.recipe.CookPager
 import com.postpole.spoonfile.ui.recipes.RecipeGridCard
@@ -224,6 +226,31 @@ class LayoutRegressionTest {
         val next = rule.onNodeWithText(context.getString(R.string.cook_next)).fetchSemanticsNode()
         val minPx = with(rule.density) { 48.dp.toPx() }
         assertTrue("Next button stays at least 48dp tall", next.boundsInRoot.height >= minPx)
+    }
+
+    @Config(sdk = [34], qualifiers = "w360dp-h800dp-xhdpi")
+    @Test fun cookMode_largestTextSize_longStepScrollsAndButtonsShowAtFontScale2() {
+        val details = RecipeWithDetails(sampleRecipe, emptyList(), emptyList(), emptyList())
+        val longStep = (1..40).joinToString(" ") { "Stir gently until the sauce thickens." }
+        val pages = listOf(CookPage(1, longStep, null), CookPage(2, "Fold in the ricotta", null))
+        rule.mainClock.autoAdvance = true
+        withFontScale(2.0f) {
+            Box(Modifier.size(width = 360.dp, height = 740.dp)) {
+                CookPager(
+                    details, pages, 1.0, Color.White, Color.Black, {}, {}, { _, _ -> }, {},
+                    textSize = CookTextSize.LARGEST,
+                )
+            }
+        }
+        listOf(R.string.cook_next, R.string.cook_ingredients, R.string.cook_back).forEach { res ->
+            val node = rule.onNodeWithText(context.getString(res)).assertIsDisplayed().fetchSemanticsNode()
+            assertInsideScreen(node, context.getString(res))
+        }
+        val size = context.getString(R.string.cook_text_size_cd, context.getString(R.string.cook_text_size_largest))
+        val control = rule.onNodeWithContentDescription(size).assertIsDisplayed().fetchSemanticsNode()
+        val minPx = with(rule.density) { 48.dp.toPx() }
+        assertTrue("text size control stays at least 48dp tall", control.boundsInRoot.height >= minPx)
+        assertTrue("text size control stays at least 48dp wide", control.boundsInRoot.width >= minPx)
     }
 
     @Config(sdk = [34], qualifiers = "w360dp-h800dp-xhdpi")
