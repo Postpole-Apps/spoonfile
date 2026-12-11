@@ -2,6 +2,8 @@ package com.postpole.spoonfile.ui.recipes
 
 import androidx.annotation.StringRes
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -47,6 +49,7 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.FloatingToolbarDefaults
 import androidx.compose.material3.HorizontalFloatingToolbar
@@ -375,6 +378,14 @@ private fun RecipeGrid(
         item(span = full) {
             RecipeSearchField(state.query, viewModel::setQuery)
         }
+        item(span = full) {
+            RecipeFilterChips(
+                quickOnly = state.quickOnly,
+                uncookedOnly = state.uncookedOnly,
+                onQuick = viewModel::toggleQuickOnly,
+                onUncooked = viewModel::toggleUncookedOnly,
+            )
+        }
         if (state.showTodayPlan) {
             item(span = full, key = "today-plan") {
                 TodayPlanCard(
@@ -468,6 +479,35 @@ internal fun RecipeSearchField(query: String, onQuery: (String) -> Unit) {
         shape = MaterialTheme.shapes.extraLarge,
         modifier = Modifier.fillMaxWidth(),
     )
+}
+
+/** "Under 30 min" and "Not cooked yet" chips: 48dp tall, scrollable sideways so large fonts never clip them. */
+@Composable
+internal fun RecipeFilterChips(
+    quickOnly: Boolean,
+    uncookedOnly: Boolean,
+    onQuick: () -> Unit,
+    onUncooked: () -> Unit,
+) {
+    val quickDesc = stringResource(R.string.filter_quick_desc)
+    val uncookedDesc = stringResource(R.string.filter_uncooked_desc)
+    Row(
+        modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        FilterChip(
+            selected = quickOnly,
+            onClick = onQuick,
+            label = { Text(stringResource(R.string.filter_quick)) },
+            modifier = Modifier.heightIn(min = 48.dp).semantics { contentDescription = quickDesc },
+        )
+        FilterChip(
+            selected = uncookedOnly,
+            onClick = onUncooked,
+            label = { Text(stringResource(R.string.filter_uncooked)) },
+            modifier = Modifier.heightIn(min = 48.dp).semantics { contentDescription = uncookedDesc },
+        )
+    }
 }
 
 @Composable

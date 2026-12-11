@@ -35,6 +35,10 @@
     <!-- NEEDS NATIVE REVIEW -->
     <string name="recipes_search_clear">Limpar busca</string>
     <string name="recipes_clear_filters">Limpar busca e filtros</string>
+    <string name="filter_quick">Menos de 30 min</string>
+    <string name="filter_quick_desc">Mostrar apenas receitas de até 30 minutos</string>
+    <string name="filter_uncooked">Ainda não feitas</string>
+    <string name="filter_uncooked_desc">Mostrar apenas receitas que você ainda não fez</string>
     <string name="recipes_no_favorites">Nenhuma receita favorita ainda. Abra uma receita e toque no coração.</string>
     <string name="categories_see_all">Ver tudo</string>
     <string name="categories_title">Categorias</string>
