@@ -27,7 +27,7 @@
     <string name="recipes_title">Recettes</string>
     <string name="recipes_counter">%1$d recettes sur %2$d</string>
     <string name="recipes_counter_cd">%1$d recettes sur %2$d. Ouvre Pro.</string>
-    <string name="recipes_limit_banner">Vous avez atteint la limite gratuite de %1$d recettes. Débloquez Pro pour des recettes illimitées.</string>
+    <string name="recipes_limit_banner">Vous avez atteint la limite gratuite de %1$d recettes. Vos recettes sont en sécurité et restent sur votre appareil. Pro vous permet d\'en ajouter plus.</string>
     <string name="recipes_search_hint">Rechercher des recettes et des ingrédients</string>
     <string name="recipes_recent">Ajoutées récemment</string>
     <string name="recipes_results">Recettes</string>

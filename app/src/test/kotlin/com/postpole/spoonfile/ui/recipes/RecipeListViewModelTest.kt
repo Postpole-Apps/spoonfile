@@ -451,6 +451,18 @@ class RecipeListViewModelTest {
         )
     }
 
+    @Test
+    fun onMeterTap_logsProMeterTapOnceWithoutParams() = runTest {
+        vm.onMeterTap()
+        withContext(Dispatchers.Default) {
+            withTimeout(10_000) { while (analytics.events.isEmpty()) delay(20) }
+        }
+        assertEquals(
+            listOf(AnalyticsEvents.PRO_METER_TAP to emptyMap<String, Any>()),
+            analytics.events.toList(),
+        )
+    }
+
     private val settings get() = SettingsRepository(dataStore)
 
     private suspend fun awaitStoredSort(sort: RecipeSort) {

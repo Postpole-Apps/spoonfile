@@ -296,6 +296,9 @@ class RecipeListViewModel @Inject constructor(
         if (state.value.canAdd) _events.trySend(RecipeListEvent.Start(action)) else openProFromCap()
     }
 
+    /** The top-bar counter was tapped: logs the tap; the screen then opens Pro with [METER_TRIGGER]. */
+    fun onMeterTap() = analytics.logEvent(AnalyticsEvents.PRO_METER_TAP)
+
     /** The free cap is a hard gate: it also starts the 48 h quiet period for automatic Pro prompts. */
     private fun openProFromCap() {
         viewModelScope.launch { proPrompts.recordHardGate() }
@@ -307,6 +310,8 @@ class RecipeListViewModel @Inject constructor(
     }
 
     companion object {
+        /** Pro-screen trigger for entries from the top-bar counter. */
+        const val METER_TRIGGER = "pro_meter"
         const val MAX_CATEGORY_TILES = 6
         const val QUICK_MAX_MINUTES = 30
         const val COOK_AGAIN_MIN = 3
