@@ -268,7 +268,7 @@ class LayoutRegressionTest {
             nameNode.boundsInRoot.width > 0f && nameNode.boundsInRoot.height > 0f,
         )
         assertEquals("item name must show in full", nameLayout.layoutInput.text.length, nameLayout.getLineEnd(nameLayout.lineCount - 1, visibleEnd = true))
-        val remove = rule.onNode(hasClickAction().and(isToggleable().not())).assertIsDisplayed().fetchSemanticsNode()
+        val remove = rule.onNodeWithContentDescription("Remove ${item.text}").assertIsDisplayed().fetchSemanticsNode()
         assertInsideScreen(remove, "remove button")
         val minPx = with(rule.density) { 48.dp.toPx() }
         assertTrue("remove target stays 48dp", remove.boundsInRoot.height >= minPx && remove.boundsInRoot.width >= minPx)

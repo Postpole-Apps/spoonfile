@@ -136,6 +136,17 @@ class ShoppingListViewModel internal constructor(
         viewModelScope.launch { repository.setChecked(id, checked) }
     }
 
+    /**
+     * Saves edited text. Returns false (and writes nothing) when the trimmed text is empty; unchanged text is a
+     * successful no-op.
+     */
+    fun editItem(item: ShoppingItemEntity, newText: String): Boolean {
+        val clean = newText.trim()
+        if (clean.isEmpty()) return false
+        if (clean != item.text) viewModelScope.launch { repository.updateText(item.id, clean) }
+        return true
+    }
+
     fun removeItem(id: Long) {
         viewModelScope.launch {
             val row = repository.remove(id) ?: return@launch

@@ -33,7 +33,9 @@ import androidx.compose.runtime.LaunchedEffect
 import com.postpole.spoonfile.ui.findActivity
 import com.postpole.spoonfile.ui.showLatestSnackbar
 import androidx.compose.material.icons.filled.Share
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Checkbox
+import androidx.compose.foundation.clickable
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -85,6 +87,7 @@ fun ShoppingListScreen(
     val pendingUndo by viewModel.pendingUndo.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
     val undoLabel = stringResource(R.string.shopping_undo)
+    var editingId by rememberSaveable { mutableStateOf<Long?>(null) }
 
     LaunchedEffect(pendingUndo) {
         val pending = pendingUndo ?: return@LaunchedEffect
@@ -192,6 +195,7 @@ fun ShoppingListScreen(
                                 item,
                                 onChecked = { viewModel.setChecked(item.id, it) },
                                 onRemove = { viewModel.removeItem(item.id) },
+                                onEdit = { editingId = item.id },
                             )
                         }
                     }
@@ -199,10 +203,67 @@ fun ShoppingListScreen(
             }
         }
     }
+    val editing = editingId?.let { id -> state.groups.firstNotNullOfOrNull { g -> g.items.firstOrNull { it.id == id } } }
+    if (editing != null) {
+        EditItemDialog(
+            initial = editing.text,
+            onSave = { text -> viewModel.editItem(editing, text).also { if (it) editingId = null } },
+            onDismiss = { editingId = null },
+        )
+    }
 }
 
 @Composable
-internal fun ShoppingItemRow(item: ShoppingItemEntity, onChecked: (Boolean) -> Unit, onRemove: () -> Unit) {
+internal fun EditItemDialog(initial: String, onSave: (String) -> Boolean, onDismiss: () -> Unit) {
+    var text by rememberSaveable { mutableStateOf(initial) }
+    var error by rememberSaveable { mutableStateOf(false) }
+    val save = { if (!onSave(text)) error = true }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.shopping_edit_title)) },
+        text = {
+            EditItemField(
+                text = text,
+                error = error,
+                onChange = {
+                    text = it
+                    error = false
+                },
+                onDone = { save() },
+            )
+        },
+        confirmButton = { TextButton(onClick = { save() }) { Text(stringResource(R.string.save)) } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
+    )
+}
+
+/** The dialog's text field: shows an inline error when [error] is set. */
+@Composable
+internal fun EditItemField(text: String, error: Boolean, onChange: (String) -> Unit, onDone: () -> Unit) {
+    OutlinedTextField(
+        value = text,
+        onValueChange = onChange,
+        label = { Text(stringResource(R.string.shopping_edit_label)) },
+        singleLine = true,
+        isError = error,
+        supportingText = if (error) {
+            { Text(stringResource(R.string.shopping_edit_empty_error)) }
+        } else {
+            null
+        },
+        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+        keyboardActions = KeyboardActions(onDone = { onDone() }),
+        modifier = Modifier.fillMaxWidth(),
+    )
+}
+
+@Composable
+internal fun ShoppingItemRow(
+    item: ShoppingItemEntity,
+    onChecked: (Boolean) -> Unit,
+    onRemove: () -> Unit,
+    onEdit: () -> Unit = {},
+) {
     val (quantity, name) = remember(item.text) { QuantityScaler.split(item.text) }
     val decoration = if (item.checked) TextDecoration.LineThrough else TextDecoration.None
     val color = if (item.checked) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface
@@ -214,14 +275,14 @@ internal fun ShoppingItemRow(item: ShoppingItemEntity, onChecked: (Boolean) -> U
             style = MaterialTheme.typography.bodyLarge,
             textDecoration = decoration,
             color = color,
-            modifier = Modifier.width(64.dp),
+            modifier = Modifier.width(64.dp).clickable(onClick = onEdit),
         )
         Text(
             name,
             style = MaterialTheme.typography.bodyLarge,
             textDecoration = decoration,
             color = color,
-            modifier = Modifier.weight(1f).padding(vertical = 8.dp),
+            modifier = Modifier.weight(1f).clickable(onClick = onEdit).padding(vertical = 8.dp),
         )
         IconButton(onClick = onRemove, modifier = Modifier.size(48.dp)) {
             Icon(
