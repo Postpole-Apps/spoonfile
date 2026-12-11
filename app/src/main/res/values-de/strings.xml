@@ -150,6 +150,8 @@
     <string name="toolbar_grid">Rasteransicht</string>
     <string name="toolbar_list">Listenansicht</string>
     <string name="toolbar_favorites">Nur Favoriten</string>
+    <string name="filter_quick">Unter 30 Min.</string>
+    <string name="filter_uncooked">Noch nicht gekocht</string>
     <string name="toolbar_sort">Sortieren</string>
     <string name="sort_recent">Neueste</string>
     <string name="sort_az">A–Z</string>

@@ -153,6 +153,8 @@
     <string name="toolbar_grid">Vista a griglia</string>
     <string name="toolbar_list">Vista a elenco</string>
     <string name="toolbar_favorites">Solo preferite</string>
+    <string name="filter_quick">Meno di 30 min</string>
+    <string name="filter_uncooked">Non ancora cucinate</string>
     <string name="toolbar_sort">Ordina</string>
     <string name="sort_recent">Recenti</string>
     <string name="sort_az">A–Z</string>

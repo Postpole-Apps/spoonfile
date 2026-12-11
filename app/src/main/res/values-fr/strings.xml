@@ -151,6 +151,8 @@
     <string name="toolbar_grid">Affichage en grille</string>
     <string name="toolbar_list">Affichage en liste</string>
     <string name="toolbar_favorites">Favoris uniquement</string>
+    <string name="filter_quick">Moins de 30 min</string>
+    <string name="filter_uncooked">Pas encore cuisinée</string>
     <string name="toolbar_sort">Trier</string>
     <string name="sort_recent">Récentes</string>
     <string name="sort_az">A–Z</string>

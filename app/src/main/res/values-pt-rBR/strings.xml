@@ -151,6 +151,8 @@
     <string name="toolbar_grid">Visualização em grade</string>
     <string name="toolbar_list">Visualização em lista</string>
     <string name="toolbar_favorites">Somente favoritas</string>
+    <string name="filter_quick">Menos de 30 min</string>
+    <string name="filter_uncooked">Ainda não feitas</string>
     <string name="toolbar_sort">Ordenar</string>
     <string name="sort_recent">Recentes</string>
     <string name="sort_az">A–Z</string>

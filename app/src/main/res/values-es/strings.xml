@@ -152,6 +152,8 @@
     <string name="toolbar_grid">Vista de cuadrícula</string>
     <string name="toolbar_list">Vista de lista</string>
     <string name="toolbar_favorites">Solo favoritas</string>
+    <string name="filter_quick">Menos de 30 min</string>
+    <string name="filter_uncooked">Aún sin cocinar</string>
     <string name="toolbar_sort">Ordenar</string>
     <string name="sort_recent">Recientes</string>
     <string name="sort_az">A–Z</string>

@@ -5,6 +5,8 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.navigationBars
@@ -47,6 +49,7 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.FloatingToolbarDefaults
 import androidx.compose.material3.HorizontalFloatingToolbar
@@ -426,6 +429,14 @@ private fun RecipeGrid(
                 CategoryTiles(state, onSelect = viewModel::selectCategory, onSeeAll = onSeeAll)
             }
         }
+        item(span = full, key = "quick-filters") {
+            QuickFilterChips(
+                quickOnly = state.quickOnly,
+                uncookedOnly = state.uncookedOnly,
+                onToggleQuick = viewModel::toggleQuick,
+                onToggleUncooked = viewModel::toggleUncooked,
+            )
+        }
         item(span = full) {
             Text(stringResource(sortHeadingRes(state.sort)), style = MaterialTheme.typography.titleLarge)
         }
@@ -468,6 +479,36 @@ internal fun RecipeSearchField(query: String, onQuery: (String) -> Unit) {
         shape = MaterialTheme.shapes.extraLarge,
         modifier = Modifier.fillMaxWidth(),
     )
+}
+
+/** "Under 30 min" and "Not cooked yet" filters. Wraps onto a second line at large font scales. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+internal fun QuickFilterChips(
+    quickOnly: Boolean,
+    uncookedOnly: Boolean,
+    onToggleQuick: () -> Unit,
+    onToggleUncooked: () -> Unit,
+) {
+    val quickLabel = stringResource(R.string.filter_quick)
+    val uncookedLabel = stringResource(R.string.filter_uncooked)
+    FlowRow(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        FilterChip(
+            selected = quickOnly,
+            onClick = onToggleQuick,
+            label = { Text(quickLabel) },
+            modifier = Modifier.semantics { contentDescription = quickLabel },
+        )
+        FilterChip(
+            selected = uncookedOnly,
+            onClick = onToggleUncooked,
+            label = { Text(uncookedLabel) },
+            modifier = Modifier.semantics { contentDescription = uncookedLabel },
+        )
+    }
 }
 
 @Composable

@@ -146,6 +146,8 @@
     <string name="toolbar_grid">Grid view</string>
     <string name="toolbar_list">List view</string>
     <string name="toolbar_favorites">Favourites only</string>
+    <string name="filter_quick">Under 30 min</string>
+    <string name="filter_uncooked">Not cooked yet</string>
     <string name="toolbar_sort">Sort</string>
     <string name="sort_recent">Recent</string>
     <string name="sort_az">A–Z</string>

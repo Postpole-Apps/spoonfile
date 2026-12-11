@@ -573,6 +573,70 @@ class RecipeListViewModelTest {
         job.cancel()
     }
 
+    private suspend fun addTimed(
+        title: String,
+        total: Int? = null,
+        prep: Int? = null,
+        cook: Int? = null,
+        cookedAt: Long? = null,
+    ): Long = repo.upsertWithChildren(
+        RecipeEntity(
+            uid = title, title = title, createdAt = 1, updatedAt = 1,
+            totalMinutes = total, prepMinutes = prep, cookMinutes = cook, lastCookedAt = cookedAt,
+        ),
+        emptyList(), emptyList(), emptyList(),
+    )
+
+    @Test
+    fun quickFilter_usesTotalThenPrepPlusCook_andExcludesNoTime() = runTest {
+        addTimed("Q25", total = 25)
+        addTimed("S45", total = 45)
+        addTimed("PC", prep = 10, cook = 15)
+        addTimed("Edge", total = 30)
+        addTimed("NoTime")
+        val job = launchCollect { it.loaded && it.count == 5 }
+        vm.toggleQuick()
+        val s = awaitState { it.quickOnly && it.recipes.size == 3 }
+        assertEquals(setOf("Q25", "PC", "Edge"), s.recipes.map { it.title }.toSet())
+        assertTrue(s.hasActiveFilters)
+        job.cancel()
+    }
+
+    @Test
+    fun uncookedFilter_hidesCookedRecipes_andCombinesWithQuickAndSearch() = runTest {
+        addTimed("Soup", total = 20)
+        addTimed("Stew", total = 20, cookedAt = 5)
+        addTimed("Roast", total = 90)
+        val job = launchCollect { it.loaded && it.count == 3 }
+        vm.toggleUncooked()
+        assertEquals(setOf("Soup", "Roast"), awaitState { it.uncookedOnly && it.recipes.size == 2 }.recipes.map { it.title }.toSet())
+        vm.toggleQuick()
+        assertEquals(listOf("Soup"), awaitState { it.quickOnly && it.recipes.size == 1 }.recipes.map { it.title })
+        vm.setQuery("zzz")
+        assertTrue(awaitState { it.query == "zzz" && it.recipes.isEmpty() }.showNoResults)
+        vm.clearFilters()
+        val cleared = awaitState { it.recipes.size == 3 }
+        assertFalse(cleared.quickOnly || cleared.uncookedOnly || cleared.hasActiveFilters)
+        job.cancel()
+    }
+
+    @Test
+    fun filterChips_logFilterUsedOnlyWhenSwitchedOn() = runTest {
+        vm.toggleQuick()
+        vm.toggleQuick()
+        vm.toggleUncooked()
+        val used = analytics.events.filter { it.first == AnalyticsEvents.FILTER_USED }
+        assertEquals(listOf("quick", "uncooked"), used.map { it.second[AnalyticsParams.TARGET] })
+    }
+
+    @Test
+    fun chipsCountAsActiveFilters() {
+        assertTrue(RecipeListUiState(quickOnly = true).hasActiveFilters)
+        assertTrue(RecipeListUiState(uncookedOnly = true).hasActiveFilters)
+        assertFalse(RecipeListUiState(quickOnly = true, recentlyCooked = emptyList()).showCookAgain)
+        assertFalse(RecipeListUiState(favoritesOnly = true, quickOnly = true).noFavouritesYet)
+    }
+
     /** Room emits on its own threads, so wait (in real time) for the state to settle. */
     private suspend fun awaitState(predicate: (RecipeListUiState) -> Boolean): RecipeListUiState =
         withContext(Dispatchers.Default) { withTimeout(10_000) { vm.state.first(predicate) } }

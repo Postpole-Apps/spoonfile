@@ -7,6 +7,7 @@ import androidx.lifecycle.viewModelScope
 import com.postpole.spoonfile.analytics.Analytics
 import com.postpole.spoonfile.analytics.AnalyticsEvents
 import com.postpole.spoonfile.analytics.AnalyticsParams
+import com.postpole.spoonfile.analytics.FilterTarget
 import com.postpole.spoonfile.analytics.NoOpAnalytics
 import com.postpole.spoonfile.billing.BillingRepository
 import com.postpole.spoonfile.data.MealPlanRepository
@@ -56,6 +57,10 @@ data class TodayPlanItem(val entryId: Long, val recipeId: Long, val title: Strin
 data class RecipeListUiState(
     val query: String = "",
     val favoritesOnly: Boolean = false,
+    /** "Under 30 min" filter. */
+    val quickOnly: Boolean = false,
+    /** "Not cooked yet" filter. */
+    val uncookedOnly: Boolean = false,
     val sort: RecipeSort = RecipeSort.RECENT,
     val grid: Boolean = false,
     val selectedCategoryId: Long? = null,
@@ -75,7 +80,7 @@ data class RecipeListUiState(
 
     /** The Pro-only Today's plan card; hidden while searching or filtering so results start at the top. */
     val showTodayPlan: Boolean
-        get() = isPro && todayPlan.isNotEmpty() && query.isBlank() && selectedCategoryId == null && !favoritesOnly
+        get() = isPro && todayPlan.isNotEmpty() && !hasActiveFilters
 
     /** First [RecipeListViewModel.MAX_CATEGORY_TILES] categories; all of them when there are that many or fewer. */
     val visibleCategories: List<CategoryWithCount> get() = categories.take(RecipeListViewModel.MAX_CATEGORY_TILES)
@@ -86,13 +91,15 @@ data class RecipeListUiState(
     val isEmptyLibrary: Boolean get() = loaded && count == 0
 
     /** A search text, the Favourites switch or a category is narrowing the list. */
-    val hasActiveFilters: Boolean get() = query.isNotBlank() || favoritesOnly || selectedCategoryId != null
+    val hasActiveFilters: Boolean
+        get() = query.isNotBlank() || favoritesOnly || selectedCategoryId != null || quickOnly || uncookedOnly
 
     /** Show the no-results block: the library has recipes, the list loaded, and nothing is visible. */
     val showNoResults: Boolean get() = loaded && count > 0 && recipes.isEmpty()
 
     /** Favourites is the only thing narrowing the list. */
-    val noFavouritesYet: Boolean get() = favoritesOnly && query.isBlank() && selectedCategoryId == null
+    val noFavouritesYet: Boolean
+        get() = favoritesOnly && query.isBlank() && selectedCategoryId == null && !quickOnly && !uncookedOnly
 }
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -134,6 +141,8 @@ class RecipeListViewModel @Inject constructor(
     private data class Filters(
         val query: String = "",
         val favoritesOnly: Boolean = false,
+        val quickOnly: Boolean = false,
+        val uncookedOnly: Boolean = false,
         val sort: RecipeSort = RecipeSort.RECENT,
         val grid: Boolean = false,
         val categoryId: Long? = null,
@@ -191,10 +200,12 @@ class RecipeListViewModel @Inject constructor(
         RecipeListUiState(
             query = f.query,
             favoritesOnly = f.favoritesOnly,
+            quickOnly = f.quickOnly,
+            uncookedOnly = f.uncookedOnly,
             sort = f.sort,
             grid = f.grid,
             selectedCategoryId = f.categoryId,
-            recipes = list,
+            recipes = list.filter { (!f.quickOnly || it.isQuick()) && (!f.uncookedOnly || it.lastCookedAt == null) },
             categories = categories,
             count = count,
             isPro = isPro,
@@ -242,9 +253,24 @@ class RecipeListViewModel @Inject constructor(
         viewModelScope.launch { settings.setRecipeGrid(grid) }
     }
 
+    fun toggleQuick() {
+        val on = !filters.value.quickOnly
+        filters.update { it.copy(quickOnly = on) }
+        if (on) analytics.logEvent(AnalyticsEvents.FILTER_USED, mapOf(AnalyticsParams.TARGET to FilterTarget.QUICK))
+    }
+
+    fun toggleUncooked() {
+        val on = !filters.value.uncookedOnly
+        filters.update { it.copy(uncookedOnly = on) }
+        if (on) analytics.logEvent(AnalyticsEvents.FILTER_USED, mapOf(AnalyticsParams.TARGET to FilterTarget.UNCOOKED))
+    }
+
+    /** Clears the search text, the Favourites, Quick and Not-cooked-yet switches and the category. Sort and List/Grid are kept. */
+    fun clearFilters() = filters.update {
+        it.copy(query = "", favoritesOnly = false, categoryId = null, quickOnly = false, uncookedOnly = false)
+    }
+
     /** Tapping the selected category again clears the filter. */
-    /** Clears the search text, the Favourites switch and the category. Sort and List/Grid are kept. */
-    fun clearFilters() = filters.update { it.copy(query = "", favoritesOnly = false, categoryId = null) }
 
     fun selectCategory(id: Long?) = filters.update { it.copy(categoryId = if (it.categoryId == id) null else id) }
 
@@ -272,5 +298,13 @@ class RecipeListViewModel @Inject constructor(
         const val MAX_CATEGORY_TILES = 6
         const val COOK_AGAIN_MIN = 3
         const val COOK_AGAIN_MAX = 8
+        const val QUICK_MAX_MINUTES = 30
     }
 }
+
+/** Total time, or prep + cook when the total is missing; null when no time is known (never guessed). */
+internal fun RecipeEntity.effectiveMinutes(): Int? =
+    totalMinutes ?: if (prepMinutes == null && cookMinutes == null) null else (prepMinutes ?: 0) + (cookMinutes ?: 0)
+
+internal fun RecipeEntity.isQuick(): Boolean =
+    effectiveMinutes()?.let { it <= RecipeListViewModel.QUICK_MAX_MINUTES } == true
