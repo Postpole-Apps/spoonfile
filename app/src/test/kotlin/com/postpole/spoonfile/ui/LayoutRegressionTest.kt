@@ -272,6 +272,27 @@ class LayoutRegressionTest {
         assertTrue("text size control stays at least 48dp wide", control.boundsInRoot.width >= minPx)
     }
 
+    @Config(sdk = [34], qualifiers = "w840dp-h900dp-xhdpi")
+    @Test fun cookMode_wide_stepAndButtonsShowAtFontScale2() {
+        val details = RecipeWithDetails(sampleRecipe, emptyList(), emptyList(), emptyList())
+        val pages = listOf(CookPage(1, "Whisk the eggs", null), CookPage(2, "Fold in the ricotta", null))
+        rule.mainClock.autoAdvance = true
+        withFontScale(2.0f) {
+            Box(Modifier.size(width = 840.dp, height = 900.dp)) {
+                CookPager(details, pages, 1.0, Color.White, Color.Black, {}, {}, { _, _ -> }, {})
+            }
+        }
+        rule.onNodeWithText("Whisk the eggs").assertIsDisplayed()
+        listOf(R.string.cook_next, R.string.cook_back).forEach { res ->
+            val node = rule.onNodeWithText(context.getString(res)).assertIsDisplayed().fetchSemanticsNode()
+            assertInsideScreen(node, context.getString(res))
+            val layout = layoutOf(node)
+            assertFalse("button label must not be ellipsized", (0 until layout.lineCount).any { layout.isLineEllipsized(it) })
+        }
+        val size = context.getString(R.string.cook_text_size_cd, context.getString(R.string.cook_text_size_normal))
+        assertInsideScreen(rule.onNodeWithContentDescription(size).assertIsDisplayed().fetchSemanticsNode(), "text size control")
+    }
+
     @Config(sdk = [34], qualifiers = "w360dp-h800dp-xhdpi")
     @Test fun shoppingItemRow_checkboxAndTextShowAtFontScale2() {
         val item = ShoppingItemEntity(id = 1, text = "2 cups all-purpose flour, sifted", createdAt = 0)
