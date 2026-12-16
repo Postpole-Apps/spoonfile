@@ -53,7 +53,7 @@ object JsonLdRecipeParser {
                 .flatMap { it.split(',') }.map(::cleanInline).filter { it.isNotEmpty() }
                 .distinctBy { it.lowercase() }.take(MAX_CATEGORIES),
             nutritionText = nutrition(recipe.opt("nutrition")),
-        )
+        ).capped()
     }
 
     // ---- JSON-LD discovery ----
@@ -67,6 +67,9 @@ object JsonLdRecipeParser {
                 else -> null
             }
         } catch (_: JSONException) {
+            null
+        } catch (_: StackOverflowError) {
+            // Absurdly deep nesting in a hostile block: skip it like any other malformed JSON.
             null
         }
     }
