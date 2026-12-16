@@ -272,6 +272,25 @@ class LayoutRegressionTest {
         assertTrue("text size control stays at least 48dp wide", control.boundsInRoot.width >= minPx)
     }
 
+    @Config(sdk = [34], qualifiers = "w840dp-h900dp-xhdpi")
+    @Test fun cookMode_wide_stepAndButtonsShowAtFontScale2() {
+        val details = RecipeWithDetails(sampleRecipe, emptyList(), emptyList(), emptyList())
+        val longStep = (1..20).joinToString(" ") { "Stir gently until the sauce thickens." }
+        val pages = listOf(CookPage(1, longStep, null), CookPage(2, "Fold in the ricotta", null))
+        rule.mainClock.autoAdvance = true
+        withFontScale(2.0f) {
+            Box(Modifier.size(width = 840.dp, height = 900.dp)) {
+                CookPager(details, pages, 1.0, Color.White, Color.Black, {}, {}, { _, _ -> }, {})
+            }
+        }
+        listOf(R.string.cook_next, R.string.cook_ingredients, R.string.cook_back).forEach { res ->
+            val node = rule.onNodeWithText(context.getString(res)).assertIsDisplayed().fetchSemanticsNode()
+            assertInsideScreen(node, context.getString(res))
+        }
+        val size = context.getString(R.string.cook_text_size_cd, context.getString(R.string.cook_text_size_normal))
+        rule.onNodeWithContentDescription(size).assertIsDisplayed()
+    }
+
     @Config(sdk = [34], qualifiers = "w360dp-h800dp-xhdpi")
     @Test fun shoppingItemRow_checkboxAndTextShowAtFontScale2() {
         val item = ShoppingItemEntity(id = 1, text = "2 cups all-purpose flour, sifted", createdAt = 0)

@@ -75,6 +75,9 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.postpole.spoonfile.R
 import com.postpole.spoonfile.data.IngredientEntity
 import com.postpole.spoonfile.data.RecipeEntity
+import com.postpole.spoonfile.data.StepEntity
+import com.postpole.spoonfile.ui.isWideLayout
+import androidx.compose.ui.platform.testTag
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.SnackbarResult
@@ -366,6 +369,7 @@ internal fun DetailContent(state: RecipeDetailUiState, viewModel: RecipeDetailVi
     val recipe = details.recipe
     val uriHandler = LocalUriHandler.current
     val scale = state.scale
+    val wide = isWideLayout()
     LazyColumn(
         Modifier.fillMaxSize(),
         // Bottom room so every ingredient and step can scroll clear of the toolbar and fade.
@@ -414,50 +418,43 @@ internal fun DetailContent(state: RecipeDetailUiState, viewModel: RecipeDetailVi
                 )
             }
         }
-        if (details.ingredients.isNotEmpty()) {
-            item { Text(stringResource(R.string.detail_ingredients), style = MaterialTheme.typography.titleLarge) }
-            // Every ingredient in full: no maxLines, no ellipsis, no "show more". Long lines wrap.
-            items(details.ingredients, key = { "i${it.id}" }) { ingredient ->
-                if (ingredient.isHeader) {
-                    Text(
-                        ingredient.text,
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.padding(top = 8.dp),
-                    )
-                } else {
-                    Text(state.ingredientLine(ingredient.text), style = MaterialTheme.typography.bodyLarge)
-                }
-            }
-        }
-        if (details.steps.isNotEmpty()) {
-            item { Text(stringResource(R.string.detail_steps), style = MaterialTheme.typography.titleLarge) }
-            val numbers = stepNumbers(details.steps.map { it.isHeader })
-            items(details.steps.size, key = { "s${details.steps[it].id}" }) { index ->
-                val step = details.steps[index]
-                if (step.isHeader) {
-                    Text(
-                        step.text,
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.padding(top = 8.dp),
-                    )
-                } else {
-                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        Surface(
-                            shape = SpoonfilePolygons.stepNumber,
-                            color = MaterialTheme.colorScheme.primaryContainer,
-                            contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                            modifier = Modifier.size(36.dp),
-                        ) {
-                            Box(contentAlignment = Alignment.Center) {
-                                Text(numbers[index].toString(), style = MaterialTheme.typography.labelLarge)
+        if (wide) {
+            if (details.ingredients.isNotEmpty() || details.steps.isNotEmpty()) {
+                item {
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(24.dp)) {
+                        if (details.ingredients.isNotEmpty()) {
+                            Column(
+                                Modifier.weight(2f).testTag(DETAIL_INGREDIENTS_COLUMN),
+                                verticalArrangement = Arrangement.spacedBy(12.dp),
+                            ) {
+                                Text(stringResource(R.string.detail_ingredients), style = MaterialTheme.typography.titleLarge)
+                                details.ingredients.forEach { IngredientItem(it, state) }
                             }
                         }
-                        Text(step.text, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+                        if (details.steps.isNotEmpty()) {
+                            Column(
+                                Modifier.weight(3f).testTag(DETAIL_STEPS_COLUMN),
+                                verticalArrangement = Arrangement.spacedBy(12.dp),
+                            ) {
+                                Text(stringResource(R.string.detail_steps), style = MaterialTheme.typography.titleLarge)
+                                val numbers = stepNumbers(details.steps.map { it.isHeader })
+                                details.steps.forEachIndexed { index, step -> StepItem(step, numbers[index]) }
+                            }
+                        }
                     }
+                }
+            }
+        } else {
+            if (details.ingredients.isNotEmpty()) {
+                item { Text(stringResource(R.string.detail_ingredients), style = MaterialTheme.typography.titleLarge) }
+                // Every ingredient in full: no maxLines, no ellipsis, no "show more". Long lines wrap.
+                items(details.ingredients, key = { "i${it.id}" }) { ingredient -> IngredientItem(ingredient, state) }
+            }
+            if (details.steps.isNotEmpty()) {
+                item { Text(stringResource(R.string.detail_steps), style = MaterialTheme.typography.titleLarge) }
+                val numbers = stepNumbers(details.steps.map { it.isHeader })
+                items(details.steps.size, key = { "s${details.steps[it].id}" }) { index ->
+                    StepItem(details.steps[index], numbers[index])
                 }
             }
         }
@@ -468,6 +465,51 @@ internal fun DetailContent(state: RecipeDetailUiState, viewModel: RecipeDetailVi
         recipe.nutritionText?.let { nutrition ->
             item { Text(stringResource(R.string.detail_nutrition), style = MaterialTheme.typography.titleLarge) }
             item { Text(nutrition, style = MaterialTheme.typography.bodyLarge) }
+        }
+    }
+}
+
+internal const val DETAIL_INGREDIENTS_COLUMN = "detail_ingredients_column"
+internal const val DETAIL_STEPS_COLUMN = "detail_steps_column"
+
+@Composable
+private fun IngredientItem(ingredient: IngredientEntity, state: RecipeDetailUiState) {
+    if (ingredient.isHeader) {
+        Text(
+            ingredient.text,
+            style = MaterialTheme.typography.titleMedium,
+            fontWeight = FontWeight.Bold,
+            color = MaterialTheme.colorScheme.primary,
+            modifier = Modifier.padding(top = 8.dp),
+        )
+    } else {
+        Text(state.ingredientLine(ingredient.text), style = MaterialTheme.typography.bodyLarge)
+    }
+}
+
+@Composable
+private fun StepItem(step: StepEntity, number: Int) {
+    if (step.isHeader) {
+        Text(
+            step.text,
+            style = MaterialTheme.typography.titleMedium,
+            fontWeight = FontWeight.Bold,
+            color = MaterialTheme.colorScheme.primary,
+            modifier = Modifier.padding(top = 8.dp),
+        )
+    } else {
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Surface(
+                shape = SpoonfilePolygons.stepNumber,
+                color = MaterialTheme.colorScheme.primaryContainer,
+                contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                modifier = Modifier.size(36.dp),
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Text(number.toString(), style = MaterialTheme.typography.labelLarge)
+                }
+            }
+            Text(step.text, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
         }
     }
 }

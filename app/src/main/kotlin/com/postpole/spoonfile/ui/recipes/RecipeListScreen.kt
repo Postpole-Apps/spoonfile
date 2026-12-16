@@ -367,7 +367,12 @@ private fun RecipeGrid(
 ) {
     val full: LazyGridItemSpanScope.() -> GridItemSpan = { GridItemSpan(maxLineSpan) }
     LazyVerticalGrid(
-        columns = GridCells.Fixed(if (state.grid) 2 else 1),
+        columns = when {
+            // Phones keep the fixed columns; wide screens fill their width.
+            !com.postpole.spoonfile.ui.isWideLayout() -> GridCells.Fixed(if (state.grid) 2 else 1)
+            state.grid -> GridCells.Adaptive(180.dp)
+            else -> GridCells.Adaptive(360.dp)
+        },
         modifier = Modifier.fillMaxSize(),
         // Room so the last rows can scroll clear of the floating toolbar and its fade.
         contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 170.dp),

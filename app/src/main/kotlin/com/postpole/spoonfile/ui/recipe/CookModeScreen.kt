@@ -81,6 +81,12 @@ import com.postpole.spoonfile.data.RecipeWithDetails
 import com.postpole.spoonfile.domain.CookTextSize
 import com.postpole.spoonfile.domain.QuantityScaler
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.unit.Dp
+import com.postpole.spoonfile.ui.isWideLayout
 import androidx.compose.ui.platform.LocalDensity
 import com.postpole.spoonfile.domain.UnitConverter
 import com.postpole.spoonfile.domain.UnitSystem
@@ -185,6 +191,7 @@ internal fun CookPager(
     onTextSizeChange: (CookTextSize) -> Unit = {},
 ) {
     val textFactor = CookTextSize.effectiveMultiplier(LocalDensity.current.fontScale, textSize)
+    val wide = isWideLayout()
     val pagerState = rememberPagerState { pages.size }
     val scope = rememberCoroutineScope()
     var showIngredients by rememberSaveable { mutableStateOf(false) }
@@ -223,31 +230,71 @@ internal fun CookPager(
             modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp).semantics { contentDescription = progressCd },
         )
 
-        HorizontalPager(state = pagerState, modifier = Modifier.weight(1f)) { index ->
-            val item = pages[index]
-            Column(
-                Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(vertical = 16.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(20.dp),
-            ) {
-                Surface(
-                    shape = SpoonfilePolygons.stepNumber,
-                    color = content,
-                    contentColor = background,
-                    modifier = Modifier.size(120.dp),
+        // On wide screens the ingredients are a side panel next to the step; on phones they are a bottom sheet.
+        Row(Modifier.weight(1f).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+            HorizontalPager(state = pagerState, modifier = Modifier.weight(1f).fillMaxHeight()) { index ->
+                val item = pages[index]
+                Column(
+                    Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(vertical = 16.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(20.dp),
                 ) {
-                    Box(contentAlignment = Alignment.Center) {
-                        Text(item.number.toString(), style = SpoonfileText.cookStepNumber)
+                    Surface(
+                        shape = SpoonfilePolygons.stepNumber,
+                        color = content,
+                        contentColor = background,
+                        modifier = Modifier.size(120.dp),
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Text(item.number.toString(), style = SpoonfileText.cookStepNumber)
+                        }
+                    }
+                    item.section?.let {
+                        Text(it, style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center)
+                    }
+                    // The whole step is always shown; long steps scroll. A readable line length on wide screens.
+                    Text(
+                        item.text,
+                        fontSize = 31.sp * textFactor,
+                        lineHeight = 40.sp * textFactor,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.widthIn(max = COOK_TEXT_MAX_WIDTH),
+                    )
+                }
+            }
+            if (wide && showIngredients) {
+                Surface(
+                    shape = RoundedCornerShape(24.dp),
+                    color = content.copy(alpha = 0.08f),
+                    contentColor = content,
+                    modifier = Modifier.width(COOK_SIDE_PANEL_WIDTH).fillMaxHeight().testTag(COOK_INGREDIENTS_PANEL),
+                ) {
+                    Column {
+                        Text(
+                            stringResource(R.string.cook_ingredients),
+                            style = MaterialTheme.typography.headlineSmall,
+                            modifier = Modifier.padding(horizontal = 20.dp, vertical = 12.dp),
+                        )
+                        CookIngredientsList(
+                            ingredients = details.ingredients,
+                            scale = scale,
+                            checkedIds = checkedIds,
+                            onToggle = { id, checked -> checkedIds = if (checked) checkedIds + id else checkedIds - id },
+                            units = units,
+                            textSize = textSize,
+                            horizontalPadding = 20.dp,
+                            headerColor = content,
+                            textColor = content,
+                            checkedTextColor = content.copy(alpha = 0.6f),
+                        )
                     }
                 }
-                item.section?.let {
-                    Text(it, style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center)
-                }
-                // The whole step is always shown; long steps scroll.
-                Text(item.text, fontSize = 31.sp * textFactor, lineHeight = 40.sp * textFactor, textAlign = TextAlign.Center)
             }
         }
 
+        Column(
+            Modifier.widthIn(max = COOK_CONTROLS_MAX_WIDTH).fillMaxWidth().align(Alignment.CenterHorizontally),
+        ) {
         CookTimerSection(
             timer = timer,
             onTimerChange = { timer = it },
@@ -265,7 +312,7 @@ internal fun CookPager(
                 enabled = page > 0,
                 modifier = Modifier.heightIn(min = 56.dp).weight(1f),
             ) { Text(stringResource(R.string.cook_back), color = content.copy(alpha = if (page > 0) 1f else 0.4f)) }
-            TextButton(onClick = { showIngredients = true }, modifier = Modifier.heightIn(min = 56.dp)) {
+            TextButton(onClick = { showIngredients = if (wide) !showIngredients else true }, modifier = Modifier.heightIn(min = 56.dp)) {
                 Text(stringResource(R.string.cook_ingredients), color = content)
             }
             Button(
@@ -274,6 +321,7 @@ internal fun CookPager(
                 onClick = { if (last) scope.launch { onCompleted(); showFeedback = true } else scope.launch { pagerState.animateScrollToPage(page + 1) } },
                 modifier = Modifier.heightIn(min = 56.dp).weight(1f),
             ) { Text(stringResource(if (last) R.string.cook_done else R.string.cook_next)) }
+        }
         }
     }
 
@@ -285,7 +333,7 @@ internal fun CookPager(
         )
     }
 
-    if (showIngredients) {
+    if (showIngredients && !wide) {
         CookIngredientsSheet(
             ingredients = details.ingredients,
             scale = scale,
@@ -327,8 +375,6 @@ internal fun CookIngredientsSheet(
     units: UnitSystem = UnitSystem.AS_WRITTEN,
     textSize: CookTextSize = CookTextSize.NORMAL,
 ) {
-    val textFactor = CookTextSize.effectiveMultiplier(LocalDensity.current.fontScale, textSize)
-    val bodyStyle = MaterialTheme.typography.bodyLarge
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
@@ -338,46 +384,69 @@ internal fun CookIngredientsSheet(
             style = MaterialTheme.typography.headlineSmall,
             modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp),
         )
-        // Every ingredient, in full.
-        LazyColumn(
-            contentPadding = PaddingValues(horizontal = 24.dp, vertical = 8.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
-        ) {
-            items(ingredients, key = { it.id }) { ingredient ->
-                if (ingredient.isHeader) {
-                    Text(
-                        ingredient.text,
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.primary,
-                    )
-                } else {
-                    val checked = ingredient.id in checkedIds
-                    Row(
-                        Modifier
-                            .fillMaxWidth()
-                            .heightIn(min = 48.dp)
-                            .toggleable(value = checked, role = Role.Checkbox) { onToggle(ingredient.id, it) },
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        // The row is the single toggle target, so the checkbox itself has no handler.
-                        Checkbox(checked = checked, onCheckedChange = null)
-                        Text(
-                            UnitConverter.convert(QuantityScaler.scale(ingredient.text, scale), units),
-                            style = bodyStyle,
-                            fontSize = bodyStyle.fontSize * textFactor,
-                            lineHeight = bodyStyle.lineHeight * textFactor,
-                            textDecoration = if (checked) TextDecoration.LineThrough else TextDecoration.None,
-                            color = if (checked) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface,
-                            modifier = Modifier.padding(start = 12.dp),
-                        )
-                    }
-                }
-            }
-            item { Spacer(Modifier.height(24.dp)) }
-        }
+        CookIngredientsList(ingredients, scale, checkedIds, onToggle, units, textSize)
     }
 }
+
+/** Every ingredient, in full: headers as plain text, other lines as checkbox rows. Shared by the sheet and the side panel. */
+@Composable
+internal fun CookIngredientsList(
+    ingredients: List<IngredientEntity>,
+    scale: Double,
+    checkedIds: Set<Long>,
+    onToggle: (id: Long, checked: Boolean) -> Unit,
+    units: UnitSystem = UnitSystem.AS_WRITTEN,
+    textSize: CookTextSize = CookTextSize.NORMAL,
+    horizontalPadding: Dp = 24.dp,
+    headerColor: Color = MaterialTheme.colorScheme.primary,
+    textColor: Color = MaterialTheme.colorScheme.onSurface,
+    checkedTextColor: Color = MaterialTheme.colorScheme.onSurfaceVariant,
+) {
+    val textFactor = CookTextSize.effectiveMultiplier(LocalDensity.current.fontScale, textSize)
+    val bodyStyle = MaterialTheme.typography.bodyLarge
+    LazyColumn(
+        contentPadding = PaddingValues(horizontal = horizontalPadding, vertical = 8.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        items(ingredients, key = { it.id }) { ingredient ->
+            if (ingredient.isHeader) {
+                Text(
+                    ingredient.text,
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
+                    color = headerColor,
+                )
+            } else {
+                val checked = ingredient.id in checkedIds
+                Row(
+                    Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 48.dp)
+                        .toggleable(value = checked, role = Role.Checkbox) { onToggle(ingredient.id, it) },
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    // The row is the single toggle target, so the checkbox itself has no handler.
+                    Checkbox(checked = checked, onCheckedChange = null)
+                    Text(
+                        UnitConverter.convert(QuantityScaler.scale(ingredient.text, scale), units),
+                        style = bodyStyle,
+                        fontSize = bodyStyle.fontSize * textFactor,
+                        lineHeight = bodyStyle.lineHeight * textFactor,
+                        textDecoration = if (checked) TextDecoration.LineThrough else TextDecoration.None,
+                        color = if (checked) checkedTextColor else textColor,
+                        modifier = Modifier.padding(start = 12.dp),
+                    )
+                }
+            }
+        }
+        item { Spacer(Modifier.height(24.dp)) }
+    }
+}
+
+private val COOK_TEXT_MAX_WIDTH = 640.dp
+private val COOK_CONTROLS_MAX_WIDTH = 720.dp
+private val COOK_SIDE_PANEL_WIDTH = 320.dp
+internal const val COOK_INGREDIENTS_PANEL = "cook_ingredients_panel"
 
 /**
  * "How did it go?" after the last step: optional star rating and a note for next time. Each way out calls
