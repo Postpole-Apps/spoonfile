@@ -463,6 +463,22 @@ class RecipeListViewModelTest {
         )
     }
 
+    @Test
+    fun onEmptyStateAction_logsOneTargetPerButtonAndNothingElse() = runTest {
+        listOf(AddAction.PASTE_LINK, AddAction.SCAN_PAGE, AddAction.IMPORT_FILE, AddAction.TYPE_IT_IN).forEach {
+            vm.onEmptyStateAction(it)
+        }
+        withContext(Dispatchers.Default) {
+            withTimeout(10_000) { while (analytics.events.size < 4) delay(20) }
+        }
+        assertEquals(
+            listOf("link", "scan", "paprika", "manual").map {
+                AnalyticsEvents.EMPTY_STATE_ACTION to mapOf<String, Any>(AnalyticsParams.TARGET to it)
+            },
+            analytics.events.toList(),
+        )
+    }
+
     private val settings get() = SettingsRepository(dataStore)
 
     private suspend fun awaitStoredSort(sort: RecipeSort) {

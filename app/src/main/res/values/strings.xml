@@ -163,9 +163,11 @@
     <string name="detail_last_cooked_yesterday">Last cooked yesterday</string>
     <string name="fab_add_recipe">Add a recipe</string>
     <string name="empty_title">No recipes yet</string>
-    <string name="empty_paste_link">Paste link</string>
-    <string name="empty_scan">Scan a page</string>
-    <string name="empty_import_file">Import recipe file</string>
+    <string name="empty_paste_link">Import from a link</string>
+    <string name="empty_scan">Scan a recipe</string>
+    <string name="empty_import_file">Import a recipe file</string>
+    <string name="empty_write_own">Write your own</string>
+    <string name="empty_privacy">Your recipes stay on this device.</string>
     <string name="chrome_share_tip">Tip: in Chrome tap Share → Spoonfile</string>
 
     <!-- Add sheet -->

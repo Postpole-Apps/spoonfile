@@ -69,6 +69,9 @@ object AnalyticsEvents {
     /** The top-bar "N of 75 recipes" counter was tapped. No params; the Pro view it opens carries TRIGGER `pro_meter`. */
     const val PRO_METER_TAP = "pro_meter_tap"
 
+    /** A button on the first-run Recipes empty state was tapped. [AnalyticsParams.TARGET] is an [EmptyStateTarget] value. */
+    const val EMPTY_STATE_ACTION = "empty_state_action"
+
     /** Cook feedback sheet saved something. [AnalyticsParams.FIELDS] is a [CookFeedbackFields] value. */
     const val COOK_FEEDBACK_SAVED = "cook_feedback_saved"
 
@@ -162,6 +165,14 @@ object TodayPlanTarget {
     const val RECIPE = "recipe"
     const val COOK = "cook"
     const val WEEK = "week"
+}
+
+/** Values for [AnalyticsParams.TARGET] on `empty_state_action`. */
+object EmptyStateTarget {
+    const val LINK = "link"
+    const val SCAN = "scan"
+    const val PAPRIKA = "paprika"
+    const val MANUAL = "manual"
 }
 
 /** Values for [AnalyticsParams.TARGET] on `filter_used`. */

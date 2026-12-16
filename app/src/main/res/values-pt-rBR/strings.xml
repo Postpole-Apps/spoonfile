@@ -168,9 +168,11 @@
     <string name="detail_last_cooked_yesterday">Preparado ontem</string>
     <string name="fab_add_recipe">Adicionar uma receita</string>
     <string name="empty_title">Nenhuma receita ainda</string>
-    <string name="empty_paste_link">Colar link</string>
-    <string name="empty_scan">Digitalizar uma página</string>
+    <string name="empty_paste_link">Importar de um link</string>
+    <string name="empty_scan">Digitalizar uma receita</string>
     <string name="empty_import_file">Importar arquivo de receitas</string>
+    <string name="empty_write_own">Escreva a sua</string>
+    <string name="empty_privacy">Suas receitas ficam neste dispositivo.</string>
     <string name="chrome_share_tip">Dica: no Chrome, toque em Compartilhar → Spoonfile</string>
 
     <!-- Add sheet -->
