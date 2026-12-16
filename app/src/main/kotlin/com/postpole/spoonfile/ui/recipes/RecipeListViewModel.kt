@@ -7,6 +7,7 @@ import androidx.lifecycle.viewModelScope
 import com.postpole.spoonfile.analytics.Analytics
 import com.postpole.spoonfile.analytics.AnalyticsEvents
 import com.postpole.spoonfile.analytics.AnalyticsParams
+import com.postpole.spoonfile.analytics.EmptyStateTarget
 import com.postpole.spoonfile.analytics.FilterTarget
 import com.postpole.spoonfile.analytics.NoOpAnalytics
 import com.postpole.spoonfile.billing.BillingRepository
@@ -294,6 +295,18 @@ class RecipeListViewModel @Inject constructor(
     /** A row in the Add sheet (or an empty-state button). Anything that creates a recipe respects the cap. */
     fun onAddAction(action: AddAction) {
         if (state.value.canAdd) _events.trySend(RecipeListEvent.Start(action)) else openProFromCap()
+    }
+
+    /** A first-run empty-state button: logs `empty_state_action` (target only, no user data), then starts [action]. */
+    fun onEmptyStateAction(action: AddAction) {
+        val target = when (action) {
+            AddAction.PASTE_LINK -> EmptyStateTarget.LINK
+            AddAction.SCAN_PAGE -> EmptyStateTarget.SCAN
+            AddAction.IMPORT_FILE -> EmptyStateTarget.PAPRIKA
+            AddAction.TYPE_IT_IN -> EmptyStateTarget.MANUAL
+        }
+        analytics.logEvent(AnalyticsEvents.EMPTY_STATE_ACTION, mapOf(AnalyticsParams.TARGET to target))
+        onAddAction(action)
     }
 
     /** The top-bar counter was tapped: logs the tap; the screen then opens Pro with [METER_TRIGGER]. */

@@ -41,6 +41,8 @@ import com.postpole.spoonfile.ui.importer.RoleGroup
 import com.postpole.spoonfile.ui.importer.labelRes
 import com.postpole.spoonfile.ui.recipes.AddRecipeSheetContent
 import com.postpole.spoonfile.ui.recipes.CategoryTile
+import com.postpole.spoonfile.ui.recipes.EmptyState
+import androidx.compose.ui.test.performScrollTo
 import com.postpole.spoonfile.ui.theme.SpoonfilePolygons
 import com.postpole.spoonfile.ui.theme.SpoonfileTheme
 import java.util.Locale
@@ -195,6 +197,23 @@ class LayoutRegressionTest {
             Box(Modifier.size(width = 360.dp, height = 600.dp)) { RecipeRow(sampleRecipe, { _, _ -> null }, {}) }
         }
         assertTitleComplete("Lemon ricotta pancakes")
+    }
+
+    @Config(sdk = [34], qualifiers = "w360dp-h800dp-xhdpi")
+    @Test fun emptyState_actionsAndPrivacyLineShowAtFontScale2() {
+        withFontScale(2.0f) {
+            Box(Modifier.size(width = 360.dp, height = 800.dp)) { EmptyState({}, {}, {}, {}) }
+        }
+        // The column scrolls, so a label that is lower down is reached by scrolling to it, and must never be clipped sideways.
+        listOf(R.string.empty_paste_link, R.string.empty_scan, R.string.empty_import_file, R.string.empty_write_own).forEach { res ->
+            val text = context.getString(res)
+            rule.onNodeWithText(text).performScrollTo().assertIsDisplayed()
+            val node = rule.onNodeWithText(text).fetchSemanticsNode()
+            assertInsideScreen(node, text)
+            val layout = layoutOf(node)
+            assertFalse("'$text' must not be ellipsized", (0 until layout.lineCount).any { layout.isLineEllipsized(it) })
+        }
+        rule.onNodeWithText(context.getString(R.string.empty_privacy)).performScrollTo().assertIsDisplayed()
     }
 
     @Config(sdk = [34], qualifiers = "w360dp-h800dp-xhdpi")

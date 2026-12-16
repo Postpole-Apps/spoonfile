@@ -4,6 +4,7 @@ import androidx.annotation.StringRes
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -232,9 +233,10 @@ fun RecipeListScreen(
             val body = recipesBody(state.loaded, state.isEmptyLibrary)
             if (body == RecipesBody.EMPTY) {
                 EmptyState(
-                    onPasteLink = { viewModel.onAddAction(AddAction.PASTE_LINK) },
-                    onScan = { viewModel.onAddAction(AddAction.SCAN_PAGE) },
-                    onImport = { viewModel.onAddAction(AddAction.IMPORT_FILE) },
+                    onPasteLink = { viewModel.onEmptyStateAction(AddAction.PASTE_LINK) },
+                    onScan = { viewModel.onEmptyStateAction(AddAction.SCAN_PAGE) },
+                    onImport = { viewModel.onEmptyStateAction(AddAction.IMPORT_FILE) },
+                    onWriteOwn = { viewModel.onEmptyStateAction(AddAction.TYPE_IT_IN) },
                 )
             } else if (body == RecipesBody.LIST) {
                 RecipeGrid(
@@ -812,10 +814,18 @@ internal fun recipesBody(loaded: Boolean, isEmptyLibrary: Boolean): RecipesBody 
     else -> RecipesBody.LIST
 }
 
+/**
+ * First-run state: zero recipes. Four big actions (each opens an existing flow) and a privacy line.
+ * Scrolls so nothing clips at large font scales. Free for everyone; never mentions Pro or the limit.
+ */
 @Composable
-private fun EmptyState(onPasteLink: () -> Unit, onScan: () -> Unit, onImport: () -> Unit) {
+internal fun EmptyState(onPasteLink: () -> Unit, onScan: () -> Unit, onImport: () -> Unit, onWriteOwn: () -> Unit) {
     Column(
-        Modifier.fillMaxSize().padding(24.dp).padding(bottom = 120.dp),
+        Modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(24.dp)
+            .padding(bottom = 120.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically),
     ) {
@@ -823,14 +833,16 @@ private fun EmptyState(onPasteLink: () -> Unit, onScan: () -> Unit, onImport: ()
             stringResource(R.string.empty_title),
             style = MaterialTheme.typography.displaySmall,
             textAlign = TextAlign.Center,
+            modifier = Modifier.semantics { heading() },
         )
         Spacer(Modifier.height(8.dp))
         BigButton(stringResource(R.string.empty_paste_link), onPasteLink)
         BigButton(stringResource(R.string.empty_scan), onScan)
         BigButton(stringResource(R.string.empty_import_file), onImport)
+        BigButton(stringResource(R.string.empty_write_own), onWriteOwn)
         Spacer(Modifier.height(8.dp))
         Text(
-            stringResource(R.string.chrome_share_tip),
+            stringResource(R.string.empty_privacy),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center,
@@ -840,8 +852,9 @@ private fun EmptyState(onPasteLink: () -> Unit, onScan: () -> Unit, onImport: ()
 
 @Composable
 private fun BigButton(label: String, onClick: () -> Unit) {
-    FilledTonalButton(onClick = onClick, modifier = Modifier.fillMaxWidth().height(64.dp)) {
-        Text(label, style = MaterialTheme.typography.titleMedium)
+    // Grows with the font scale instead of clipping the label; the visible label is the accessible name.
+    FilledTonalButton(onClick = onClick, modifier = Modifier.fillMaxWidth().heightIn(min = 64.dp)) {
+        Text(label, style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center)
     }
 }
 
