@@ -101,6 +101,7 @@ import com.postpole.spoonfile.data.RecipeEntity
 import com.postpole.spoonfile.data.RecipeSort
 import com.postpole.spoonfile.ui.recipe.lastCookedText
 import com.postpole.spoonfile.ui.recipe.BottomFade
+import com.postpole.spoonfile.ui.recipe.isWideLayout
 import com.postpole.spoonfile.ui.recipe.RecipePhoto
 import com.postpole.spoonfile.ui.recipe.connectedShape
 import com.postpole.spoonfile.ui.theme.ConnectedGap
@@ -366,8 +367,14 @@ private fun RecipeGrid(
     proCard: ProCardUi?,
 ) {
     val full: LazyGridItemSpanScope.() -> GridItemSpan = { GridItemSpan(maxLineSpan) }
+    val wide = isWideLayout()
     LazyVerticalGrid(
-        columns = GridCells.Fixed(if (state.grid) 2 else 1),
+        // Phones keep 2 / 1 columns; from 600dp up the cells adapt so the grid fills a tablet width.
+        columns = when {
+            !wide -> GridCells.Fixed(if (state.grid) 2 else 1)
+            state.grid -> GridCells.Adaptive(minSize = 170.dp)
+            else -> GridCells.Adaptive(minSize = 360.dp)
+        },
         modifier = Modifier.fillMaxSize(),
         // Room so the last rows can scroll clear of the floating toolbar and its fade.
         contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 170.dp),

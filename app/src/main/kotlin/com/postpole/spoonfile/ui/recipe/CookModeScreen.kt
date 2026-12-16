@@ -26,6 +26,9 @@ import androidx.compose.runtime.saveable.Saver
 import androidx.compose.ui.text.style.TextDecoration
 import com.postpole.spoonfile.data.IngredientEntity
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.width
+import androidx.compose.ui.platform.testTag
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -93,6 +96,10 @@ import com.postpole.spoonfile.ui.theme.CookTextLight
 import com.postpole.spoonfile.ui.theme.SpoonfilePolygons
 import com.postpole.spoonfile.ui.theme.SpoonfileText
 import kotlinx.coroutines.launch
+
+/** Longest line of step text and widest button row on wide screens. */
+private val CookReadableMaxWidth = 640.dp
+private val CookIngredientsPanelWidth = 340.dp
 
 /** One cook-mode page: a step plus the section header (if any) it falls under. */
 internal data class CookPage(val number: Int, val text: String, val section: String?)
@@ -185,6 +192,7 @@ internal fun CookPager(
     onTextSizeChange: (CookTextSize) -> Unit = {},
 ) {
     val textFactor = CookTextSize.effectiveMultiplier(LocalDensity.current.fontScale, textSize)
+    val wide = isWideLayout()
     val pagerState = rememberPagerState { pages.size }
     val scope = rememberCoroutineScope()
     var showIngredients by rememberSaveable { mutableStateOf(false) }
@@ -223,7 +231,14 @@ internal fun CookPager(
             modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp).semantics { contentDescription = progressCd },
         )
 
-        HorizontalPager(state = pagerState, modifier = Modifier.weight(1f)) { index ->
+        // Wide screens: the step column is capped to a readable line length and centered, and the
+        // ingredients live in a side panel instead of the bottom sheet.
+        Row(Modifier.weight(1f).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+        Column(
+            Modifier.weight(1f).fillMaxHeight().testTag(if (wide) "cook_wide" else "cook_narrow"),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+        HorizontalPager(state = pagerState, modifier = Modifier.weight(1f).widthIn(max = CookReadableMaxWidth)) { index ->
             val item = pages[index]
             Column(
                 Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(vertical = 16.dp),
@@ -256,7 +271,7 @@ internal fun CookPager(
         )
 
         Row(
-            Modifier.fillMaxWidth().padding(vertical = 12.dp),
+            Modifier.widthIn(max = CookReadableMaxWidth).fillMaxWidth().padding(vertical = 12.dp),
             horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -265,8 +280,10 @@ internal fun CookPager(
                 enabled = page > 0,
                 modifier = Modifier.heightIn(min = 56.dp).weight(1f),
             ) { Text(stringResource(R.string.cook_back), color = content.copy(alpha = if (page > 0) 1f else 0.4f)) }
-            TextButton(onClick = { showIngredients = true }, modifier = Modifier.heightIn(min = 56.dp)) {
-                Text(stringResource(R.string.cook_ingredients), color = content)
+            if (!wide) {
+                TextButton(onClick = { showIngredients = true }, modifier = Modifier.heightIn(min = 56.dp)) {
+                    Text(stringResource(R.string.cook_ingredients), color = content)
+                }
             }
             Button(
                 // "Done" on the last step is a completion; Exit / back is not. Recorded first, so a cook counts
@@ -274,6 +291,28 @@ internal fun CookPager(
                 onClick = { if (last) scope.launch { onCompleted(); showFeedback = true } else scope.launch { pagerState.animateScrollToPage(page + 1) } },
                 modifier = Modifier.heightIn(min = 56.dp).weight(1f),
             ) { Text(stringResource(if (last) R.string.cook_done else R.string.cook_next)) }
+        }
+        }
+        if (wide) {
+            Surface(
+                shape = MaterialTheme.shapes.extraLarge,
+                color = MaterialTheme.colorScheme.surfaceContainer,
+                modifier = Modifier.width(CookIngredientsPanelWidth).fillMaxHeight().padding(bottom = 12.dp).testTag("cook_ingredients_panel"),
+            ) {
+                Column {
+                    Text(
+                        stringResource(R.string.cook_ingredients),
+                        style = MaterialTheme.typography.headlineSmall,
+                        modifier = Modifier.padding(start = 24.dp, end = 24.dp, top = 16.dp),
+                    )
+                    CookIngredientsList(
+                        details.ingredients, scale, checkedIds,
+                        { id, checked -> checkedIds = if (checked) checkedIds + id else checkedIds - id },
+                        Modifier.weight(1f), units, textSize,
+                    )
+                }
+            }
+        }
         }
     }
 
@@ -285,7 +324,7 @@ internal fun CookPager(
         )
     }
 
-    if (showIngredients) {
+    if (showIngredients && !wide) {
         CookIngredientsSheet(
             ingredients = details.ingredients,
             scale = scale,
@@ -327,8 +366,6 @@ internal fun CookIngredientsSheet(
     units: UnitSystem = UnitSystem.AS_WRITTEN,
     textSize: CookTextSize = CookTextSize.NORMAL,
 ) {
-    val textFactor = CookTextSize.effectiveMultiplier(LocalDensity.current.fontScale, textSize)
-    val bodyStyle = MaterialTheme.typography.bodyLarge
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
@@ -338,8 +375,27 @@ internal fun CookIngredientsSheet(
             style = MaterialTheme.typography.headlineSmall,
             modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp),
         )
+        CookIngredientsList(ingredients, scale, checkedIds, onToggle, Modifier, units, textSize)
+    }
+}
+
+/** The ingredient checklist shared by the bottom sheet and the wide-screen side panel. */
+@Composable
+internal fun CookIngredientsList(
+    ingredients: List<IngredientEntity>,
+    scale: Double,
+    checkedIds: Set<Long>,
+    onToggle: (id: Long, checked: Boolean) -> Unit,
+    modifier: Modifier = Modifier,
+    units: UnitSystem = UnitSystem.AS_WRITTEN,
+    textSize: CookTextSize = CookTextSize.NORMAL,
+) {
+    val textFactor = CookTextSize.effectiveMultiplier(LocalDensity.current.fontScale, textSize)
+    val bodyStyle = MaterialTheme.typography.bodyLarge
+    run {
         // Every ingredient, in full.
         LazyColumn(
+            modifier,
             contentPadding = PaddingValues(horizontal = 24.dp, vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {

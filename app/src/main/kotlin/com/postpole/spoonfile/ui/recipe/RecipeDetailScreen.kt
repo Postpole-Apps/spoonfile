@@ -75,6 +75,10 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.postpole.spoonfile.R
 import com.postpole.spoonfile.data.IngredientEntity
 import com.postpole.spoonfile.data.RecipeEntity
+import com.postpole.spoonfile.data.StepEntity
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.testTag
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.SnackbarResult
@@ -362,12 +366,28 @@ fun RecipeDetailScreen(
 
 @Composable
 internal fun DetailContent(state: RecipeDetailUiState, viewModel: RecipeDetailViewModel) {
+    DetailBody(state, viewModel::loadPhoto, viewModel::stepServings)
+}
+
+/** Width from which two-pane layouts are used (phones in portrait stay single column). */
+internal const val WIDE_LAYOUT_MIN_DP = 600
+
+@Composable
+internal fun isWideLayout(): Boolean = LocalConfiguration.current.screenWidthDp >= WIDE_LAYOUT_MIN_DP
+
+@Composable
+internal fun DetailBody(
+    state: RecipeDetailUiState,
+    loadPhoto: suspend (String, Int) -> ImageBitmap?,
+    onStepServings: (Int) -> Unit,
+) {
     val details = requireNotNull(state.details)
     val recipe = details.recipe
     val uriHandler = LocalUriHandler.current
-    val scale = state.scale
+    val wide = isWideLayout()
+    val numbers = stepNumbers(details.steps.map { it.isHeader })
     LazyColumn(
-        Modifier.fillMaxSize(),
+        Modifier.fillMaxSize().testTag(if (wide) "detail_wide" else "detail_narrow"),
         // Bottom room so every ingredient and step can scroll clear of the toolbar and fade.
         contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 190.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -376,7 +396,7 @@ internal fun DetailContent(state: RecipeDetailUiState, viewModel: RecipeDetailVi
             Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
                 RecipePhoto(
                     imageFile = recipe.imageFile,
-                    load = viewModel::loadPhoto,
+                    load = loadPhoto,
                     shape = RecipePhotoShape,
                     modifier = Modifier.widthIn(max = 328.dp).fillMaxWidth().height(112.dp),
                     maxEdge = 1000,
@@ -405,7 +425,7 @@ internal fun DetailContent(state: RecipeDetailUiState, viewModel: RecipeDetailVi
         }
         item { TimeGroup(recipe) }
         if (state.servings != null) {
-            item { ServingsStepper(state.servings, onStep = viewModel::stepServings) }
+            item { ServingsStepper(state.servings, onStep = onStepServings) }
         } else if (!recipe.servingsText.isNullOrBlank()) {
             item {
                 Text(
@@ -414,50 +434,40 @@ internal fun DetailContent(state: RecipeDetailUiState, viewModel: RecipeDetailVi
                 )
             }
         }
-        if (details.ingredients.isNotEmpty()) {
-            item { Text(stringResource(R.string.detail_ingredients), style = MaterialTheme.typography.titleLarge) }
-            // Every ingredient in full: no maxLines, no ellipsis, no "show more". Long lines wrap.
-            items(details.ingredients, key = { "i${it.id}" }) { ingredient ->
-                if (ingredient.isHeader) {
-                    Text(
-                        ingredient.text,
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.padding(top = 8.dp),
-                    )
-                } else {
-                    Text(state.ingredientLine(ingredient.text), style = MaterialTheme.typography.bodyLarge)
+        if (wide && (details.ingredients.isNotEmpty() || details.steps.isNotEmpty())) {
+            // Ingredients and steps side by side; the page scrolls as a whole.
+            item {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(24.dp)) {
+                    Column(
+                        Modifier.weight(2f).testTag("detail_ingredients_column"),
+                        verticalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        if (details.ingredients.isNotEmpty()) {
+                            Text(stringResource(R.string.detail_ingredients), style = MaterialTheme.typography.titleLarge)
+                            details.ingredients.forEach { IngredientLine(it, state) }
+                        }
+                    }
+                    Column(
+                        Modifier.weight(3f).testTag("detail_steps_column"),
+                        verticalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        if (details.steps.isNotEmpty()) {
+                            Text(stringResource(R.string.detail_steps), style = MaterialTheme.typography.titleLarge)
+                            details.steps.forEachIndexed { index, step -> StepLine(step, numbers[index]) }
+                        }
+                    }
                 }
             }
-        }
-        if (details.steps.isNotEmpty()) {
-            item { Text(stringResource(R.string.detail_steps), style = MaterialTheme.typography.titleLarge) }
-            val numbers = stepNumbers(details.steps.map { it.isHeader })
-            items(details.steps.size, key = { "s${details.steps[it].id}" }) { index ->
-                val step = details.steps[index]
-                if (step.isHeader) {
-                    Text(
-                        step.text,
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.padding(top = 8.dp),
-                    )
-                } else {
-                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        Surface(
-                            shape = SpoonfilePolygons.stepNumber,
-                            color = MaterialTheme.colorScheme.primaryContainer,
-                            contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                            modifier = Modifier.size(36.dp),
-                        ) {
-                            Box(contentAlignment = Alignment.Center) {
-                                Text(numbers[index].toString(), style = MaterialTheme.typography.labelLarge)
-                            }
-                        }
-                        Text(step.text, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
-                    }
+        } else {
+            if (details.ingredients.isNotEmpty()) {
+                item { Text(stringResource(R.string.detail_ingredients), style = MaterialTheme.typography.titleLarge) }
+                // Every ingredient in full: no maxLines, no ellipsis, no "show more". Long lines wrap.
+                items(details.ingredients, key = { "i${it.id}" }) { IngredientLine(it, state) }
+            }
+            if (details.steps.isNotEmpty()) {
+                item { Text(stringResource(R.string.detail_steps), style = MaterialTheme.typography.titleLarge) }
+                items(details.steps.size, key = { "s${details.steps[it].id}" }) { index ->
+                    StepLine(details.steps[index], numbers[index])
                 }
             }
         }
@@ -468,6 +478,48 @@ internal fun DetailContent(state: RecipeDetailUiState, viewModel: RecipeDetailVi
         recipe.nutritionText?.let { nutrition ->
             item { Text(stringResource(R.string.detail_nutrition), style = MaterialTheme.typography.titleLarge) }
             item { Text(nutrition, style = MaterialTheme.typography.bodyLarge) }
+        }
+    }
+}
+
+@Composable
+private fun IngredientLine(ingredient: IngredientEntity, state: RecipeDetailUiState) {
+    if (ingredient.isHeader) {
+        Text(
+            ingredient.text,
+            style = MaterialTheme.typography.titleMedium,
+            fontWeight = FontWeight.Bold,
+            color = MaterialTheme.colorScheme.primary,
+            modifier = Modifier.padding(top = 8.dp),
+        )
+    } else {
+        Text(state.ingredientLine(ingredient.text), style = MaterialTheme.typography.bodyLarge)
+    }
+}
+
+@Composable
+private fun StepLine(step: StepEntity, number: Int) {
+    if (step.isHeader) {
+        Text(
+            step.text,
+            style = MaterialTheme.typography.titleMedium,
+            fontWeight = FontWeight.Bold,
+            color = MaterialTheme.colorScheme.primary,
+            modifier = Modifier.padding(top = 8.dp),
+        )
+    } else {
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Surface(
+                shape = SpoonfilePolygons.stepNumber,
+                color = MaterialTheme.colorScheme.primaryContainer,
+                contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                modifier = Modifier.size(36.dp),
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Text(number.toString(), style = MaterialTheme.typography.labelLarge)
+                }
+            }
+            Text(step.text, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
         }
     }
 }
