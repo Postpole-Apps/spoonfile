@@ -32,7 +32,9 @@ class HostilePagesTest {
 
     @Test
     fun wrongTypesAreIgnored() {
-        assertNull(jsonLd("""{"@type":"Recipe","name":5,"recipeIngredient":7,"recipeInstructions":false}"""))
+        // Numbers read as text (see ingredientAsObjectOrNumberDoesNotThrow); booleans, objects and nulls are ignored.
+        assertNull(jsonLd("""{"@type":"Recipe","name":true,"recipeIngredient":false,"recipeInstructions":false}"""))
+        assertNull(jsonLd("""{"@type":"Recipe","name":null,"recipeIngredient":null,"recipeInstructions":null}"""))
         val r = jsonLd("""{"@type":"Recipe","name":["a"],"recipeIngredient":"1 egg","recipeInstructions":{"text":5},"prepTime":{"a":1},"image":42,"author":7,"nutrition":"x"}""")
         assertNotNull(r)
         assertEquals(listOf("1 egg"), r!!.ingredients.map { it.text })
@@ -62,7 +64,7 @@ class HostilePagesTest {
     @Test
     fun hugeListsAreCapped() {
         val items = (1..5_000).joinToString(",") { "\"ingredient $it\"" }
-        val steps = (1..5_000).joinToString(",") { "\"step $it\"" }
+        val steps = (1..5_000).joinToString(",") { "\"Stir the pot for $it minutes\"" }
         val r = jsonLd("""{"@type":"Recipe","name":"x","recipeIngredient":[$items],"recipeInstructions":[$steps]}""")!!
         assertEquals(ImportLimits.MAX_LINES, r.ingredients.size)
         assertEquals(ImportLimits.MAX_LINES, r.steps.size)

@@ -24,6 +24,9 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
@@ -93,7 +96,10 @@ class ImportLinkViewModelFailureTest {
         )
         vm.onInputChange("https://example.com/recipe")
         vm.submit()
-        return vm.state.value
+        // The saved-copy lookup (Room executor) and the parse (Dispatchers.Default) finish on other threads.
+        return runBlocking {
+            withTimeout(10_000) { vm.state.first { it != ImportState.Checking && it != ImportState.Loading } }
+        }
     }
 
     private fun page(html: String) = FetchResult.Page(html, "https://example.com/recipe")
