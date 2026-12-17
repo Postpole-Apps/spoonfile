@@ -124,6 +124,54 @@ class WebPageFetcherTest {
     }
 
     @Test
+    fun trickledBodyHitsTheCallDeadline() {
+        val quick = WebPageFetcher(OkHttpClient(), requireHttps = false, timeoutMillis = 300)
+        server.enqueue(html("<html>slow</html>").setBodyDelay(5, java.util.concurrent.TimeUnit.SECONDS))
+        assertEquals(FetchResult.Timeout, runBlocking { quick.fetchPage(server.url("/").toString()) })
+    }
+
+    @Test
+    fun redirectLoopEndsInAnError() {
+        repeat(20) { server.enqueue(MockResponse().setResponseCode(302).setHeader("Location", "/")) }
+        assertEquals(FetchResult.HttpError(null), page())
+    }
+
+    @Test
+    fun nonHttpSchemesAreRejected() {
+        assertEquals(FetchResult.Insecure, runBlocking { fetcher.fetchPage("ftp://example.com/r") })
+        assertEquals(FetchResult.Insecure, runBlocking { fetcher.fetchPage("file:///etc/passwd") })
+        assertEquals(FetchResult.Insecure, runBlocking { fetcher.fetchPage("not a url") })
+    }
+
+    @Test
+    fun redirectToFtpIsRejected() {
+        server.enqueue(MockResponse().setResponseCode(302).setHeader("Location", "ftp://example.com/x"))
+        assertEquals(FetchResult.Insecure, page())
+    }
+
+    @Test
+    fun missingContentTypeIsTolerated() {
+        server.enqueue(MockResponse().setBody("<html>no header</html>"))
+        val result = page()
+        assertTrue(result is FetchResult.Page)
+        assertEquals("<html>no header</html>", (result as FetchResult.Page).html)
+    }
+
+    @Test
+    fun notFoundAndServerErrorCarryTheStatus() {
+        server.enqueue(MockResponse().setResponseCode(404))
+        server.enqueue(MockResponse().setResponseCode(500))
+        assertEquals(FetchResult.HttpError(404), page())
+        assertEquals(FetchResult.HttpError(500), page())
+    }
+
+    @Test
+    fun unknownCharsetFallsBackToUtf8() {
+        server.enqueue(MockResponse().setHeader("Content-Type", "text/html; charset=bogus-9").setBody("café"))
+        assertEquals("café", (page() as FetchResult.Page).html)
+    }
+
+    @Test
     fun defaultTimeoutIsFifteenSeconds() {
         assertEquals(15L, WebPageFetcher.TIMEOUT_SECONDS)
     }

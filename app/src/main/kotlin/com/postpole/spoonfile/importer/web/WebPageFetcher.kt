@@ -1,5 +1,6 @@
 package com.postpole.spoonfile.importer.web
 
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.suspendCancellableCoroutine
@@ -40,7 +41,7 @@ sealed interface FetchResult {
  * Call only in response to an explicit user action.
  */
 @Singleton
-class WebPageFetcher internal constructor(
+open class WebPageFetcher internal constructor(
     base: OkHttpClient,
     private val requireHttps: Boolean,
     timeoutMillis: Long,
@@ -54,16 +55,19 @@ class WebPageFetcher internal constructor(
         .followSslRedirects(false)
         .connectTimeout(timeoutMillis, TimeUnit.MILLISECONDS)
         .readTimeout(timeoutMillis, TimeUnit.MILLISECONDS)
+        // A server that trickles bytes never trips the read timeout, so each request also gets a hard deadline.
+        .callTimeout(timeoutMillis * 2, TimeUnit.MILLISECONDS)
         .cookieJar(okhttp3.CookieJar.NO_COOKIES)
         .build()
 
-    suspend fun fetchPage(url: String): FetchResult = withContext(Dispatchers.IO) {
+    open suspend fun fetchPage(url: String): FetchResult = withContext(Dispatchers.IO) {
         try {
             val response = open(url, "text/html,application/xhtml+xml;q=0.9")
             response.use {
                 if (!it.isSuccessful) return@withContext FetchResult.HttpError(it.code)
                 val type = it.header("Content-Type")?.substringBefore(';')?.trim()?.lowercase()
-                if (type == null || type !in HTML_TYPES) return@withContext FetchResult.NotHtml
+                // A missing Content-Type is tolerated: the parsers just find no recipe if it was not a page.
+                if (type != null && type !in HTML_TYPES) return@withContext FetchResult.NotHtml
                 val bytes = readCapped(it, MAX_PAGE_BYTES) ?: return@withContext FetchResult.TooBig
                 FetchResult.Page(decode(bytes, it.header("Content-Type")), it.request.url.toString())
             }
@@ -74,13 +78,16 @@ class WebPageFetcher internal constructor(
             FetchResult.Timeout
         } catch (_: IOException) {
             FetchResult.HttpError(null)
-        } catch (_: IllegalArgumentException) {
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: RuntimeException) {
+            // Never let a strange response crash the import.
             FetchResult.HttpError(null)
         }
     }
 
     /** The photo at [url] (https, images only, at most 10 MB), or null for any problem. Never throws for I/O. */
-    suspend fun fetchImage(url: String): ByteArray? = withContext(Dispatchers.IO) {
+    open suspend fun fetchImage(url: String): ByteArray? = withContext(Dispatchers.IO) {
         try {
             open(url, "image/*").use {
                 val type = it.header("Content-Type")?.substringBefore(';')?.trim()?.lowercase()
@@ -91,7 +98,9 @@ class WebPageFetcher internal constructor(
             null
         } catch (_: InsecureException) {
             null
-        } catch (_: IllegalArgumentException) {
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: RuntimeException) {
             null
         }
     }

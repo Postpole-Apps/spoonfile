@@ -63,7 +63,7 @@ object MicrodataRecipeParser {
                 .flatMap { it.split(',') }.map(::cleanInline).filter { it.isNotEmpty() }
                 .distinctBy { it.lowercase() }.take(MAX_CATEGORIES),
             nutritionText = all("nutrition").firstNotNullOfOrNull { nutrition(it.el) },
-        )
+        ).capped()
     }
 
     // ---- scope walking ----
