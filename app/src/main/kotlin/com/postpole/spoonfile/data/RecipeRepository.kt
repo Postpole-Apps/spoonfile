@@ -38,7 +38,10 @@ class RecipeRepository @Inject constructor(
     /** Up to [limit] recipes with a `lastCookedAt`, newest first. */
     fun observeRecentlyCooked(limit: Int): Flow<List<RecipeEntity>> = dao.observeRecentlyCooked(limit)
 
-    suspend fun allDetails(): List<RecipeWithDetails> = dao.allDetails().map { it.ordered() }
+    /** Every ingredient line of every saved recipe (headers excluded). */
+    fun observeIngredientTexts(): Flow<List<String>> = dao.observeIngredientTexts()
+
+    suspend fun allDetails():List<RecipeWithDetails> = dao.allDetails().map { it.ordered() }
 
     /** The stored photo file for [name], or null when it no longer exists. */
     fun photoFile(name: String): java.io.File? = images.resolve(name).takeIf { it.isFile }

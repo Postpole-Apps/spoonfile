@@ -16,7 +16,14 @@ import com.postpole.spoonfile.data.SettingsRepository
 import com.postpole.spoonfile.domain.Aisle
 import com.postpole.spoonfile.domain.AisleClassifier
 import dagger.hilt.android.qualifiers.ApplicationContext
+import com.postpole.spoonfile.data.RecipeRepository
+import com.postpole.spoonfile.domain.ShoppingSuggestions
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -102,6 +109,8 @@ class ShoppingListViewModel internal constructor(
     private val analytics: Analytics,
     private val groupByAisle: Flow<Boolean>,
     private val classifier: () -> AisleClassifier,
+    private val ingredientTexts: Flow<List<String>> = flowOf(emptyList()),
+    private val computeDispatcher: CoroutineDispatcher = Dispatchers.Default,
 ) : ViewModel() {
     @Inject
     constructor(
@@ -109,7 +118,14 @@ class ShoppingListViewModel internal constructor(
         analytics: Analytics,
         settings: SettingsRepository,
         @ApplicationContext context: Context,
-    ) : this(repository, analytics, settings.shoppingGroupByAisle, { AisleKeywords.load(context.resources) })
+        recipes: RecipeRepository,
+    ) : this(
+        repository,
+        analytics,
+        settings.shoppingGroupByAisle,
+        { AisleKeywords.load(context.resources) },
+        recipes.observeIngredientTexts(),
+    )
 
     /** Recipe grouping (grouping off), as before this feature. */
     constructor(repository: ShoppingRepository, analytics: Analytics) :
@@ -132,6 +148,40 @@ class ShoppingListViewModel internal constructor(
         viewModelScope.launch { repository.addByHand(text) }
     }
 
+    private val _query = MutableStateFlow("")
+
+    /** Texts of items removed this session, so they can be suggested again. In memory only; capped. */
+    private val removedTexts = MutableStateFlow<List<String>>(emptyList())
+
+    private val candidates: Flow<List<String>> = combine(ingredientTexts, removedTexts) { recipeTexts, removed ->
+        ShoppingSuggestions.candidates(recipeTexts + removed)
+    }.flowOn(computeDispatcher)
+
+    /** Up to 5 quick-add suggestions for the text in the add field; empty for an empty field. */
+    val suggestions: StateFlow<List<String>> = combine(
+        _query,
+        candidates,
+        repository.observeRows().map { rows -> rows.map { it.item.text } },
+    ) { query, names, onList -> ShoppingSuggestions.suggest(query, names, onList) }
+        .flowOn(computeDispatcher)
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+    /** The add field's text changed. */
+    fun onQueryChange(text: String) {
+        _query.value = text
+    }
+
+    /** A suggestion was tapped: it is added to the list right away. */
+    fun addSuggestion(text: String) {
+        analytics.logEvent(AnalyticsEvents.SHOPPING_SUGGESTION_TAP)
+        _query.value = ""
+        addItem(text)
+    }
+
+    private fun remember(items: List<ShoppingItemEntity>) {
+        removedTexts.update { (it + items.map { item -> item.text }).takeLast(MAX_REMEMBERED) }
+    }
+
     fun setChecked(id: Long, checked: Boolean) {
         viewModelScope.launch { repository.setChecked(id, checked) }
     }
@@ -150,6 +200,7 @@ class ShoppingListViewModel internal constructor(
     fun removeItem(id: Long) {
         viewModelScope.launch {
             val row = repository.remove(id) ?: return@launch
+            remember(listOf(row))
             _pendingUndo.value = PendingUndo(UndoKind.REMOVE, listOf(row))
             log(AnalyticsEvents.SHOPPING_ITEMS_REMOVED, ShoppingRemoveSource.ROW, 1)
         }
@@ -159,6 +210,7 @@ class ShoppingListViewModel internal constructor(
         viewModelScope.launch {
             val rows = repository.clearChecked()
             if (rows.isEmpty()) return@launch
+            remember(rows)
             _pendingUndo.value = PendingUndo(UndoKind.CLEAR_CHECKED, rows)
             log(AnalyticsEvents.SHOPPING_ITEMS_REMOVED, ShoppingRemoveSource.CLEAR_CHECKED, rows.size)
         }
@@ -176,6 +228,10 @@ class ShoppingListViewModel internal constructor(
 
     fun clearUndo() {
         _pendingUndo.value = null
+    }
+
+    private companion object {
+        const val MAX_REMEMBERED = 100
     }
 
     private fun log(event: String, source: String, count: Int) {

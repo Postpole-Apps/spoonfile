@@ -133,6 +133,7 @@
     <string name="shopping_empty">Votre liste de courses est vide. Ajoutez les ingrédients d\'une recette ou saisissez un article ci-dessous.</string>
     <string name="shopping_add_item">Ajouter un article</string>
     <string name="shopping_add_item_cd">Ajouter l\'article à la liste</string>
+    <string name="shopping_suggestion_cd">Ajouter %1$s à la liste</string>
     <string name="shopping_view_list">Voir la liste</string>
     <string name="shopping_add_title">Ajouter à la liste de courses</string>
     <string name="shopping_add_confirm">Ajouter</string>

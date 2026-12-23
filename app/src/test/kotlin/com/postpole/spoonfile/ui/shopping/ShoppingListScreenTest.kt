@@ -14,6 +14,8 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.room.Room
@@ -122,6 +124,29 @@ class ShoppingListScreenTest {
             ).assertExists()
         }
         rule.onNodeWithContentDescription("Remove batteries").assertIsDisplayed()
+    }
+
+    @Test
+    fun tappingSuggestion_addsItem_andRowIsAtLeast48dp() {
+        val withSuggestions = ShoppingListViewModel(
+            ShoppingRepository(db.shoppingDao()),
+            com.postpole.spoonfile.analytics.NoOpAnalytics,
+            kotlinx.coroutines.flow.flowOf(false),
+            { com.postpole.spoonfile.domain.AisleClassifier(emptyMap()) },
+            kotlinx.coroutines.flow.flowOf(listOf("2 onions, diced")),
+            Dispatchers.Unconfined,
+        )
+        rule.setContent {
+            SpoonfileTheme {
+                ShoppingListScreen(onBack = {}, viewModel = withSuggestions, banner = {}, share = { _, _, _, _ -> })
+            }
+        }
+        rule.onNodeWithText("Add an item").performTextInput("on")
+        rule.waitUntil(10_000) { rule.onAllNodesWithContentDescription("Add onions to the list").fetchSemanticsNodes().isNotEmpty() }
+        rule.onNodeWithContentDescription("Add onions to the list").assertHeightIsAtLeast(48.dp).performClick()
+        rule.waitUntil(10_000) { rule.onAllNodesWithContentDescription("Remove onions").fetchSemanticsNodes().isNotEmpty() }
+        rule.onNodeWithContentDescription("Remove onions").assertIsDisplayed()
+        rule.onAllNodesWithContentDescription("Add onions to the list").assertCountEquals(0)
     }
 
     @Test
