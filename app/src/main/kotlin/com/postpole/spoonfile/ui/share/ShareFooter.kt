@@ -6,6 +6,9 @@ enum class ShareSource(val id: String) {
     SHOPPING_LIST("shopping_list"),
     MEAL_PLAN("meal_plan"),
     RECIPE_IMAGE("recipe_image"),
+
+    /** The Settings "Tell a friend" row: only the Play link's `utm_campaign`, not a `share` event content type. */
+    TELL_A_FRIEND("tell_a_friend"),
 }
 
 /** The one "Shared from Spoonfile" line and Play link added after a shared text. */

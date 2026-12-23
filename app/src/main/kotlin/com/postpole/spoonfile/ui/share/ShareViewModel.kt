@@ -61,6 +61,9 @@ class ShareViewModel @Inject constructor(
         return if (on) footerLine + "\n" + ShareFooter.link(BuildConfig.APPLICATION_ID, ShareSource.RECIPE_IMAGE) else null
     }
 
+    /** The "Tell a friend" row was tapped. Logs `share_app` with no params. */
+    fun onTellAFriend() = analytics.logEvent(AnalyticsEvents.SHARE_APP)
+
     fun setFooterEnabled(enabled: Boolean) {
         viewModelScope.launch {
             val before = settings.shareFooter.first()

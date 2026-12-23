@@ -15,6 +15,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.hilt.navigation.compose.hiltViewModel
+import com.postpole.spoonfile.BuildConfig
 import com.postpole.spoonfile.R
 import kotlinx.coroutines.launch
 
@@ -75,6 +76,40 @@ fun rememberShareImageLauncher(): (details: RecipeWithDetails, loadPhoto: suspen
                 if (!launched) Toast.makeText(context, noAppMessage, Toast.LENGTH_SHORT).show()
             }
             Unit
+        }
+    }
+}
+
+/** The "Tell a friend" share: one fixed sentence plus the Play link, nothing from the user's data. */
+object TellAFriend {
+    fun text(sentence: String, applicationId: String): String =
+        sentence + "\n" + ShareFooter.link(applicationId, ShareSource.TELL_A_FRIEND)
+
+    /** A plain `ACTION_SEND` with only `EXTRA_TEXT` (no subject, stream or other extras). */
+    fun intent(text: String): Intent = Intent(Intent.ACTION_SEND).apply {
+        type = "text/plain"
+        putExtra(Intent.EXTRA_TEXT, text)
+    }
+}
+
+/**
+ * Returns a function that opens the system share chooser with the fixed "Tell a friend" text and Play link, and
+ * logs `share_app`. Independent of the recipe footer switch. A missing handler shows the usual "no app" toast.
+ */
+@Composable
+fun rememberTellAFriendLauncher(): () -> Unit {
+    val context = LocalContext.current
+    val viewModel = hiltViewModel<ShareViewModel>()
+    val sentence = stringResource(R.string.share_app_text)
+    val currentSentence by rememberUpdatedState(sentence)
+    val chooserTitle = stringResource(R.string.settings_tell_a_friend)
+    val noAppMessage = stringResource(R.string.share_no_app)
+    return remember(context, viewModel) {
+        {
+            viewModel.onTellAFriend()
+            val send = TellAFriend.intent(TellAFriend.text(currentSentence, BuildConfig.APPLICATION_ID))
+            val launched = safeLaunch(viewModel::reportLaunchFailure) { context.startActivity(Intent.createChooser(send, chooserTitle)) }
+            if (!launched) Toast.makeText(context, noAppMessage, Toast.LENGTH_SHORT).show()
         }
     }
 }

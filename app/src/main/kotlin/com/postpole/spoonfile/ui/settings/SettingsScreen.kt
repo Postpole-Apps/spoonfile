@@ -51,6 +51,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -63,6 +65,7 @@ import com.postpole.spoonfile.data.ThemeMode
 import com.postpole.spoonfile.domain.UnitSystem
 import com.postpole.spoonfile.exporter.PaprikaArchiveWriter
 import com.postpole.spoonfile.ui.share.ShareViewModel
+import com.postpole.spoonfile.ui.share.rememberTellAFriendLauncher
 import com.postpole.spoonfile.ui.share.safeLaunch
 import com.postpole.spoonfile.ui.showLatestSnackbar
 import java.text.DateFormat
@@ -124,6 +127,20 @@ internal fun ShareFooterRow(checked: Boolean, onToggle: () -> Unit) {
         modifier = Modifier
             .heightIn(min = 64.dp)
             .selectable(selected = checked, role = Role.Switch, onClick = onToggle),
+    )
+}
+
+/** The "Tell a friend" row: one 64 dp button-like element that calls [onClick] once per tap. */
+@Composable
+internal fun TellAFriendRow(onClick: () -> Unit) {
+    val description = stringResource(R.string.settings_tell_a_friend_cd)
+    ListItem(
+        headlineContent = { Text(stringResource(R.string.settings_tell_a_friend)) },
+        supportingContent = { Text(stringResource(R.string.settings_tell_a_friend_hint)) },
+        modifier = Modifier
+            .heightIn(min = 64.dp)
+            .clickable(role = Role.Button, onClick = onClick)
+            .semantics { contentDescription = description },
     )
 }
 
@@ -290,6 +307,7 @@ fun SettingsScreen(
             HorizontalDivider()
 
             SectionHeader(R.string.settings_section_about)
+            TellAFriendRow(onClick = rememberTellAFriendLauncher())
             ListItem(
                 headlineContent = { Text(stringResource(R.string.settings_feedback)) },
                 supportingContent = { Text(stringResource(R.string.support_email)) },
