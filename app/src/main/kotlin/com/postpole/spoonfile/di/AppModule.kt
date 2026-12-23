@@ -9,7 +9,9 @@ import androidx.room.Room
 import com.postpole.spoonfile.ads.AdsConfigSource
 import com.postpole.spoonfile.ads.createAdsConfig
 import com.postpole.spoonfile.analytics.Analytics
+import com.postpole.spoonfile.analytics.CrashReporter
 import com.postpole.spoonfile.analytics.createAnalytics
+import com.postpole.spoonfile.analytics.createCrashReporter
 import com.postpole.spoonfile.importer.ocr.ContentResolverPagePhotoReader
 import com.postpole.spoonfile.importer.ocr.FileScanCache
 import com.postpole.spoonfile.importer.ocr.ScanCache
@@ -88,6 +90,10 @@ object AppModule {
     @Provides
     @Singleton
     fun provideAnalytics(@ApplicationContext context: Context): Analytics = createAnalytics(context)
+
+    @Provides
+    @Singleton
+    fun provideCrashReporter(@ApplicationContext context: Context): CrashReporter = createCrashReporter(context)
 
     @Provides
     @Singleton

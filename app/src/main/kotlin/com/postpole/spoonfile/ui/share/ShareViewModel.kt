@@ -6,6 +6,9 @@ import com.postpole.spoonfile.BuildConfig
 import com.postpole.spoonfile.analytics.Analytics
 import com.postpole.spoonfile.analytics.AnalyticsEvents
 import com.postpole.spoonfile.analytics.AnalyticsParams
+import com.postpole.spoonfile.analytics.CrashReporter
+import com.postpole.spoonfile.analytics.CrashTags
+import com.postpole.spoonfile.analytics.NoOpCrashReporter
 import com.postpole.spoonfile.data.SettingsRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
@@ -19,7 +22,11 @@ import kotlinx.coroutines.launch
 class ShareViewModel @Inject constructor(
     private val settings: SettingsRepository,
     private val analytics: Analytics,
+    private val crashReporter: CrashReporter = NoOpCrashReporter,
 ) : ViewModel() {
+
+    /** A share chooser could not be opened (no handler, or blocked). Only the exception type is reported. */
+    fun reportLaunchFailure(t: Throwable) = crashReporter.recordNonFatal(CrashTags.SHARE_LAUNCH, t)
 
     val footerEnabled: StateFlow<Boolean> = settings.shareFooter
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), true)

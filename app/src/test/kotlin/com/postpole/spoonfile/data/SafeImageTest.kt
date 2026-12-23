@@ -38,6 +38,13 @@ class SafeImageTest {
         assertNull(loadOrPlaceholder<String> { null })
     }
 
+    @Test fun handledFailuresAreReported_successIsNot() {
+        val reported = mutableListOf<Throwable>()
+        assertEquals("ok", loadOrPlaceholder(reported::add) { "ok" })
+        assertNull(loadOrPlaceholder<String>(reported::add) { throw FileNotFoundException("gone") })
+        assertEquals(1, reported.size)
+    }
+
     @Test fun unrelatedErrorsAreNotSwallowed() {
         assertThrows(IllegalStateException::class.java) { loadOrPlaceholder<String> { throw IllegalStateException() } }
     }

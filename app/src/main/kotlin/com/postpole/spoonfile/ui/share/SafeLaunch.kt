@@ -11,14 +11,17 @@ fun capShareText(text: String): String =
 
 /**
  * Runs [launch] (a startActivity call for an external intent). Returns true on success, false when no app can
- * handle it or the intent is blocked. Never throws for those cases.
+ * handle it or the intent is blocked. Never throws for those cases. [report] receives the caught exception
+ * (the caller sends it to the crash reporter, which drops its message).
  */
-inline fun safeLaunch(launch: () -> Unit): Boolean =
+inline fun safeLaunch(report: (Throwable) -> Unit = {}, launch: () -> Unit): Boolean =
     try {
         launch()
         true
-    } catch (_: ActivityNotFoundException) {
+    } catch (e: ActivityNotFoundException) {
+        report(e)
         false
-    } catch (_: SecurityException) {
+    } catch (e: SecurityException) {
+        report(e)
         false
     }

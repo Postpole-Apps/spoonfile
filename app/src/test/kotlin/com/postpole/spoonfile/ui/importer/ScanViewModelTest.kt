@@ -3,6 +3,9 @@ package com.postpole.spoonfile.ui.importer
 import android.net.Uri
 import androidx.lifecycle.SavedStateHandle
 import com.postpole.spoonfile.analytics.Analytics
+import com.postpole.spoonfile.analytics.CrashTags
+import com.postpole.spoonfile.analytics.FakeCrashReporter
+import com.postpole.spoonfile.analytics.SanitizingCrashReporter
 import com.postpole.spoonfile.importer.ocr.LineRole
 import com.postpole.spoonfile.importer.ocr.OcrEngine
 import com.postpole.spoonfile.importer.ocr.PagePhotoReader
@@ -30,10 +33,11 @@ import org.robolectric.RobolectricTestRunner
 @RunWith(RobolectricTestRunner::class)
 class ScanViewModelTest {
     private class FakeOcr(var lines: List<String> = emptyList(), var fail: Boolean = false) : OcrEngine {
+        var failMessage = "boom"
         val seen = mutableListOf<Uri>()
         override suspend fun recognize(uri: Uri): List<String> {
             seen += uri
-            if (fail) throw IllegalStateException("boom")
+            if (fail) throw IllegalStateException(failMessage)
             return lines
         }
         var closed = 0
@@ -72,8 +76,10 @@ class ScanViewModelTest {
 
     private val cache = FakeCache()
 
+    private val crash = FakeCrashReporter()
+
     private fun vm(handle: SavedStateHandle = SavedStateHandle()) =
-        ScanViewModel(ocr, FakeReader(), analytics, cache, handle)
+        ScanViewModel(ocr, FakeReader(), analytics, cache, handle, crash)
 
     private fun page(n: Int): Uri = Uri.parse("content://test/page$n")
 
@@ -113,6 +119,25 @@ class ScanViewModelTest {
         assertFalse(vm.state.value.busy)
         // Analytics carry only the source and the result.
         assertEquals(mapOf("import_source" to "ocr", "result" to "ocr_failed"), analytics.events.single().second)
+    }
+
+    @Test fun failedReadRecordsOneScanNonFatal_withNoUserText() {
+        val secret = "Grandma Secret Pie"
+        ocr.fail = true
+        ocr.failMessage = "could not read $secret"
+        vm().addPage(page(1))
+        assertEquals(listOf(CrashTags.SCAN), crash.tags)
+        val sent = mutableListOf<Throwable>()
+        SanitizingCrashReporter { sent += it }.recordNonFatal(crash.tags.single(), crash.reports.single().second)
+        assertFalse(sent.single().stackTraceToString().substringBefore("\n\tat ").contains(secret))
+    }
+
+    @Test fun successfulAndEmptyReadsRecordNothing() {
+        val vm = vm()
+        vm.addPage(page(1))
+        ocr.lines = emptyList()
+        vm.addPage(page(2))
+        assertTrue(crash.reports.isEmpty())
     }
 
     @Test fun emptyOcrAddsNoPageSetsReadFailedAndKeepsEarlierPages() {

@@ -68,7 +68,7 @@ fun rememberShareImageLauncher(): (details: RecipeWithDetails, loadPhoto: suspen
                         details.recipe.title,
                         text,
                     )
-                    safeLaunch { context.startActivity(Intent.createChooser(send, chooserTitle)) }
+                    safeLaunch(viewModel::reportLaunchFailure) { context.startActivity(Intent.createChooser(send, chooserTitle)) }
                 } catch (_: IllegalArgumentException) {
                     false
                 }
@@ -100,7 +100,7 @@ fun rememberShareLauncher(): (subject: String, text: String, source: ShareSource
                     putExtra(Intent.EXTRA_SUBJECT, subject)
                     putExtra(Intent.EXTRA_TEXT, body)
                 }
-                val launched = safeLaunch { context.startActivity(Intent.createChooser(send, chooserTitle)) }
+                val launched = safeLaunch(viewModel::reportLaunchFailure) { context.startActivity(Intent.createChooser(send, chooserTitle)) }
                 if (!launched) {
                     Toast.makeText(context, noAppMessage, Toast.LENGTH_SHORT).show()
                 }

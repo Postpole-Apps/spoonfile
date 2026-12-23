@@ -8,6 +8,9 @@ import com.postpole.spoonfile.analytics.Analytics
 import com.postpole.spoonfile.analytics.AdPaywallSource
 import com.postpole.spoonfile.analytics.AnalyticsEvents
 import com.postpole.spoonfile.analytics.AnalyticsParams
+import com.postpole.spoonfile.analytics.CrashReporter
+import com.postpole.spoonfile.analytics.CrashTags
+import com.postpole.spoonfile.analytics.NoOpCrashReporter
 import com.postpole.spoonfile.billing.BillingProduct
 import com.postpole.spoonfile.billing.BillingRepository
 import com.postpole.spoonfile.data.BackupRepository
@@ -58,6 +61,7 @@ class SettingsViewModel @Inject constructor(
     private val backup: BackupRepository,
     private val recipes: RecipeRepository,
     private val analytics: Analytics,
+    private val crashReporter: CrashReporter = NoOpCrashReporter,
 ) : ViewModel() {
     val isPro: StateFlow<Boolean> = billing.isPro
     val removeAdsOwned: StateFlow<Boolean> = billing.removeAdsOwned
@@ -151,7 +155,7 @@ class SettingsViewModel @Inject constructor(
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                analytics.recordNonFatal(BackupException("Export ($format) failed", e))
+                crashReporter.recordNonFatal(CrashTags.BACKUP_EXPORT, e)
                 _events.trySend(SettingsEvent.ExportFailed)
             }
         }
@@ -160,7 +164,7 @@ class SettingsViewModel @Inject constructor(
     /** Restore is never limited by the free recipe cap. */
     fun restoreBackup(resolver: ContentResolver, uri: Uri) {
         viewModelScope.launch {
-            val event = runRestore(analytics) {
+            val event = runRestore(analytics, crashReporter) {
                 withContext(Dispatchers.IO) {
                     val input = resolver.openInputStream(uri) ?: error("Could not open $uri for reading")
                     input.use { backup.importZip(it) }
@@ -175,7 +179,11 @@ class SettingsViewModel @Inject constructor(
  * Runs a Restore and turns its outcome into the snackbar event, logging analytics on the way. Rethrows
  * cancellation; an [OutOfMemoryError] is caught so a huge file never kills the app.
  */
-internal suspend fun runRestore(analytics: Analytics, restore: suspend () -> Int): SettingsEvent =
+internal suspend fun runRestore(
+    analytics: Analytics,
+    crashReporter: CrashReporter,
+    restore: suspend () -> Int,
+): SettingsEvent =
     try {
         val count = restore()
         analytics.logEvent(AnalyticsEvents.BACKUP_IMPORTED, mapOf(AnalyticsParams.ITEM_COUNT to count))
@@ -188,14 +196,14 @@ internal suspend fun runRestore(analytics: Analytics, restore: suspend () -> Int
         restoreFailureEvent(e) ?: SettingsEvent.ImportInvalid
     } catch (e: OutOfMemoryError) {
         // The repository already removed its temp photo folder; nothing was changed.
-        analytics.recordNonFatal(BackupException("Import ran out of memory", e))
+        crashReporter.recordNonFatal(CrashTags.RESTORE, e)
         analytics.logEvent(
             AnalyticsEvents.BACKUP_IMPORT_REJECTED,
             mapOf(AnalyticsParams.REASON to BackupRejection.TOO_LARGE.id),
         )
         restoreFailureEvent(e) ?: SettingsEvent.ImportTooLarge
     } catch (e: Exception) {
-        analytics.recordNonFatal(BackupException("Import failed", e))
+        crashReporter.recordNonFatal(CrashTags.RESTORE, e)
         restoreFailureEvent(e) ?: SettingsEvent.ImportFailed
     }
 
@@ -217,6 +225,3 @@ internal class RemoveAdsRowGate(
         analytics.logEvent(AnalyticsEvents.REMOVE_ADS_PAYWALL_VIEW)
     }
 }
-
-/** Wraps a backup I/O failure so Crashlytics groups them as one non-fatal type. */
-class BackupException(message: String, cause: Throwable) : Exception(message, cause)

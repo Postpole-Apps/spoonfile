@@ -5,6 +5,9 @@ import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.datastore.preferences.core.Preferences
 import com.postpole.spoonfile.BuildConfig
 import com.postpole.spoonfile.analytics.Analytics
+import com.postpole.spoonfile.analytics.CrashTags
+import com.postpole.spoonfile.analytics.FakeCrashReporter
+import com.postpole.spoonfile.analytics.SanitizingCrashReporter
 import com.postpole.spoonfile.data.SettingsRepository
 import java.io.File
 import java.util.concurrent.CopyOnWriteArrayList
@@ -58,11 +61,22 @@ class ShareViewModelTest {
     }
 
     private val settings by lazy { SettingsRepository(openStore(File(tmp.root, "prefs.preferences_pb"))) }
-    private val viewModel by lazy { ShareViewModel(settings, analytics) }
+    private val crash = FakeCrashReporter()
+    private val viewModel by lazy { ShareViewModel(settings, analytics, crash) }
 
     private val expectedLink get() = ShareFooter.link(BuildConfig.APPLICATION_ID, ShareSource.RECIPE)
 
     private suspend fun awaitEvents(count: Int) = withTimeout(10_000) { while (events.size < count) yield() }
+
+    @Test fun reportLaunchFailure_recordsOneShareLaunchNonFatal_withNoUserText() {
+        val secret = "Grandma Secret Pie"
+        viewModel.reportLaunchFailure(android.content.ActivityNotFoundException("No Activity found to handle $secret"))
+        assertEquals(listOf(CrashTags.SHARE_LAUNCH), crash.tags)
+        val sent = mutableListOf<Throwable>()
+        SanitizingCrashReporter { sent += it }.recordNonFatal(crash.tags.single(), crash.reports.single().second)
+        assertEquals("share_launch: android.content.ActivityNotFoundException", sent.single().message)
+        assertEquals(false, sent.single().stackTraceToString().substringBefore("\n\tat ").contains(secret))
+    }
 
     @Test fun prepare_defaultSetting_appendsFooter() = runBlocking {
         val result = viewModel.prepare("Soup\n", ShareSource.RECIPE, "Shared from Spoonfile")

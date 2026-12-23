@@ -9,6 +9,9 @@ import androidx.lifecycle.viewModelScope
 import com.postpole.spoonfile.analytics.Analytics
 import com.postpole.spoonfile.analytics.AnalyticsEvents
 import com.postpole.spoonfile.analytics.AnalyticsParams
+import com.postpole.spoonfile.analytics.CrashReporter
+import com.postpole.spoonfile.analytics.CrashTags
+import com.postpole.spoonfile.analytics.NoOpCrashReporter
 import com.postpole.spoonfile.billing.BillingRepository
 import com.postpole.spoonfile.data.CategoryDao
 import com.postpole.spoonfile.data.CategoryEntity
@@ -89,6 +92,7 @@ class ImportLinkViewModel @Inject constructor(
     private val fetcher: WebPageFetcher,
     private val analytics: Analytics,
     private val proPrompts: ProPromptSignals = NoOpProPromptSignals,
+    private val crashReporter: CrashReporter = NoOpCrashReporter,
 ) : ViewModel() {
     private val _state = MutableStateFlow<ImportState>(ImportState.Input())
     val state: StateFlow<ImportState> = _state
@@ -232,8 +236,9 @@ class ImportLinkViewModel @Inject constructor(
             }
         } catch (e: CancellationException) {
             throw e
-        } catch (_: Exception) {
+        } catch (e: Exception) {
             // Never crash on a strange page, and never report its content: just treat it as not loaded.
+            crashReporter.recordNonFatal(CrashTags.IMPORT_LINK, e)
             fail(RESULT_HTTP, canRetry = true)
         }
     }
@@ -244,14 +249,16 @@ class ImportLinkViewModel @Inject constructor(
                 JsonLdRecipeParser.parse(page.html, page.finalUrl)
             } catch (e: CancellationException) {
                 throw e
-            } catch (_: Exception) {
+            } catch (e: Exception) {
+                crashReporter.recordNonFatal(CrashTags.IMPORT_LINK, e)
                 null
             }
             fromJsonLd ?: try {
                 MicrodataRecipeParser.parse(page.html, page.finalUrl)
             } catch (e: CancellationException) {
                 throw e
-            } catch (_: Exception) {
+            } catch (e: Exception) {
+                crashReporter.recordNonFatal(CrashTags.IMPORT_LINK, e)
                 null
             }
         }
@@ -370,7 +377,8 @@ class ImportLinkViewModel @Inject constructor(
             } catch (e: CancellationException) {
                 storedPhoto?.let { repository.deleteImage(it) }
                 throw e
-            } catch (_: Exception) {
+            } catch (e: Exception) {
+                crashReporter.recordNonFatal(CrashTags.IMPORT_LINK, e)
                 // Never leave half a recipe behind: the photo file goes too.
                 storedPhoto?.let { repository.deleteImage(it) }
                 _form.update { it.copy(saving = false) }

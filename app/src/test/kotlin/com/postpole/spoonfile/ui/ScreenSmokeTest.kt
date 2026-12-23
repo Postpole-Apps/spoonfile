@@ -18,7 +18,9 @@ import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
 import com.postpole.spoonfile.R
 import com.postpole.spoonfile.analytics.Analytics
+import com.postpole.spoonfile.analytics.CrashReporter
 import com.postpole.spoonfile.analytics.NoOpAnalytics
+import com.postpole.spoonfile.analytics.NoOpCrashReporter
 import com.postpole.spoonfile.ads.AdsConfigSource
 import com.postpole.spoonfile.ads.StaticAdsConfig
 import com.postpole.spoonfile.billing.BillingGateway
@@ -168,6 +170,7 @@ class ScreenSmokeTest(private val screen: SmokeScreen, private val fixture: Smok
 
         @Provides @IoDispatcher fun io(): CoroutineDispatcher = Dispatchers.IO
         @Provides @Singleton fun analytics(): Analytics = NoOpAnalytics
+        @Provides @Singleton fun crashReporter(): CrashReporter = NoOpCrashReporter
         @Provides @Singleton fun adsConfig(): AdsConfigSource = StaticAdsConfig()
         @Provides @Singleton fun proPromptConfig(): ProPromptConfigSource = StaticProPromptConfig()
         @Provides fun proPromptSignals(repository: ProPromptRepository): ProPromptSignals = repository

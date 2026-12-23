@@ -6,7 +6,12 @@ import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.lifecycle.SavedStateHandle
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
+import com.postpole.spoonfile.analytics.CrashReporter
+import com.postpole.spoonfile.analytics.CrashTags
+import com.postpole.spoonfile.analytics.FakeCrashReporter
 import com.postpole.spoonfile.analytics.NoOpAnalytics
+import com.postpole.spoonfile.analytics.NoOpCrashReporter
+import com.postpole.spoonfile.analytics.SanitizingCrashReporter
 import com.postpole.spoonfile.billing.BillingGateway
 import com.postpole.spoonfile.billing.BillingProduct
 import com.postpole.spoonfile.billing.BillingRepository
@@ -84,7 +89,7 @@ class ImportLinkViewModelFailureTest {
         Dispatchers.resetMain()
     }
 
-    private fun stateFor(answer: () -> FetchResult): ImportState {
+    private fun stateFor(crash: CrashReporter = NoOpCrashReporter, answer: () -> FetchResult): ImportState {
         val dataStore = PreferenceDataStoreFactory.create(scope = scope) { File(tmp.root, "${System.nanoTime()}.preferences_pb") }
         val vm = ImportLinkViewModel(
             SavedStateHandle(),
@@ -93,6 +98,7 @@ class ImportLinkViewModelFailureTest {
             BillingRepository(FailureNoopGateway(), dataStore, scope, log = {}),
             ScriptedFetcher(answer),
             NoOpAnalytics,
+            crashReporter = crash,
         )
         vm.onInputChange("https://example.com/recipe")
         vm.submit()
@@ -138,5 +144,26 @@ class ImportLinkViewModelFailureTest {
         assertEquals(ImportState.LoadFailed(true), stateFor { throw IOException("boom") })
         assertEquals(ImportState.LoadFailed(true), stateFor { throw IllegalStateException("boom") })
         assertEquals(ImportState.LoadFailed(true), stateFor { throw NullPointerException() })
+    }
+
+    @Test fun unexpectedExceptionRecordsOneImportLinkNonFatal_withNoUserText() {
+        val crash = FakeCrashReporter()
+        val title = "Grandma Secret Pie"
+        val url = "https://example.com/recipe"
+        val state = stateFor(crash) { throw IllegalStateException("failed on $title at $url") }
+        assertEquals(ImportState.LoadFailed(true), state)
+        assertEquals(listOf(CrashTags.IMPORT_LINK), crash.tags)
+        // What reaches Crashlytics is built by the real reporter: no message text survives.
+        val sent = mutableListOf<Throwable>()
+        SanitizingCrashReporter { sent += it }.recordNonFatal(crash.tags.single(), crash.reports.single().second)
+        val text = sent.single().message.orEmpty() + sent.single().stackTraceToString().substringBefore("\n\tat ")
+        assertTrue(!text.contains(title) && !text.contains(url))
+    }
+
+    @Test fun expectedFailuresRecordNothing() {
+        val crash = FakeCrashReporter()
+        stateFor(crash) { FetchResult.HttpError(404) }
+        stateFor(crash) { FetchResult.Timeout }
+        assertTrue(crash.reports.isEmpty())
     }
 }
