@@ -12,7 +12,11 @@ import com.postpole.spoonfile.data.ShoppingRepository
 import com.postpole.spoonfile.data.ShoppingRow
 import dagger.hilt.android.lifecycle.HiltViewModel
 import android.content.Context
+import com.postpole.spoonfile.data.RecipeRepository
 import com.postpole.spoonfile.data.SettingsRepository
+import com.postpole.spoonfile.domain.ShoppingSuggestions
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.flowOn
 import com.postpole.spoonfile.domain.Aisle
 import com.postpole.spoonfile.domain.AisleClassifier
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -102,6 +106,7 @@ class ShoppingListViewModel internal constructor(
     private val analytics: Analytics,
     private val groupByAisle: Flow<Boolean>,
     private val classifier: () -> AisleClassifier,
+    private val ingredientTexts: Flow<List<String>> = flowOf(emptyList()),
 ) : ViewModel() {
     @Inject
     constructor(
@@ -109,7 +114,14 @@ class ShoppingListViewModel internal constructor(
         analytics: Analytics,
         settings: SettingsRepository,
         @ApplicationContext context: Context,
-    ) : this(repository, analytics, settings.shoppingGroupByAisle, { AisleKeywords.load(context.resources) })
+        recipes: RecipeRepository,
+    ) : this(
+        repository,
+        analytics,
+        settings.shoppingGroupByAisle,
+        { AisleKeywords.load(context.resources) },
+        recipes.observeIngredientTexts(),
+    )
 
     /** Recipe grouping (grouping off), as before this feature. */
     constructor(repository: ShoppingRepository, analytics: Analytics) :
@@ -127,6 +139,32 @@ class ShoppingListViewModel internal constructor(
         ShoppingListUiState(loaded = true, groups = groups)
     }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), ShoppingListUiState())
+
+    private val query = MutableStateFlow("")
+
+    /** Reports what is typed in the add-item field; drives [suggestions]. */
+    fun onQueryChange(text: String) {
+        query.value = text
+    }
+
+    /**
+     * Up to 5 names for the current text: from saved recipes' ingredients and recently removed items (the
+     * in-memory Undo), minus anything already on the list. Matching runs off the main thread.
+     */
+    val suggestions: StateFlow<List<String>> = combine(
+        query,
+        combine(ingredientTexts, _pendingUndo) { texts, undo ->
+            ShoppingSuggestions.candidateNames(texts + undo?.items?.map { it.text }.orEmpty())
+        },
+        repository.observeRows(),
+    ) { q, names, rows -> ShoppingSuggestions.suggest(q, names, rows.map { it.item.text }) }
+        .flowOn(Dispatchers.Default)
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+    /** A suggestion was tapped (the screen fills the field). No item text is logged. */
+    fun onSuggestionTap() {
+        analytics.logEvent(AnalyticsEvents.SHOPPING_SUGGESTION_TAP)
+    }
 
     fun addItem(text: String) {
         viewModelScope.launch { repository.addByHand(text) }

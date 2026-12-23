@@ -35,6 +35,9 @@ class RecipeRepository @Inject constructor(
 
     fun count(): Flow<Int> = dao.count()
 
+    /** Raw ingredient lines of every saved recipe (headers excluded). */
+    fun observeIngredientTexts(): Flow<List<String>> = dao.observeIngredientTexts()
+
     /** Up to [limit] recipes with a `lastCookedAt`, newest first. */
     fun observeRecentlyCooked(limit: Int): Flow<List<RecipeEntity>> = dao.observeRecentlyCooked(limit)
 

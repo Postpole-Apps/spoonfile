@@ -134,6 +134,7 @@
     <string name="shopping_empty">Tu lista de la compra está vacía. Añade ingredientes de una receta o escribe un artículo abajo.</string>
     <string name="shopping_add_item">Añadir un artículo</string>
     <string name="shopping_add_item_cd">Añadir artículo a la lista</string>
+    <string name="shopping_suggestion_cd">Usar la sugerencia %1$s</string>
     <string name="shopping_view_list">Ver lista</string>
     <string name="shopping_add_title">Añadir a la lista de la compra</string>
     <string name="shopping_add_confirm">Añadir</string>

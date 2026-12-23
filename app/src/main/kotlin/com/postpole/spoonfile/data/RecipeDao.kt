@@ -46,6 +46,10 @@ abstract class RecipeDao {
     @Query("SELECT * FROM recipe_ingredients ORDER BY recipeId, position, id")
     abstract suspend fun allIngredients(): List<IngredientEntity>
 
+    /** Read-only: every non-header ingredient line, for the Shopping list's quick-add suggestions. */
+    @Query("SELECT text FROM recipe_ingredients WHERE isHeader = 0")
+    abstract fun observeIngredientTexts(): Flow<List<String>>
+
     @Query("SELECT * FROM recipe_steps ORDER BY recipeId, position, id")
     abstract suspend fun allSteps(): List<StepEntity>
 

@@ -10,6 +10,9 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.ui.semantics.contentDescription
+import com.postpole.spoonfile.domain.ShoppingSuggestions
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
@@ -164,7 +167,13 @@ fun ShoppingListScreen(
                 if (WindowInsets.ime.getBottom(LocalDensity.current) == 0) {
                     banner()
                 }
-                AddItemBar(onAdd = viewModel::addItem)
+                val suggestions by viewModel.suggestions.collectAsStateWithLifecycle()
+                AddItemBar(
+                    onAdd = viewModel::addItem,
+                    suggestions = suggestions,
+                    onTextChange = viewModel::onQueryChange,
+                    onSuggestionTap = viewModel::onSuggestionTap,
+                )
             }
         },
     ) { padding ->
@@ -296,10 +305,17 @@ internal fun ShoppingItemRow(
 
 private const val MAX_SNACKBAR_ITEM_CHARS = 40
 
-/** Docked at the bottom: a 56 dp pill. New items go to "Other". */
+/** Docked at the bottom: a 56 dp pill. New items go to "Other". Suggestions sit above it; a tap fills the field. */
 @Composable
-private fun AddItemBar(onAdd: (String) -> Unit) {
+internal fun AddItemBar(
+    onAdd: (String) -> Unit,
+    suggestions: List<String> = emptyList(),
+    onTextChange: (String) -> Unit = {},
+    onSuggestionTap: () -> Unit = {},
+) {
     var text by rememberSaveable { mutableStateOf("") }
+    // Keeps the ViewModel in step, including a text restored after rotation or process death.
+    LaunchedEffect(text) { onTextChange(text) }
     val submit = {
         if (text.isNotBlank()) {
             onAdd(text)
@@ -308,6 +324,24 @@ private fun AddItemBar(onAdd: (String) -> Unit) {
     }
     Surface(color = MaterialTheme.colorScheme.surface, modifier = Modifier.navigationBarsPadding().imePadding()) {
         Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
+            if (text.isNotBlank()) {
+                suggestions.forEach { suggestion ->
+                    val description = stringResource(R.string.shopping_suggestion_cd, suggestion)
+                    Text(
+                        suggestion,
+                        style = MaterialTheme.typography.bodyLarge,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = 48.dp)
+                            .semantics { contentDescription = description }
+                            .clickable {
+                                onSuggestionTap()
+                                text = ShoppingSuggestions.fill(text, suggestion)
+                            }
+                            .padding(horizontal = 16.dp, vertical = 12.dp),
+                    )
+                }
+            }
             OutlinedTextField(
                 value = text,
                 onValueChange = { text = it },
