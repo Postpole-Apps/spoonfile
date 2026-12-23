@@ -133,6 +133,7 @@
     <string name="shopping_already_on_list">Those items are already on your shopping list</string>
     <string name="shopping_add_item">Add an item</string>
     <string name="shopping_add_item_cd">Add item to the list</string>
+    <string name="shopping_suggestion_cd">Add %1$s to the list</string>
     <string name="shopping_view_list">View list</string>
     <string name="shopping_add_title">Add to shopping list</string>
     <string name="shopping_add_confirm">Add</string>

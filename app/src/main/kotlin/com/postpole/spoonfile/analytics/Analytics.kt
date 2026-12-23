@@ -103,6 +103,9 @@ object AnalyticsEvents {
     /** The Undo after a remove / clear was tapped. [AnalyticsParams.ITEM_COUNT] = rows restored. */
     const val SHOPPING_REMOVE_UNDONE = "shopping_remove_undone"
 
+    /** A quick-add suggestion on the Shopping list was tapped. No params: never item text. */
+    const val SHOPPING_SUGGESTION_TAP = "shopping_suggestion_tap"
+
     // --- Share footer. Params: CONTENT_TYPE and FOOTER only. Never recipe data. ---
 
     /** The share chooser was launched (the standard GA4 name). Params: [AnalyticsParams.CONTENT_TYPE], [AnalyticsParams.FOOTER]. */

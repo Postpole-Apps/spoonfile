@@ -387,6 +387,68 @@ class ShoppingListViewModelTest {
         assertEquals("Soup\n☑ 1 onion\n☐ 2 carrots\n\nOther\n☐ milk", shareText(groups, "Other"))
     }
 
+    private fun suggestVm(analytics: com.postpole.spoonfile.analytics.Analytics = com.postpole.spoonfile.analytics.NoOpAnalytics) =
+        ShoppingListViewModel(
+            shopping,
+            analytics,
+            kotlinx.coroutines.flow.flowOf(false),
+            { com.postpole.spoonfile.domain.AisleClassifier(emptyMap()) },
+            recipes.observeIngredientTexts(),
+            Dispatchers.Unconfined,
+        )
+
+    private suspend fun ShoppingListViewModel.awaitSuggestions(p: (List<String>) -> Boolean) =
+        withContext(Dispatchers.Default) { withTimeout(10_000) { suggestions.first(p) } }
+
+    @Test
+    fun suggestions_followText_andExcludeListItems() = runTest {
+        addRecipe("Soup", 2.0, "2 onions, diced", "1 cup oats", "#For the broth")
+        val vm2 = suggestVm()
+        val job = scope.launch { vm2.suggestions.collect { } }
+
+        assertTrue(vm2.suggestions.value.isEmpty())
+        vm2.onQueryChange("on")
+        assertEquals(listOf("onions"), vm2.awaitSuggestions { it.isNotEmpty() })
+
+        vm2.onQueryChange("o")
+        assertEquals(listOf("oats", "onions"), vm2.awaitSuggestions { it.size == 2 })
+
+        shopping.addByHand("3 onions")
+        assertEquals(listOf("oats"), vm2.awaitSuggestions { it.size == 1 })
+
+        vm2.onQueryChange("")
+        assertTrue(vm2.awaitSuggestions { it.isEmpty() }.isEmpty())
+        job.cancel()
+    }
+
+    @Test
+    fun suggestions_removedItemIsSuggestedAgain() = runTest {
+        val vm2 = suggestVm()
+        val job = scope.launch { vm2.suggestions.collect { } }
+        shopping.addByHand("dish soap")
+        vm2.removeItem(allRows().single().id)
+        vm2.onQueryChange("dish")
+        assertEquals(listOf("dish soap"), vm2.awaitSuggestions { it.isNotEmpty() })
+        job.cancel()
+    }
+
+    @Test
+    fun addSuggestion_addsItem_clearsQuery_andLogsEventWithoutParams() = runTest {
+        val analytics = RecordingAnalytics()
+        addRecipe("Soup", 2.0, "2 onions")
+        val vm2 = suggestVm(analytics)
+        val job = scope.launch { vm2.suggestions.collect { } }
+        vm2.onQueryChange("on")
+        vm2.awaitSuggestions { it.isNotEmpty() }
+        vm2.addSuggestion("onions")
+        withContext(Dispatchers.Default) { withTimeout(10_000) { while (allRows().isEmpty()) kotlinx.coroutines.delay(20) } }
+        assertEquals(listOf("onions"), allRows().map { it.text })
+        assertTrue(vm2.awaitSuggestions { it.isEmpty() }.isEmpty())
+        val tap = analytics.events.single { it.first == "shopping_suggestion_tap" }
+        assertTrue(tap.second.isEmpty())
+        job.cancel()
+    }
+
     private fun aisleVm(grouping: kotlinx.coroutines.flow.Flow<Boolean>) = ShoppingListViewModel(
         shopping,
         com.postpole.spoonfile.analytics.NoOpAnalytics,

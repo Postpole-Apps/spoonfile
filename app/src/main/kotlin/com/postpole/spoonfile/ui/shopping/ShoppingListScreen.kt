@@ -10,6 +10,10 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
@@ -164,7 +168,13 @@ fun ShoppingListScreen(
                 if (WindowInsets.ime.getBottom(LocalDensity.current) == 0) {
                     banner()
                 }
-                AddItemBar(onAdd = viewModel::addItem)
+                val suggestions by viewModel.suggestions.collectAsStateWithLifecycle()
+                AddItemBar(
+                    onAdd = viewModel::addItem,
+                    suggestions = suggestions,
+                    onQueryChange = viewModel::onQueryChange,
+                    onSuggestion = viewModel::addSuggestion,
+                )
             }
         },
     ) { padding ->
@@ -298,8 +308,15 @@ private const val MAX_SNACKBAR_ITEM_CHARS = 40
 
 /** Docked at the bottom: a 56 dp pill. New items go to "Other". */
 @Composable
-private fun AddItemBar(onAdd: (String) -> Unit) {
+internal fun AddItemBar(
+    onAdd: (String) -> Unit,
+    suggestions: List<String> = emptyList(),
+    onQueryChange: (String) -> Unit = {},
+    onSuggestion: (String) -> Unit = {},
+) {
     var text by rememberSaveable { mutableStateOf("") }
+    // Keeps the ViewModel's query in step with the field, including after the field's text is restored.
+    LaunchedEffect(text) { onQueryChange(text) }
     val submit = {
         if (text.isNotBlank()) {
             onAdd(text)
@@ -308,6 +325,27 @@ private fun AddItemBar(onAdd: (String) -> Unit) {
     }
     Surface(color = MaterialTheme.colorScheme.surface, modifier = Modifier.navigationBarsPadding().imePadding()) {
         Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
+            if (text.isNotBlank() && suggestions.isNotEmpty()) {
+                // Capped and scrollable so five rows at a large font scale never push the field off screen.
+                Column(Modifier.fillMaxWidth().heightIn(max = 240.dp).verticalScroll(rememberScrollState())) {
+                    suggestions.forEach { suggestion ->
+                        val cd = stringResource(R.string.shopping_suggestion_cd, suggestion)
+                        Text(
+                            suggestion,
+                            style = MaterialTheme.typography.bodyLarge,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .heightIn(min = 48.dp)
+                                .clickable(onClick = {
+                                    onSuggestion(suggestion)
+                                    text = ""
+                                })
+                                .padding(horizontal = 16.dp, vertical = 12.dp)
+                                .semantics { contentDescription = cd },
+                        )
+                    }
+                }
+            }
             OutlinedTextField(
                 value = text,
                 onValueChange = { text = it },
