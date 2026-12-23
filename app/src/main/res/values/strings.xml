@@ -508,4 +508,18 @@
     <string name="units_metric">Metric (g, ml)</string>
     <string name="units_us">US (oz, cups)</string>
     <string name="settings_share_footer_hint">Adds one line with a link to Spoonfile at the end of a shared recipe, list or meal plan.</string>
+    <string name="pro_compare_title">Free vs Pro</string>
+    <string name="pro_compare_count">You have %1$d of %2$d recipes</string>
+    <string name="pro_compare_free">Free</string>
+    <string name="pro_compare_pro">Pro</string>
+    <string name="pro_compare_recipes">Recipes</string>
+    <string name="pro_compare_recipes_free">Up to %1$d</string>
+    <string name="pro_compare_recipes_pro">Unlimited</string>
+    <string name="pro_compare_meal_plan">Weekly meal plan</string>
+    <string name="pro_compare_not_included">Not included</string>
+    <string name="pro_compare_included">Included</string>
+    <string name="pro_compare_ads">Ads</string>
+    <string name="pro_compare_ads_free">Ads are shown</string>
+    <string name="pro_compare_ads_pro">Ads removed</string>
+    <string name="pro_compare_never_locked">Your existing recipes are never locked or hidden, even if you are over the free limit.</string>
 </resources>

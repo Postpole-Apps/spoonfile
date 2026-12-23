@@ -3,6 +3,10 @@ package com.postpole.spoonfile.ui
 import android.content.Context
 import android.content.res.Configuration
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import com.postpole.spoonfile.ui.pro.ProComparison
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
@@ -197,6 +201,32 @@ class LayoutRegressionTest {
             Box(Modifier.size(width = 360.dp, height = 600.dp)) { RecipeRow(sampleRecipe, { _, _ -> null }, {}) }
         }
         assertTitleComplete("Lemon ricotta pancakes")
+    }
+
+    @Config(sdk = [34], qualifiers = "w360dp-h800dp-xhdpi")
+    @Test fun proComparison_wrapsWithoutClippingAtFontScale2() {
+        withFontScale(2.0f) {
+            Box(Modifier.size(width = 360.dp, height = 800.dp)) {
+                Column(Modifier.verticalScroll(rememberScrollState())) {
+                    ProComparison(removeAdsOwned = false, recipeCount = 68)
+                }
+            }
+        }
+        listOf(
+            context.getString(R.string.pro_compare_count, 68, 75),
+            context.getString(R.string.pro_compare_recipes_free, 75),
+            context.getString(R.string.pro_compare_recipes_pro),
+            context.getString(R.string.pro_compare_meal_plan),
+            context.getString(R.string.pro_compare_not_included),
+            context.getString(R.string.pro_compare_ads_free),
+            context.getString(R.string.pro_compare_never_locked),
+        ).forEach { text ->
+            rule.onNodeWithText(text).performScrollTo().assertIsDisplayed()
+            val node = rule.onNodeWithText(text).fetchSemanticsNode()
+            assertInsideScreen(node, text)
+            val layout = layoutOf(node)
+            assertFalse("'$text' must not be ellipsized", (0 until layout.lineCount).any { layout.isLineEllipsized(it) })
+        }
     }
 
     @Config(sdk = [34], qualifiers = "w360dp-h800dp-xhdpi")

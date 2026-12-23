@@ -54,6 +54,7 @@ fun ProScreen(onBack: () -> Unit, viewModel: ProViewModel = hiltViewModel()) {
     val price by viewModel.price.collectAsStateWithLifecycle()
     val pending by viewModel.pending.collectAsStateWithLifecycle()
     val unavailable by viewModel.productUnavailable.collectAsStateWithLifecycle()
+    val countLine by viewModel.countLine.collectAsStateWithLifecycle()
     val activity = LocalContext.current.findActivity()
     val snackbarHostState = remember { SnackbarHostState() }
     val purchaseError = stringResource(R.string.pro_error_purchase)
@@ -73,6 +74,37 @@ fun ProScreen(onBack: () -> Unit, viewModel: ProViewModel = hiltViewModel()) {
         }
     }
 
+    ProScreenContent(
+        isPro = isPro,
+        removeAdsOwned = removeAdsOwned,
+        price = price,
+        pending = pending,
+        unavailable = unavailable,
+        canLaunchPurchase = activity != null,
+        recipeCount = countLine,
+        snackbarHostState = snackbarHostState,
+        onBack = onBack,
+        onBuy = { activity?.let(viewModel::buy) },
+        onRestore = viewModel::restore,
+    )
+}
+
+/** Stateless body of the Pro screen, so it can be tested without Hilt or Play Billing. */
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+internal fun ProScreenContent(
+    isPro: Boolean,
+    removeAdsOwned: Boolean,
+    price: String?,
+    pending: Boolean,
+    unavailable: Boolean,
+    canLaunchPurchase: Boolean,
+    recipeCount: Int?,
+    snackbarHostState: SnackbarHostState,
+    onBack: () -> Unit,
+    onBuy: () -> Unit,
+    onRestore: () -> Unit,
+) {
     Scaffold(
         snackbarHost = { SnackbarHost(snackbarHostState) },
         topBar = {
@@ -106,15 +138,15 @@ fun ProScreen(onBack: () -> Unit, viewModel: ProViewModel = hiltViewModel()) {
                             modifier = Modifier.padding(vertical = 8.dp),
                         )
                         else -> Button(
-                            onClick = { activity?.let(viewModel::buy) },
-                            enabled = price != null && activity != null,
+                            onClick = onBuy,
+                            enabled = price != null && canLaunchPurchase,
                             modifier = Modifier.fillMaxWidth().height(56.dp),
                         ) {
                             // The price only ever comes from Play; until it loads, no price is shown.
                             Text(price?.let { stringResource(R.string.pro_buy, it) } ?: stringResource(R.string.pro_buy_no_price))
                         }
                     }
-                    TextButton(onClick = viewModel::restore) { Text(stringResource(R.string.pro_restore)) }
+                    TextButton(onClick = onRestore) { Text(stringResource(R.string.pro_restore)) }
                 }
             }
         },
@@ -140,6 +172,8 @@ fun ProScreen(onBack: () -> Unit, viewModel: ProViewModel = hiltViewModel()) {
                 )
             }
             ProHeadline(isPro)
+            // Pro users keep the owned state as it was: no comparison, just the feature list.
+            if (!isPro) ProComparison(removeAdsOwned = removeAdsOwned, recipeCount = recipeCount)
             // Only features that ship in this release.
             FeatureCard(stringResource(R.string.pro_feature_unlimited), stringResource(R.string.pro_feature_unlimited_hint))
             FeatureCard(stringResource(R.string.pro_feature_import), stringResource(R.string.pro_feature_import_hint))

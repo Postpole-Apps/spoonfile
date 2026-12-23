@@ -531,4 +531,18 @@
     <string name="units_metric">Métrico (g, ml)</string>
     <string name="units_us">EE. UU. (oz, tazas)</string>
     <string name="settings_share_footer_hint">Añade una línea con un enlace a Spoonfile al final de una receta, una lista o un plan de comidas compartidos.</string>
+    <string name="pro_compare_title">Gratis vs. Pro</string>
+    <string name="pro_compare_count">Tienes %1$d de %2$d recetas</string>
+    <string name="pro_compare_free">Gratis</string>
+    <string name="pro_compare_pro">Pro</string>
+    <string name="pro_compare_recipes">Recetas</string>
+    <string name="pro_compare_recipes_free">Hasta %1$d</string>
+    <string name="pro_compare_recipes_pro">Ilimitadas</string>
+    <string name="pro_compare_meal_plan">Plan semanal de comidas</string>
+    <string name="pro_compare_not_included">No incluido</string>
+    <string name="pro_compare_included">Incluido</string>
+    <string name="pro_compare_ads">Anuncios</string>
+    <string name="pro_compare_ads_free">Se muestran anuncios</string>
+    <string name="pro_compare_ads_pro">Anuncios eliminados</string>
+    <string name="pro_compare_never_locked">Tus recetas actuales nunca se bloquean ni se ocultan, aunque superes el límite gratuito.</string>
 </resources>
