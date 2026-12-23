@@ -8,11 +8,16 @@ import com.postpole.spoonfile.R
 import com.postpole.spoonfile.billing.BillingRepository
 import com.postpole.spoonfile.billing.BillingMessage
 import com.postpole.spoonfile.billing.RestoreResult
+import com.postpole.spoonfile.data.Limits
+import com.postpole.spoonfile.data.RecipeRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.receiveAsFlow
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
@@ -23,9 +28,17 @@ fun RestoreResult.messageRes(): Int = when (this) {
     RestoreResult.FAILED -> R.string.pro_restore_failed
 }
 
+/**
+ * The number for "You have N of 75 recipes" on the Pro screen: null for Pro users (the line is hidden), otherwise
+ * [count] capped at the free limit so the line never reads higher than the limit it is shown against.
+ */
+fun proCountLine(isPro: Boolean, count: Int): Int? =
+    if (isPro) null else count.coerceIn(0, Limits.FREE_RECIPE_LIMIT)
+
 @HiltViewModel
 class ProViewModel @Inject constructor(
     private val billing: BillingRepository,
+    recipes: RecipeRepository,
     savedStateHandle: SavedStateHandle,
 ) : ViewModel() {
     /** Why this screen opened (`auto_<trigger>` from an automatic prompt); null for manual / hard-gate entries. */
@@ -37,6 +50,10 @@ class ProViewModel @Inject constructor(
     val pending: StateFlow<Boolean> = billing.pending
     val productUnavailable: StateFlow<Boolean> = billing.productUnavailable
     val messages: Flow<BillingMessage> = billing.messages
+
+    /** Same recipe count as the Recipes tab counter; null for Pro users. */
+    val countLine: StateFlow<Int?> = combine(billing.isPro, recipes.count(), ::proCountLine)
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     private val _restoreResults = Channel<RestoreResult>(Channel.BUFFERED)
     val restoreResults: Flow<RestoreResult> = _restoreResults.receiveAsFlow()
