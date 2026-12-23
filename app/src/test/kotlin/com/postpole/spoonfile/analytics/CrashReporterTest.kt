@@ -36,6 +36,21 @@ class CrashReporterTest {
         assertEquals(original.stackTrace.toList(), safe.stackTrace.toList())
     }
 
+    @Test fun everyTagReportsOnlyTagAndClassName_neverTheOriginalText() {
+        val secrets = listOf("Grandma Secret Pie", "https://example.com/secret-recipe", "content://files/Secret.zip")
+        CrashTags.ALL.forEach { tag ->
+            val original = java.io.IOException("failed on ${secrets.joinToString(" ")}", IllegalStateException(secrets[0]))
+            reporter.recordNonFatal(tag, original)
+        }
+        assertEquals(CrashTags.ALL.size, sent.size)
+        sent.forEach { safe ->
+            assertEquals(null, safe.cause)
+            assertTrue(safe.message!!.matches(Regex("[a-z_]+: java\\.io\\.IOException")))
+            val header = safe.stackTraceToString().substringBefore("\n\tat ")
+            secrets.forEach { assertFalse("$header leaks $it", header.contains(it)) }
+        }
+    }
+
     @Test fun aFailingSinkNeverThrows() {
         SanitizingCrashReporter { error("crashlytics down") }.recordNonFatal(CrashTags.SCAN, RuntimeException())
     }

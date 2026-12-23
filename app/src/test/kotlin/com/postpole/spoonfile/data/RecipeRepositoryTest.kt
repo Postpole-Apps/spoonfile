@@ -38,6 +38,25 @@ class RecipeRepositoryTest {
         imageDir.deleteRecursively()
     }
 
+    private val crash = com.postpole.spoonfile.analytics.FakeCrashReporter()
+
+    private class GoneImageStore(dir: File) : ImageStore(dir) {
+        override fun decode(name: String, maxEdge: Int): android.graphics.Bitmap? =
+            throw java.io.FileNotFoundException("/data/Grandma Secret Pie.jpg")
+    }
+
+    @Test fun loadPhoto_unreadableFile_givesPlaceholder_andRecordsOneImageLoadNonFatal() = runBlocking {
+        val r = RecipeRepository(db.recipeDao(), GoneImageStore(imageDir), crashReporter = crash)
+        assertNull(r.loadPhoto("Grandma Secret Pie.jpg", 160))
+        assertEquals(listOf(com.postpole.spoonfile.analytics.CrashTags.IMAGE_LOAD), crash.tags)
+    }
+
+    @Test fun savePhotoFrom_revokedUri_givesNull_andRecordsOneImageLoadNonFatal() = runBlocking {
+        val r = RecipeRepository(db.recipeDao(), ImageStore(imageDir), crashReporter = crash)
+        assertNull(r.savePhotoFrom { throw SecurityException("revoked content://media/Grandma Secret Pie.jpg") })
+        assertEquals(listOf(com.postpole.spoonfile.analytics.CrashTags.IMAGE_LOAD), crash.tags)
+    }
+
     private suspend fun fill(n: Int) {
         repeat(n) {
             repo.upsertWithChildren(
