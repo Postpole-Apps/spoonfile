@@ -5,6 +5,9 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.postpole.spoonfile.analytics.Analytics
+import com.postpole.spoonfile.analytics.CrashReporter
+import com.postpole.spoonfile.analytics.CrashTags
+import com.postpole.spoonfile.analytics.NoOpCrashReporter
 import com.postpole.spoonfile.analytics.AnalyticsEvents
 import com.postpole.spoonfile.analytics.AnalyticsParams
 import com.postpole.spoonfile.importer.ocr.LineRole
@@ -57,6 +60,7 @@ class ScanViewModel @Inject constructor(
     private val analytics: Analytics,
     private val scanCache: ScanCache,
     private val handle: SavedStateHandle,
+    private val crashReporter: CrashReporter = NoOpCrashReporter,
 ) : ViewModel() {
     private val _state = MutableStateFlow(restore())
     val state: StateFlow<ScanUiState> = _state
@@ -97,7 +101,8 @@ class ScanViewModel @Inject constructor(
                 }
             } catch (e: CancellationException) {
                 throw e
-            } catch (_: Exception) {
+            } catch (e: Exception) {
+                crashReporter.recordNonFatal(CrashTags.SCAN, e)
                 // Never report what the page said (or why it failed to read); just show the retry message.
                 _state.update { it.copy(busy = false, readFailed = true) }
                 logResult(RESULT_FAILED)

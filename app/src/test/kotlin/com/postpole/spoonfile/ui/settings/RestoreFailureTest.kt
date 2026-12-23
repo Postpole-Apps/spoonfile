@@ -1,6 +1,8 @@
 package com.postpole.spoonfile.ui.settings
 
 import com.postpole.spoonfile.analytics.Analytics
+import com.postpole.spoonfile.analytics.CrashTags
+import com.postpole.spoonfile.analytics.FakeCrashReporter
 import com.postpole.spoonfile.data.BackupRejection
 import com.postpole.spoonfile.data.InvalidBackupException
 import kotlinx.coroutines.CancellationException
@@ -21,6 +23,8 @@ class RestoreFailureTest {
         override fun logScreenView(screenName: String) = Unit
         override fun recordNonFatal(throwable: Throwable) { nonFatals += throwable }
     }
+
+    private val crash = FakeCrashReporter()
 
     private fun invalid(reason: BackupRejection) = InvalidBackupException("x", reason = reason)
 
@@ -50,23 +54,30 @@ class RestoreFailureTest {
 
     @Test fun rejectedRestore_logsReasonOnly() = runBlocking {
         val analytics = Recorder()
-        val event = runRestore(analytics) { throw invalid(BackupRejection.TOO_LARGE) }
+        val event = runRestore(analytics, crash) { throw invalid(BackupRejection.TOO_LARGE) }
         assertEquals(SettingsEvent.ImportTooLarge, event)
         assertEquals(listOf("backup_import_rejected" to mapOf<String, Any>("reason" to "too_large")), analytics.events.toList())
-        assertTrue(analytics.nonFatals.isEmpty())
+        assertTrue(crash.reports.isEmpty())
     }
 
     @Test fun outOfMemory_isCaught_recordsNonFatal_andLogsTooLarge() = runBlocking {
         val analytics = Recorder()
-        val event = runRestore(analytics) { throw OutOfMemoryError() }
+        val event = runRestore(analytics, crash) { throw OutOfMemoryError() }
         assertEquals(SettingsEvent.ImportTooLarge, event)
         assertEquals(listOf("backup_import_rejected" to mapOf<String, Any>("reason" to "too_large")), analytics.events.toList())
-        assertEquals(1, analytics.nonFatals.size)
+        assertEquals(listOf(CrashTags.RESTORE), crash.tags)
     }
 
     @Test fun ioFailure_logsNoRejection() = runBlocking {
         val analytics = Recorder()
-        assertEquals(SettingsEvent.ImportFailed, runRestore(analytics) { throw IOException("disk") })
+        assertEquals(SettingsEvent.ImportFailed, runRestore(analytics, crash) { throw IOException("disk") })
         assertTrue(analytics.events.isEmpty())
+    }
+
+    @Test fun ioFailure_recordsOneRestoreNonFatal_withoutUserText() = runBlocking {
+        val analytics = Recorder()
+        runRestore(analytics, crash) { throw IOException("Could not open content://files/Grandma Pie.zip") }
+        assertEquals(listOf(CrashTags.RESTORE), crash.tags)
+        assertTrue(analytics.nonFatals.isEmpty())
     }
 }

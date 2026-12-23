@@ -9,6 +9,9 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.postpole.spoonfile.analytics.Analytics
+import com.postpole.spoonfile.analytics.CrashReporter
+import com.postpole.spoonfile.analytics.CrashTags
+import com.postpole.spoonfile.analytics.NoOpCrashReporter
 import com.postpole.spoonfile.analytics.AnalyticsEvents
 import com.postpole.spoonfile.analytics.AnalyticsParams
 import com.postpole.spoonfile.billing.BillingRepository
@@ -133,6 +136,7 @@ class PaprikaImportViewModel @Inject constructor(
     private val analytics: Analytics,
     @IoDispatcher private val io: CoroutineDispatcher,
     private val proPrompts: ProPromptSignals = NoOpProPromptSignals,
+    private val crashReporter: CrashReporter = NoOpCrashReporter,
 ) : ViewModel() {
     private val _state = MutableStateFlow<PaprikaState>(PaprikaState.Pick)
     val state: StateFlow<PaprikaState> = _state
@@ -168,6 +172,8 @@ class PaprikaImportViewModel @Inject constructor(
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: Exception) {
+                    // A wrong file type is the user's mistake, not a failure worth reporting.
+                    if (e !is NotAnArchiveException) crashReporter.recordNonFatal(CrashTags.IMPORT_PAPRIKA, e)
                     Result.failure(e)
                 }
             }
@@ -278,7 +284,8 @@ class PaprikaImportViewModel @Inject constructor(
             }
         } catch (e: CancellationException) {
             throw e
-        } catch (_: IOException) {
+        } catch (e: IOException) {
+            crashReporter.recordNonFatal(CrashTags.IMPORT_PAPRIKA, e)
             emptyMap()
         }
         return Saved(imported, failed, unreadable)
@@ -322,7 +329,8 @@ class PaprikaImportViewModel @Inject constructor(
         } catch (e: CancellationException) {
             photo?.let { repository.deleteImage(it) }
             throw e
-        } catch (_: Exception) {
+        } catch (e: Exception) {
+            crashReporter.recordNonFatal(CrashTags.IMPORT_PAPRIKA, e)
             // Never leave half a recipe behind: the photo file goes too.
             photo?.let { repository.deleteImage(it) }
             return false

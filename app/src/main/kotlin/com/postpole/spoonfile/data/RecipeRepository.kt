@@ -1,5 +1,8 @@
 package com.postpole.spoonfile.data
 
+import com.postpole.spoonfile.analytics.CrashReporter
+import com.postpole.spoonfile.analytics.CrashTags
+import com.postpole.spoonfile.analytics.NoOpCrashReporter
 import com.postpole.spoonfile.di.IoDispatcher
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
@@ -16,7 +19,10 @@ class RecipeRepository @Inject constructor(
     private val dao: RecipeDao,
     private val images: ImageStore,
     @IoDispatcher private val io: CoroutineDispatcher = Dispatchers.IO,
+    private val crashReporter: CrashReporter = NoOpCrashReporter,
 ) {
+    private fun reportImage(t: Throwable) = crashReporter.recordNonFatal(CrashTags.IMAGE_LOAD, t)
+
     /** [query] is matched literally: `%`, `_` and `\` are escaped before reaching the DAO's LIKE. */
     fun observeList(
         query: String = "",
@@ -110,7 +116,7 @@ class RecipeRepository @Inject constructor(
     /** Reads the stream (e.g. a Photo Picker uri) and stores it as a photo, all on the IO dispatcher. Null if unreadable. */
     suspend fun savePhotoFrom(open: () -> java.io.InputStream?): String? = withContext(io) {
         try {
-            loadOrPlaceholder { open()?.use { images.save(it.readBytes()) } }
+            loadOrPlaceholder(::reportImage) { open()?.use { images.save(it.readBytes()) } }
         } catch (_: java.io.IOException) {
             null
         }
@@ -123,7 +129,7 @@ class RecipeRepository @Inject constructor(
 
     /** Loads a stored photo for display, downsampled to about [maxEdge] px, off the main thread. */
     suspend fun loadPhoto(name: String, maxEdge: Int): android.graphics.Bitmap? =
-        withContext(io) { loadOrPlaceholder { images.decode(name, maxEdge) } }
+        withContext(io) { loadOrPlaceholder(::reportImage) { images.decode(name, maxEdge) } }
 
     suspend fun remainingSlots(isPro: Boolean): Int =
         if (isPro) Int.MAX_VALUE else max(0, Limits.FREE_RECIPE_LIMIT - dao.countNow())
