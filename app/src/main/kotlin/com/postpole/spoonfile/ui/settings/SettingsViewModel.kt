@@ -24,6 +24,7 @@ import com.postpole.spoonfile.exporter.PaprikaArchiveWriter
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
@@ -153,8 +154,12 @@ class SettingsViewModel @Inject constructor(
                 )
                 _events.trySend(SettingsEvent.Exported(count))
             } catch (e: CancellationException) {
+                withContext(NonCancellable + Dispatchers.IO) { discardPartialExport(resolver, uri) }
                 throw e
             } catch (e: Exception) {
+                // A failed write (disk full, revoked URI) must not leave a truncated file that looks like a backup.
+                // The "last backup" time is only set inside the write block above, so it is untouched here.
+                withContext(NonCancellable + Dispatchers.IO) { discardPartialExport(resolver, uri) }
                 crashReporter.recordNonFatal(CrashTags.BACKUP_EXPORT, e)
                 _events.trySend(SettingsEvent.ExportFailed)
             }
@@ -172,6 +177,19 @@ class SettingsViewModel @Inject constructor(
             }
             _events.trySend(event)
         }
+    }
+}
+
+/** Best-effort removal of the file the user just chose for an export that failed half-way. Never throws. */
+internal fun discardPartialExport(resolver: ContentResolver, uri: Uri) {
+    try {
+        if (uri.scheme == "file") {
+            uri.path?.let { java.io.File(it).delete() }
+        } else {
+            android.provider.DocumentsContract.deleteDocument(resolver, uri)
+        }
+    } catch (_: Exception) {
+        // The provider may not support delete, or the grant is gone; nothing more to do.
     }
 }
 

@@ -19,8 +19,12 @@ object CrashTags {
     const val RESTORE = "restore"
     const val SHARE_LAUNCH = "share_launch"
     const val IMAGE_LOAD = "image_load"
+    const val IMAGE_SAVE = "image_save"
+    const val SHARE_IMAGE = "share_image"
 
-    val ALL: Set<String> = setOf(IMPORT_LINK, SCAN, IMPORT_PAPRIKA, BACKUP_EXPORT, RESTORE, SHARE_LAUNCH, IMAGE_LOAD)
+    val ALL: Set<String> = setOf(
+        IMPORT_LINK, SCAN, IMPORT_PAPRIKA, BACKUP_EXPORT, RESTORE, SHARE_LAUNCH, IMAGE_LOAD, IMAGE_SAVE, SHARE_IMAGE,
+    )
 }
 
 /** Used when Crashlytics is not configured, and as the default in tests. */

@@ -15,6 +15,7 @@ import android.text.TextPaint
 import android.text.TextUtils
 import androidx.core.content.FileProvider
 import com.postpole.spoonfile.data.RecipeWithDetails
+import com.postpole.spoonfile.data.writeAtomically
 import java.io.File
 import java.io.IOException
 
@@ -179,13 +180,18 @@ object RecipeCardRenderer {
     @Throws(IOException::class)
     fun writeToCache(cacheDir: File, bitmap: Bitmap): File {
         val dir = File(cacheDir, CARD_DIR)
-        dir.listFiles()?.forEach { it.delete() }
-        if (!dir.isDirectory && !dir.mkdirs()) throw IOException("Cannot create $dir")
-        val file = File(dir, "recipe-card-${System.currentTimeMillis()}.png")
-        file.outputStream().use { out ->
-            if (!bitmap.compress(Bitmap.CompressFormat.PNG, 100, out)) throw IOException("PNG encode failed")
+        try {
+            dir.listFiles()?.forEach { it.delete() }
+            if (!dir.isDirectory && !dir.mkdirs()) throw IOException("Cannot create the card folder")
+            val file = File(dir, "recipe-card-${System.currentTimeMillis()}.png")
+            // Through a temp file, so a full disk never leaves a truncated PNG that the share sheet would send.
+            writeAtomically(file) { out ->
+                if (!bitmap.compress(Bitmap.CompressFormat.PNG, 100, out)) throw IOException("PNG encode failed")
+            }
+            return file
+        } catch (e: SecurityException) {
+            throw IOException("Cache write not allowed", e)
         }
-        return file
     }
 
     fun uriFor(context: Context, file: File): Uri =

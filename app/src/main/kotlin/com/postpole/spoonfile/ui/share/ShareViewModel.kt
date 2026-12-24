@@ -28,6 +28,9 @@ class ShareViewModel @Inject constructor(
     /** A share chooser could not be opened (no handler, or blocked). Only the exception type is reported. */
     fun reportLaunchFailure(t: Throwable) = crashReporter.recordNonFatal(CrashTags.SHARE_LAUNCH, t)
 
+    /** The recipe card image could not be drawn or written (e.g. the disk is full). Only the exception type is reported. */
+    fun reportImageFailure(t: Throwable) = crashReporter.recordNonFatal(CrashTags.SHARE_IMAGE, t)
+
     val footerEnabled: StateFlow<Boolean> = settings.shareFooter
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), true)
 
