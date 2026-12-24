@@ -63,7 +63,48 @@ class WeekCardRendererTest {
         assertTrue(bmp.height > 800)
     }
 
+    @Test fun fitted_longWeekday_shrinksToFitTheColumn_shortOneKeepsSize() {
+        val base = android.text.TextPaint().apply { textSize = 46f; typeface = android.graphics.Typeface.DEFAULT_BOLD }
+        val width = 276
+        val long = "quarta-feira-quarta-feira"
+        assertTrue(base.measureText(long) > width)
+        val p = WeekCardRenderer.fitted(long, base, width)
+        assertTrue(p.textSize < 46f)
+        assertTrue(p.measureText(long) <= width || p.textSize <= 24f)
+        assertEquals(46f, WeekCardRenderer.fitted("Mon", base, width).textSize, 0f)
+        assertEquals(46f, base.textSize, 0f)
+    }
+
+    @Test fun render_longWeekdayLabels_stillRenders1080Wide() {
+        val longDays = listOf("quarta-feira", "Donnerstag", "domingo", "sábado", "segunda-feira", "terça-feira", "sexta-feira")
+        val content = WeekCardContent.from("Plano", longDays.map { it to listOf("Soup") })
+        assertEquals(1080, WeekCardRenderer.render(content, WeekCardLabels("Spoonfile", "play.google.com")).width)
+    }
+
     // --- cache ---
+
+    @Test fun writeToCache_failingStream_throwsIOException_andLeavesNoPng() {
+        val cache = tmp.newFolder("cache3")
+        try {
+            RecipeCardRenderer.writeToCache(cache, "week-card") { out ->
+                out.write(byteArrayOf(1, 2, 3))
+                throw IOException("disk full")
+            }
+            fail("expected IOException")
+        } catch (_: IOException) {
+        }
+        assertEquals(emptyList<String>(), File(cache, "cards").list()!!.toList())
+    }
+
+    @Test fun writeToCache_encodeReturnsFalse_throwsIOException_andLeavesNoPng() {
+        val cache = tmp.newFolder("cache4")
+        try {
+            RecipeCardRenderer.writeToCache(cache, "week-card") { false }
+            fail("expected IOException")
+        } catch (_: IOException) {
+        }
+        assertEquals(emptyList<String>(), File(cache, "cards").list()!!.toList())
+    }
 
     private fun bitmap() = Bitmap.createBitmap(20, 20, Bitmap.Config.ARGB_8888)
 

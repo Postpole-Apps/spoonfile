@@ -66,6 +66,15 @@ object WeekCardRenderer {
             .setEllipsize(TextUtils.TruncateAt.END)
             .build()
 
+    private const val MIN_DAY_SIZE = 24f
+
+    /** [base] with its text size reduced until [text] fits [width] on one line (down to [MIN_DAY_SIZE]). */
+    internal fun fitted(text: String, base: TextPaint, width: Int): TextPaint {
+        val p = TextPaint(base)
+        while (p.textSize > MIN_DAY_SIZE && p.measureText(text) > width) p.textSize -= 2f
+        return p
+    }
+
     fun render(content: WeekCardContent, labels: WeekCardLabels): Bitmap {
         val full = WIDTH - 2 * PAD
         val titleWidth = full - DAY_COLUMN
@@ -73,7 +82,7 @@ object WeekCardRenderer {
         val dayPaint = paint(46f, ACCENT, bold = true)
         val mealPaint = paint(44f, INK)
         val rows = content.rows.map { row ->
-            val day = layout(row.weekday, dayPaint, DAY_COLUMN - 24, 1)
+            val day = layout(row.weekday, fitted(row.weekday, dayPaint, DAY_COLUMN - 24), DAY_COLUMN - 24, 1)
             val meals = row.titles.takeIf { it.isNotEmpty() }?.let { layout(it.joinToString(", "), mealPaint, titleWidth, 3) }
             day to meals
         }

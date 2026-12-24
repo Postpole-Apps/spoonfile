@@ -78,6 +78,12 @@ class ShareViewModelTest {
         assertEquals(false, sent.single().stackTraceToString().substringBefore("\n\tat ").contains(secret))
     }
 
+    @Test fun reportImageFailure_recordsExactlyOneShareImageNonFatal() {
+        viewModel.reportImageFailure(java.io.IOException("disk full"))
+        assertEquals(listOf(CrashTags.SHARE_IMAGE), crash.tags)
+        assertEquals(1, crash.reports.size)
+    }
+
     @Test fun prepare_defaultSetting_appendsFooter() = runBlocking {
         val result = viewModel.prepare("Soup\n", ShareSource.RECIPE, "Shared from Spoonfile")
         assertEquals("Soup\n\nShared from Spoonfile\n$expectedLink", result)
