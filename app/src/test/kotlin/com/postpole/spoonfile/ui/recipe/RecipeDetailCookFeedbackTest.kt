@@ -13,7 +13,10 @@ import com.postpole.spoonfile.data.ImageStore
 import com.postpole.spoonfile.data.IngredientEntity
 import com.postpole.spoonfile.data.RecipeEntity
 import com.postpole.spoonfile.data.RecipeRepository
+import com.postpole.spoonfile.data.SettingsRepository
 import com.postpole.spoonfile.data.StepEntity
+import com.postpole.spoonfile.ui.share.ShareSource
+import com.postpole.spoonfile.ui.share.ShareViewModel
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -142,6 +145,27 @@ class RecipeDetailCookFeedbackTest {
         val methods = events(AnalyticsEvents.COOK_FEEDBACK_SKIPPED).map { it.second[AnalyticsParams.METHOD] }
         assertEquals(listOf("skip", "swipe"), methods)
         assertEquals(2, details().recipe.rating)
+    }
+
+    @Test
+    fun sharingFromFeedback_neitherSavesNorSkips_andLogsOnlyTheShareEvent() = runTest {
+        val vm = newVm()
+        val before = details().recipe
+        val shareVm = ShareViewModel(SettingsRepository(dataStore), analytics)
+
+        shareVm.prepareImage("Cooked with Spoonfile")
+
+        assertEquals(before, details().recipe)
+        assertTrue(events(AnalyticsEvents.COOK_FEEDBACK_SAVED).isEmpty())
+        assertTrue(events(AnalyticsEvents.COOK_FEEDBACK_SKIPPED).isEmpty())
+        val logged = analytics.events.toList()
+        assertEquals(listOf(AnalyticsEvents.SHARE), logged.map { it.first })
+        assertEquals(ShareSource.RECIPE_IMAGE.id, logged.single().second[AnalyticsParams.CONTENT_TYPE])
+        assertEquals(setOf(AnalyticsParams.CONTENT_TYPE, AnalyticsParams.FOOTER), logged.single().second.keys)
+
+        // The sheet can still be saved afterwards.
+        vm.save(5, "great")
+        assertEquals(5, details().recipe.rating)
     }
 
     @Test

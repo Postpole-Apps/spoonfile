@@ -34,11 +34,12 @@ class CookFeedbackSheetTest {
         fontScale: Float = 1f,
         onSave: (Int, String) -> Unit = { _, _ -> },
         onSkip: (String) -> Unit = {},
+        onShare: () -> Unit = {},
     ) {
         rule.setContent {
             val density = LocalDensity.current
             CompositionLocalProvider(LocalDensity provides Density(density.density, fontScale)) {
-                SpoonfileTheme { CookFeedbackSheet(rating, onSave, onSkip) }
+                SpoonfileTheme { CookFeedbackSheet(rating, onSave, onSkip, onShare) }
             }
         }
     }
@@ -69,6 +70,64 @@ class CookFeedbackSheetTest {
         show(fontScale = 2f)
         rule.onNodeWithText("Skip").performScrollTo().assertIsDisplayed()
         rule.onNodeWithText("Save").performScrollTo().assertIsDisplayed()
+    }
+
+    @Test
+    fun shareButton_hiddenAtZeroStars() {
+        show(rating = 0)
+        rule.onNodeWithText("Share this recipe").assertDoesNotExist()
+    }
+
+    @Test
+    fun shareButton_hiddenAtThreeStars() {
+        show(rating = 3)
+        rule.onNodeWithText("Share this recipe").assertDoesNotExist()
+    }
+
+    @Test
+    fun shareButton_shownAtFourStars_andAtLeast48dp() {
+        show(rating = 4)
+        rule.onNodeWithText("Share this recipe").assertIsDisplayed().assertHeightIsAtLeast(48.dp)
+        rule.onNodeWithContentDescription("Share this recipe as an image").assertExists()
+    }
+
+    @Test
+    fun shareButton_shownAtFiveStars() {
+        show(rating = 5)
+        rule.onNodeWithText("Share this recipe").assertIsDisplayed()
+    }
+
+    @Test
+    fun shareButton_appearsWhenUserPicksFourStars_andHidesWhenLowered() {
+        show(rating = 2)
+        rule.onNodeWithText("Share this recipe").assertDoesNotExist()
+        rule.onNodeWithContentDescription("4 stars").performClick()
+        rule.onNodeWithText("Share this recipe").assertIsDisplayed()
+        rule.onNodeWithContentDescription("3 stars").performClick()
+        rule.onNodeWithText("Share this recipe").assertDoesNotExist()
+    }
+
+    @Test
+    fun shareButton_callsOnShareOnce_andDoesNotSaveOrSkip() {
+        val shares = AtomicInteger()
+        val saves = AtomicInteger()
+        val skips = AtomicInteger()
+        show(rating = 5, onSave = { _, _ -> saves.incrementAndGet() }, onSkip = { skips.incrementAndGet() }, onShare = { shares.incrementAndGet() })
+        rule.onNodeWithText("Share this recipe").performClick()
+        rule.waitForIdle()
+        assertEquals(1, shares.get())
+        assertEquals(0, saves.get())
+        assertEquals(0, skips.get())
+        // The sheet is still open and can be saved afterwards.
+        rule.onNodeWithText("Save").performClick()
+        rule.waitForIdle()
+        assertEquals(1, saves.get())
+    }
+
+    @Test
+    fun fontScale2_shareButtonStaysVisible() {
+        show(rating = 5, fontScale = 2f)
+        rule.onNodeWithText("Share this recipe").performScrollTo().assertIsDisplayed()
     }
 
     @Test

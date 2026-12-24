@@ -359,6 +359,8 @@
     <string name="cook_feedback_note_label">Notiz fürs nächste Mal</string>
     <string name="cook_feedback_note_hint">Zum Beispiel: weniger Salz, 5 Minuten länger</string>
     <string name="cook_feedback_skip">Überspringen</string>
+    <string name="cook_feedback_share">Dieses Rezept teilen</string>
+    <string name="cook_feedback_share_cd">Dieses Rezept als Bild teilen</string>
     <string name="cook_feedback_note_entry">%1$s: %2$s</string>
     <string name="cook_feedback_star_selected">Ausgewählt</string>
     <string name="cook_feedback_star_not_selected">Nicht ausgewählt</string>

@@ -89,6 +89,8 @@ import com.postpole.spoonfile.domain.UnitConverter
 import com.postpole.spoonfile.domain.UnitSystem
 import com.postpole.spoonfile.domain.StepTimerParser
 import com.postpole.spoonfile.ui.findActivity
+import com.postpole.spoonfile.ui.share.rememberShareImageLauncher
+import androidx.compose.ui.graphics.asAndroidBitmap
 import com.postpole.spoonfile.ui.theme.CookBackgroundDark
 import com.postpole.spoonfile.ui.theme.CookBackgroundLight
 import com.postpole.spoonfile.ui.theme.CookTextDark
@@ -96,6 +98,9 @@ import com.postpole.spoonfile.ui.theme.CookTextLight
 import com.postpole.spoonfile.ui.theme.SpoonfilePolygons
 import com.postpole.spoonfile.ui.theme.SpoonfileText
 import kotlinx.coroutines.launch
+
+/** The feedback sheet offers "Share this recipe" from this rating up. */
+internal const val SHARE_MIN_RATING = 4
 
 /** Longest line of step text and widest button row on wide screens. */
 private val CookReadableMaxWidth = 640.dp
@@ -152,6 +157,8 @@ fun CookModeScreen(onBack: () -> Unit, viewModel: RecipeDetailViewModel = hiltVi
             }
         } else {
             val noteEntry = stringResource(R.string.cook_feedback_note_entry)
+            val shareImage = rememberShareImageLauncher()
+            val shareTitle = stringResource(R.string.detail_share)
             CookPager(
                 details,
                 pages,
@@ -171,6 +178,9 @@ fun CookModeScreen(onBack: () -> Unit, viewModel: RecipeDetailViewModel = hiltVi
                 lastTime = lastTime(details.recipe.lastCookedAt, details.recipe.rating, details.recipe.notes),
                 textSize = state.cookTextSize,
                 onTextSizeChange = viewModel::setCookTextSize,
+                onShare = {
+                    shareImage(details, { name -> viewModel.loadPhoto(name, 1080)?.asAndroidBitmap() }, shareTitle)
+                },
             )
         }
     }
@@ -192,6 +202,7 @@ internal fun CookPager(
     textSize: CookTextSize = CookTextSize.NORMAL,
     onTextSizeChange: (CookTextSize) -> Unit = {},
     lastTime: LastTime? = null,
+    onShare: () -> Unit = {},
 ) {
     val textFactor = CookTextSize.effectiveMultiplier(LocalDensity.current.fontScale, textSize)
     val wide = isWideLayout()
@@ -328,6 +339,7 @@ internal fun CookPager(
             currentRating = details.recipe.rating,
             onSave = onSaveFeedback,
             onSkip = onSkipFeedback,
+            onShare = onShare,
         )
     }
 
@@ -448,7 +460,12 @@ internal fun CookIngredientsList(
  */
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
-internal fun CookFeedbackSheet(currentRating: Int, onSave: (Int, String) -> Unit, onSkip: (method: String) -> Unit) {
+internal fun CookFeedbackSheet(
+    currentRating: Int,
+    onSave: (Int, String) -> Unit,
+    onSkip: (method: String) -> Unit,
+    onShare: () -> Unit = {},
+) {
     var rating by rememberSaveable { mutableIntStateOf(currentRating) }
     var note by rememberSaveable { mutableStateOf("") }
     var closing by rememberSaveable { mutableStateOf(false) }
@@ -512,6 +529,14 @@ internal fun CookFeedbackSheet(currentRating: Int, onSave: (Int, String) -> Unit
                 keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
                 modifier = Modifier.fillMaxWidth(),
             )
+            // Offered only after a good cook. Sharing neither saves nor closes the sheet.
+            if (rating >= SHARE_MIN_RATING) {
+                val shareCd = stringResource(R.string.cook_feedback_share_cd)
+                TextButton(
+                    onClick = onShare,
+                    modifier = Modifier.heightIn(min = 48.dp).align(Alignment.End).semantics { contentDescription = shareCd },
+                ) { Text(stringResource(R.string.cook_feedback_share)) }
+            }
             FlowRow(
                 Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
