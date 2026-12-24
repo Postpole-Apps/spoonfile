@@ -34,6 +34,7 @@ import com.postpole.spoonfile.ui.recipes.RecipeGridCard
 import com.postpole.spoonfile.ui.recipes.RecipeRow
 import com.postpole.spoonfile.ui.shopping.ShoppingItemRow
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.Density
@@ -342,6 +343,20 @@ class LayoutRegressionTest {
         assertInsideScreen(remove, "remove button")
         val minPx = with(rule.density) { 48.dp.toPx() }
         assertTrue("remove target stays 48dp", remove.boundsInRoot.height >= minPx && remove.boundsInRoot.width >= minPx)
+    }
+
+    @Config(sdk = [34], qualifiers = "w360dp-h800dp-xhdpi")
+    @Test fun lastTimeCard_fitsAtFontScale2() {
+        withFontScale(2.0f) {
+            Column(Modifier.verticalScroll(rememberScrollState())) {
+                com.postpole.spoonfile.ui.recipe.LastTimeCard(
+                    com.postpole.spoonfile.ui.recipe.LastTime(4, "Nov 3: less salt and a little more lemon juice " + "next time ".repeat(30)),
+                )
+            }
+        }
+        val card = rule.onNodeWithTag("last_time_card").fetchSemanticsNode()
+        assertInsideScreen(card, "last time card")
+        rule.onNodeWithText(context.getString(R.string.last_time_show_more)).assertIsDisplayed()
     }
 
     @Test fun addSheetCopy_isTheSameSentenceInAllFourLocales() {

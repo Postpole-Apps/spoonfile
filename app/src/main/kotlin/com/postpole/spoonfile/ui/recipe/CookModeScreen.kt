@@ -168,6 +168,7 @@ fun CookModeScreen(onBack: () -> Unit, viewModel: RecipeDetailViewModel = hiltVi
                     onBack()
                 },
                 units = state.units,
+                lastTime = lastTime(details.recipe.lastCookedAt, details.recipe.rating, details.recipe.notes),
                 textSize = state.cookTextSize,
                 onTextSizeChange = viewModel::setCookTextSize,
             )
@@ -190,6 +191,7 @@ internal fun CookPager(
     units: UnitSystem = UnitSystem.AS_WRITTEN,
     textSize: CookTextSize = CookTextSize.NORMAL,
     onTextSizeChange: (CookTextSize) -> Unit = {},
+    lastTime: LastTime? = null,
 ) {
     val textFactor = CookTextSize.effectiveMultiplier(LocalDensity.current.fontScale, textSize)
     val wide = isWideLayout()
@@ -197,6 +199,7 @@ internal fun CookPager(
     val scope = rememberCoroutineScope()
     var showIngredients by rememberSaveable { mutableStateOf(false) }
     var showFeedback by rememberSaveable { mutableStateOf(false) }
+    var hintDismissed by rememberSaveable { mutableStateOf(false) }
     // The pager restores its own page across rotation and process death; clamp in case the recipe shrank.
     val page = clampStepIndex(pagerState.currentPage, pages.size)
     val last = page == pages.lastIndex
@@ -230,6 +233,10 @@ internal fun CookPager(
             trackColor = content.copy(alpha = 0.24f),
             modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp).semantics { contentDescription = progressCd },
         )
+
+        if (lastTime != null && page == 0 && !hintDismissed) {
+            LastTimeHint(lastTime, onDismiss = { hintDismissed = true })
+        }
 
         // Wide screens: the step column is capped to a readable line length and centered, and the
         // ingredients live in a side panel instead of the bottom sheet.

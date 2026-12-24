@@ -550,4 +550,9 @@
     <string name="pro_compare_ads_free">Se muestran anuncios</string>
     <string name="pro_compare_ads_pro">Anuncios eliminados</string>
     <string name="pro_compare_never_locked">Tus recetas actuales nunca se bloquean ni se ocultan, aunque superes el límite gratuito.</string>
+    <string name="last_time_title">La última vez</string>
+    <string name="last_time_show_more">Ver más</string>
+    <string name="last_time_show_less">Ver menos</string>
+    <string name="last_time_hint">La última vez: %1$s</string>
+    <string name="last_time_dismiss">Descartar recordatorio</string>
 </resources>

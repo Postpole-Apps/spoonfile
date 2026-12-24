@@ -542,4 +542,9 @@
     <string name="pro_compare_ads_free">Werbung wird angezeigt</string>
     <string name="pro_compare_ads_pro">Werbung entfernt</string>
     <string name="pro_compare_never_locked">Deine vorhandenen Rezepte werden nie gesperrt oder ausgeblendet, auch wenn du über dem kostenlosen Limit liegst.</string>
+    <string name="last_time_title">Letztes Mal</string>
+    <string name="last_time_show_more">Mehr anzeigen</string>
+    <string name="last_time_show_less">Weniger anzeigen</string>
+    <string name="last_time_hint">Letztes Mal: %1$s</string>
+    <string name="last_time_dismiss">Hinweis schließen</string>
 </resources>

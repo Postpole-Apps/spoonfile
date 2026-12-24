@@ -549,4 +549,9 @@
     <string name="pro_compare_ads_free">Publicités affichées</string>
     <string name="pro_compare_ads_pro">Publicités supprimées</string>
     <string name="pro_compare_never_locked">Vos recettes existantes ne sont jamais verrouillées ni masquées, même au-delà de la limite gratuite.</string>
+    <string name="last_time_title">La dernière fois</string>
+    <string name="last_time_show_more">Voir plus</string>
+    <string name="last_time_show_less">Voir moins</string>
+    <string name="last_time_hint">La dernière fois : %1$s</string>
+    <string name="last_time_dismiss">Masquer le rappel</string>
 </resources>
