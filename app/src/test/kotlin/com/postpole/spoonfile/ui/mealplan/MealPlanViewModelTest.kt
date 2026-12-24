@@ -166,13 +166,19 @@ class MealPlanViewModelTest {
     }
 
     @Test
-    fun freeUser_isSentToPro_andSeesNoPlan() = runTest {
+    fun freeUser_isNotRedirected_seesNoPlan_andNothingIsWritten() = runTest {
         // A row that exists (for example from a restored backup) is not shown to a free user.
         db.mealPlanDao().insert(com.postpole.spoonfile.data.MealPlanEntryEntity(date = "2026-11-25", recipeId = recipeId, createdAt = 1))
+        val shoppingBefore = db.shoppingDao().getAll().size
         newVm()
         val state = awaitState { it.entitlementKnown }
-        assertEquals(MealPlanEvent.OpenPro, vm.events.first())
+        assertFalse(state.isPro)
         assertTrue(state.days.all { it.entries.isEmpty() })
+        // The example week is shown instead of a redirect: no event, no writes, no plan analytics.
+        assertNull(withContext(Dispatchers.Default) { kotlinx.coroutines.withTimeoutOrNull(300) { vm.events.first() } })
+        assertEquals(1, db.mealPlanDao().getAll().size)
+        assertEquals(shoppingBefore, db.shoppingDao().getAll().size)
+        assertTrue(analytics.events.isEmpty())
     }
 
     @Test
@@ -470,7 +476,6 @@ class MealPlanViewModelTest {
         val id = planEntry(monday, recipeId)
         newVm()
         awaitState { it.entitlementKnown }
-        assertEquals(MealPlanEvent.OpenPro, vm.events.first()) // from init
 
         vm.move(id, monday.plusDays(1))
 
@@ -483,7 +488,6 @@ class MealPlanViewModelTest {
         val id = planEntry(monday, recipeId)
         newVm()
         awaitState { it.entitlementKnown }
-        assertEquals(MealPlanEvent.OpenPro, vm.events.first())
 
         vm.remove(com.postpole.spoonfile.data.MealPlanRow(db.mealPlanDao().getById(id)!!, "Soup", null))
 
@@ -495,7 +499,6 @@ class MealPlanViewModelTest {
     fun undoRemove_freeUser_opensProAndWritesNothing() = runTest {
         newVm()
         awaitState { it.entitlementKnown }
-        assertEquals(MealPlanEvent.OpenPro, vm.events.first())
 
         vm.undoRemove()
 

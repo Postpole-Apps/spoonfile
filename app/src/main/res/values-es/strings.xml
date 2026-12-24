@@ -53,6 +53,16 @@
     <string name="meal_plan_this_week">Esta semana</string>
     <string name="meal_plan_today">Hoy</string>
     <string name="meal_plan_day_empty">No hay recetas planificadas para este día.</string>
+    <string name="meal_plan_preview_label">Ejemplo</string>
+    <string name="meal_plan_preview_intro">Esta es una semana de ejemplo. Con Pro planificas aquí tus propias recetas, añades una semana a tu lista de la compra y la compartes.</string>
+    <string name="meal_plan_preview_never_locked">Tus recetas existentes nunca se bloquean ni se ocultan.</string>
+    <string name="meal_plan_preview_meal_1">Chili de verduras</string>
+    <string name="meal_plan_preview_meal_2">Pollo al limón con arroz</string>
+    <string name="meal_plan_preview_meal_3">Sopa de tomate y sándwich de queso</string>
+    <string name="meal_plan_preview_meal_4">Espaguetis al pesto</string>
+    <string name="meal_plan_preview_meal_5">Salmón al horno con patatas</string>
+    <string name="meal_plan_preview_meal_6">Pizza casera</string>
+    <string name="meal_plan_preview_meal_7">Verduras asadas del domingo</string>
     <string name="meal_plan_add_recipe">Añadir una receta</string>
     <string name="meal_plan_add_day_to_shopping">Añadir los ingredientes de este día a la lista de la compra</string>
     <string name="meal_plan_add_week_to_shopping">Añadir los ingredientes de esta semana a la lista de compras</string>

@@ -143,6 +143,7 @@ object AnalyticsParams {
     /**
      * Why the Pro screen was opened: `auto_<trigger>` for an automatic prompt, or the bare trigger on `pro_prompt_*`
      * events. Triggers: `recipes_milestone`, `cook_or_save_milestone`, `recipe_cap_near`, `imports_3`.
+     * Free user's Meal plan example week: `meal_plan_preview` (on the Pro screen view).
      * On `review_prompt_requested`: `recipes_10`.
      */
     const val TRIGGER = "trigger"

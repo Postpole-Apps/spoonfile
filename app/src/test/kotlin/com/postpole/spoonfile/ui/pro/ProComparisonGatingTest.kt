@@ -120,7 +120,8 @@ class ProComparisonGatingTest {
             override fun recordNonFatal(throwable: Throwable) = Unit
         }
         val vm = MealPlanViewModel(plan, recipes, billing, analytics)
-        // A free user is sent to the Pro screen instead of the plan.
+        // A free user sees only an example week; any attempt to plan is refused and sent to the Pro screen.
+        vm.addRecipe(java.time.LocalDate.now(), 1L)
         val event = withContext(Dispatchers.Default) { withTimeout(10_000) { vm.events.first() } }
         assertEquals(MealPlanEvent.OpenPro, event)
     }
