@@ -36,7 +36,11 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import com.postpole.spoonfile.ui.findActivity
 import com.postpole.spoonfile.ui.showLatestSnackbar
+import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Share
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import com.postpole.spoonfile.exporter.ShoppingListTextFormatter
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Checkbox
 import androidx.compose.foundation.clickable
@@ -145,18 +149,31 @@ fun ShoppingListScreen(
                     TextButton(onClick = viewModel::clearChecked, enabled = state.hasChecked) {
                         Text(stringResource(R.string.shopping_clear_checked))
                     }
-                    IconButton(
-                        enabled = !state.isEmpty,
-                        onClick = {
-                            share(
-                                context.getString(R.string.nav_shopping_list),
-                                shareText(state.groups, otherLabel) { context.getString(AisleKeywords.label(it)) },
-                                ShareSource.SHOPPING_LIST,
-                                shareTitle,
-                            )
-                        },
-                    ) {
-                        Icon(Icons.Filled.Share, contentDescription = shareTitle)
+                    var menu by remember { mutableStateOf(false) }
+                    IconButton(onClick = { menu = true }) {
+                        Icon(Icons.Filled.MoreVert, contentDescription = stringResource(R.string.detail_more))
+                    }
+                    DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+                        DropdownMenuItem(
+                            text = { Text(shareTitle) },
+                            leadingIcon = { Icon(Icons.Filled.Share, contentDescription = null) },
+                            enabled = state.canShare,
+                            onClick = {
+                                menu = false
+                                val text = ShoppingListTextFormatter.format(
+                                    state.groups.map { g ->
+                                        ShoppingListTextFormatter.Section(
+                                            g.aisle?.let { context.getString(AisleKeywords.label(it)) } ?: g.title ?: otherLabel,
+                                            g.items.map { ShoppingListTextFormatter.Item(it.text, it.checked) },
+                                        )
+                                    },
+                                )
+                                if (text.isNotEmpty()) {
+                                    viewModel.onShareList()
+                                    share(context.getString(R.string.nav_shopping_list), text, ShareSource.SHOPPING_LIST, shareTitle)
+                                }
+                            },
+                        )
                     }
                 },
             )

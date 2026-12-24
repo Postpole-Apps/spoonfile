@@ -54,6 +54,9 @@ data class ShoppingListUiState(
 ) {
     val hasChecked: Boolean get() = groups.any { g -> g.items.any { it.checked } }
     val isEmpty: Boolean get() = groups.isEmpty()
+
+    /** Sharing needs at least one unchecked item. */
+    val canShare: Boolean get() = groups.any { g -> g.items.any { !it.checked } }
 }
 
 /**
@@ -87,16 +90,6 @@ internal fun buildAisleGroups(rows: List<ShoppingRow>, classifier: AisleClassifi
         .entries
         .sortedBy { it.key.ordinal }
         .map { (aisle, items) -> ShoppingGroup(null, null, items, aisle) }
-
-/** Plain-text version of the list for the Share sheet. */
-internal fun shareText(
-    groups: List<ShoppingGroup>,
-    otherLabel: String,
-    aisleLabel: (Aisle) -> String = { otherLabel },
-): String = groups.joinToString("\n\n") { g ->
-    val header = g.aisle?.let(aisleLabel) ?: g.title ?: otherLabel
-    header + "\n" + g.items.joinToString("\n") { (if (it.checked) "☑ " else "☐ ") + it.text }
-}
 
 enum class UndoKind { REMOVE, CLEAR_CHECKED }
 
@@ -215,6 +208,9 @@ class ShoppingListViewModel internal constructor(
             log(AnalyticsEvents.SHOPPING_ITEMS_REMOVED, ShoppingRemoveSource.CLEAR_CHECKED, rows.size)
         }
     }
+
+    /** "Share list" was chosen. Logs `shopping_list_share` with no params. */
+    fun onShareList() = analytics.logEvent(AnalyticsEvents.SHOPPING_LIST_SHARE)
 
     fun undo() {
         val pending = _pendingUndo.getAndUpdate { null } ?: return

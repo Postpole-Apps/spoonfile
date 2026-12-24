@@ -106,6 +106,9 @@ object AnalyticsEvents {
     /** A quick-add suggestion on the Shopping list was tapped. No params: never item text. */
     const val SHOPPING_SUGGESTION_TAP = "shopping_suggestion_tap"
 
+    /** "Share list" was chosen in the Shopping list menu. No params: never item text. */
+    const val SHOPPING_LIST_SHARE = "shopping_list_share"
+
     // --- Share footer. Params: CONTENT_TYPE and FOOTER only. Never recipe data. ---
 
     /** The share chooser was launched (the standard GA4 name). Params: [AnalyticsParams.CONTENT_TYPE], [AnalyticsParams.FOOTER]. */

@@ -30,7 +30,11 @@ import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
 import kotlinx.coroutines.runBlocking
+import androidx.compose.ui.test.assertIsNotEnabled
 import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -71,6 +75,45 @@ class ShoppingListScreenTest {
                 SpoonfileTheme { ShoppingListScreen(onBack = {}, viewModel = vm, banner = {}, share = { _, _, _, _ -> }) }
             }
         }
+    }
+
+    @Test
+    fun overflowMenu_shareList_firesCallbackOnce_withUncheckedItemsOnly() {
+        runBlocking {
+            db.shoppingDao().insertAll(
+                listOf(
+                    ShoppingItemEntity(text = "2 eggs", createdAt = 1),
+                    ShoppingItemEntity(text = "milk", checked = true, createdAt = 2),
+                ),
+            )
+        }
+        val shared = mutableListOf<String>()
+        rule.setContent {
+            SpoonfileTheme {
+                ShoppingListScreen(onBack = {}, viewModel = vm, banner = {}, share = { _, text, _, _ -> shared += text })
+            }
+        }
+        rule.onNodeWithContentDescription("More").performClick()
+        rule.onNodeWithText("Share list").assertIsDisplayed().performClick()
+        rule.waitForIdle()
+        assertEquals(1, shared.size)
+        assertTrue(shared.single().contains("- 2 eggs"))
+        assertFalse(shared.single().contains("milk"))
+    }
+
+    @Test
+    fun overflowMenu_shareList_disabledWhenEverythingIsChecked() {
+        runBlocking { db.shoppingDao().insertAll(listOf(ShoppingItemEntity(text = "milk", checked = true, createdAt = 1))) }
+        val shared = mutableListOf<String>()
+        rule.setContent {
+            SpoonfileTheme {
+                ShoppingListScreen(onBack = {}, viewModel = vm, banner = {}, share = { _, text, _, _ -> shared += text })
+            }
+        }
+        rule.onNodeWithContentDescription("More").performClick()
+        rule.onNodeWithText("Share list").assertIsNotEnabled().performClick()
+        rule.waitForIdle()
+        assertTrue(shared.isEmpty())
     }
 
     @Test

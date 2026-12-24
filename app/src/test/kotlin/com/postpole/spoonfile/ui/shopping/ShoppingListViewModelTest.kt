@@ -379,12 +379,24 @@ class ShoppingListViewModelTest {
     }
 
     @Test
-    fun shareTextListsGroupsAndCheckState() {
-        val groups = listOf(
-            ShoppingGroup(1, "Soup", listOf(item(1, "1 onion", checked = true), item(2, "2 carrots"))),
-            ShoppingGroup(null, null, listOf(item(3, "milk"))),
-        )
-        assertEquals("Soup\n☑ 1 onion\n☐ 2 carrots\n\nOther\n☐ milk", shareText(groups, "Other"))
+    fun canShare_followsTheList() = runTest {
+        val job = keepCollecting()
+        assertFalse(vm.state.value.canShare)
+        shopping.addByHand("eggs")
+        awaitState { it.canShare }
+        val id = allRows().single().id
+        shopping.setChecked(id, true)
+        awaitState { it.groups.isNotEmpty() && !it.canShare }
+        shopping.setChecked(id, false)
+        awaitState { it.canShare }
+        job.cancel()
+    }
+
+    @Test
+    fun onShareList_logsEventWithNoParams() {
+        val analytics = RecordingAnalytics()
+        ShoppingListViewModel(shopping, analytics).onShareList()
+        assertEquals(listOf("shopping_list_share" to emptyMap<String, Any>()), analytics.events.toList())
     }
 
     private fun suggestVm(analytics: com.postpole.spoonfile.analytics.Analytics = com.postpole.spoonfile.analytics.NoOpAnalytics) =
@@ -508,19 +520,4 @@ class ShoppingListViewModelTest {
         vm2.awaitState { it.groups.sumOf { g -> g.items.size } == 2 }
         job.cancel()
     }
-
-    @Test
-    fun shareText_usesSectionLabelsWhenGrouped() {
-        val groups = listOf(
-            ShoppingGroup(null, null, listOf(item(1, "milk")), com.postpole.spoonfile.domain.Aisle.DAIRY),
-            ShoppingGroup(null, null, listOf(item(2, "batteries")), com.postpole.spoonfile.domain.Aisle.OTHER),
-        )
-        assertEquals(
-            "Dairy\n☐ milk\n\nOther\n☐ batteries",
-            shareText(groups, "Other") { if (it == com.postpole.spoonfile.domain.Aisle.DAIRY) "Dairy" else "Other" },
-        )
-    }
-
-    private fun item(id: Long, text: String, checked: Boolean = false) =
-        com.postpole.spoonfile.data.ShoppingItemEntity(id = id, text = text, checked = checked, createdAt = 1)
 }
