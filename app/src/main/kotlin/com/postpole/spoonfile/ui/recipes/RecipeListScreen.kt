@@ -417,6 +417,16 @@ private fun RecipeGrid(
                 )
             }
         }
+        if (state.showSurpriseMe) {
+            item(span = full, key = "surprise-me") {
+                SurpriseMeRow(
+                    recipeCount = state.recipes.size,
+                    pick = state.pick,
+                    onSurprise = viewModel::onSurpriseMe,
+                    onOpenRecipe = onOpenRecipe,
+                )
+            }
+        }
         if (state.showCookAgain) {
             item(span = full, key = "cook-again") {
                 CookAgainRow(
@@ -594,6 +604,60 @@ internal fun TodayPlanCard(
             }
             TextButton(onClick = onSeeWeek, modifier = Modifier.align(Alignment.End)) {
                 Text(stringResource(R.string.recipes_today_plan_see_week))
+            }
+        }
+    }
+}
+
+/**
+ * Free "Surprise me" action. Hidden with fewer than 2 recipes. Once a pick exists it shows a small result card
+ * (tap opens the recipe) with "Try another". Everything is at least 48dp tall and wraps at large font scales.
+ */
+@Composable
+internal fun SurpriseMeRow(
+    recipeCount: Int,
+    pick: RecipeEntity?,
+    onSurprise: () -> Unit,
+    onOpenRecipe: (Long) -> Unit,
+) {
+    if (recipeCount < 2) return
+    if (pick == null) {
+        val cd = stringResource(R.string.recipes_surprise_cd)
+        OutlinedButton(
+            onClick = onSurprise,
+            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).semantics { contentDescription = cd },
+        ) {
+            Text(stringResource(R.string.recipes_surprise_me), textAlign = TextAlign.Center)
+        }
+    } else {
+        val openCd = stringResource(R.string.recipes_surprise_open_cd, pick.title)
+        Surface(
+            shape = MaterialTheme.shapes.extraLarge,
+            color = MaterialTheme.colorScheme.tertiaryContainer,
+            contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(
+                    stringResource(R.string.recipes_surprise_title),
+                    style = MaterialTheme.typography.titleMedium,
+                    modifier = Modifier.semantics { heading() },
+                )
+                Text(
+                    pick.title,
+                    style = MaterialTheme.typography.bodyLarge,
+                    maxLines = 3,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 48.dp)
+                        .clickable { onOpenRecipe(pick.id) }
+                        .wrapContentHeight(Alignment.CenterVertically)
+                        .semantics { contentDescription = openCd },
+                )
+                TextButton(onClick = onSurprise, modifier = Modifier.heightIn(min = 48.dp).align(Alignment.End)) {
+                    Text(stringResource(R.string.recipes_surprise_another))
+                }
             }
         }
     }

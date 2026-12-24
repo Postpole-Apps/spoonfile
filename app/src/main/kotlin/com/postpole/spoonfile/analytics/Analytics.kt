@@ -63,6 +63,9 @@ object AnalyticsEvents {
     /** A tap on a card in the Recipes tab's "Cook again" row. No params: never recipe ids or titles. */
     const val COOK_AGAIN_TAP = "cook_again_tap"
 
+    /** "Surprise me" or "Try another" produced a pick on the Recipes tab. No params: never recipe ids or titles. */
+    const val RECIPE_PICK = "recipe_pick"
+
     /** A Recipes-tab filter chip was switched on. [AnalyticsParams.TARGET] is a [FilterTarget] value; no recipe data. */
     const val FILTER_USED = "filter_used"
 
