@@ -51,6 +51,16 @@
     <string name="meal_plan_this_week">This week</string>
     <string name="meal_plan_today">Today</string>
     <string name="meal_plan_day_empty">No recipes planned for this day.</string>
+    <string name="meal_plan_preview_label">Example</string>
+    <string name="meal_plan_preview_intro">This is a sample week. With Pro you plan your own recipes here, add a week to your shopping list and share it.</string>
+    <string name="meal_plan_preview_never_locked">Your existing recipes are never locked or hidden.</string>
+    <string name="meal_plan_preview_meal_1">Veggie chili</string>
+    <string name="meal_plan_preview_meal_2">Lemon chicken with rice</string>
+    <string name="meal_plan_preview_meal_3">Tomato soup and grilled cheese</string>
+    <string name="meal_plan_preview_meal_4">Spaghetti with pesto</string>
+    <string name="meal_plan_preview_meal_5">Baked salmon and potatoes</string>
+    <string name="meal_plan_preview_meal_6">Homemade pizza</string>
+    <string name="meal_plan_preview_meal_7">Sunday roast vegetables</string>
     <string name="meal_plan_add_recipe">Add a recipe</string>
     <string name="meal_plan_add_day_to_shopping">Add this day\'s ingredients to the shopping list</string>
     <string name="meal_plan_add_week_to_shopping">Add this week\'s ingredients to the shopping list</string>

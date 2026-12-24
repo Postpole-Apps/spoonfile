@@ -59,7 +59,7 @@ data class MealPlanUiState(
 data class PendingUndo(val entry: MealPlanEntryEntity, val title: String)
 
 sealed interface MealPlanEvent {
-    /** The plan is a Pro feature and the user is not Pro. */
+    /** A plan action was attempted and the user is not Pro. */
     data object OpenPro : MealPlanEvent
 
     /** Ingredients were added to the shopping list ([count] lines; 0 when there was nothing to add). */
@@ -153,11 +153,14 @@ class MealPlanViewModel @Inject constructor(
                 val count = plan.observeRange(weekStart.value, weekStart.value.plusDays(6)).first().size
                 analytics.logEvent(AnalyticsEvents.MEAL_PLAN_VIEW, mapOf(AnalyticsParams.ITEM_COUNT to count))
             } else {
+                // A free user sees a read-only example week (no redirect); the screen's button opens Pro.
                 proPrompts.recordHardGate()
-                _events.send(MealPlanEvent.OpenPro)
             }
         }
     }
+
+    /** The localized Play price, or null until it loads. Only ever shown, never hard-coded. */
+    val price: StateFlow<String?> = billing.price
 
     suspend fun loadPhoto(name: String, maxEdge: Int): ImageBitmap? = recipes.loadPhoto(name, maxEdge)?.asImageBitmap()
 

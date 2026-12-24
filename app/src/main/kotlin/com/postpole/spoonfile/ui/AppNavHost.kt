@@ -212,9 +212,10 @@ fun AppNavHost(
                 onBack = { navController.popBackStack() },
                 onOpenRecipe = { navController.navigate(Routes.recipe(it)) },
                 onCook = { navController.navigate(Routes.cook(it)) },
-                // A free user is sent to Pro in place of the plan, so Back returns to the recipes.
+                // A free user sees an example week; its button opens Pro (attributed to the preview) and Back
+                // returns to the recipes.
                 onOpenPro = {
-                    navController.navigate(Routes.pro()) { popUpTo(Routes.MEAL_PLAN) { inclusive = true } }
+                    navController.navigate(Routes.pro("meal_plan_preview")) { popUpTo(Routes.MEAL_PLAN) { inclusive = true } }
                 },
             )
         }

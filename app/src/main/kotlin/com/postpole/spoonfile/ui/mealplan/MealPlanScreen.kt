@@ -60,7 +60,10 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.compose.material3.Button
+import androidx.compose.ui.platform.testTag
 import com.postpole.spoonfile.R
+import com.postpole.spoonfile.ui.pro.ProGate
 import com.postpole.spoonfile.data.MealPlanRow
 import com.postpole.spoonfile.data.RecipeEntity
 import com.postpole.spoonfile.ui.recipe.RecipePhoto
@@ -73,8 +76,8 @@ import java.time.format.FormatStyle
 import kotlinx.coroutines.flow.collectLatest
 
 /**
- * The weekly meal plan (Pro). Free users are sent to the Pro screen via [onOpenPro]; nothing is shown or
- * saved for them.
+ * The weekly meal plan (Pro). Free users see a read-only example week ([MealPlanPreview]) whose button opens
+ * the Pro screen via [onOpenPro]; nothing of theirs is shown or saved.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -173,11 +176,13 @@ fun MealPlanScreen(
             )
         },
     ) { padding ->
-        if (!state.isPro) {
-            // Unknown or free: nothing is shown; a free user is sent to Pro by the event above.
+        if (!state.entitlementKnown) {
+            // Entitlement not read yet: show nothing rather than flash the example to a Pro user.
             Spacer(Modifier.padding(padding).fillMaxSize())
             return@Scaffold
         }
+        val price by viewModel.price.collectAsStateWithLifecycle()
+        MealPlanGate(isPro = state.isPro, price = price, onOpenPro = onOpenPro, modifier = Modifier.padding(padding)) {
         LazyColumn(
             Modifier.fillMaxSize().padding(padding),
             contentPadding = androidx.compose.foundation.layout.PaddingValues(16.dp),
@@ -244,6 +249,90 @@ fun MealPlanScreen(
                 onDismiss = viewModel::closePicker,
                 viewModel = viewModel,
             )
+        }
+        }
+    }
+}
+
+/** Pro users get [content] (the real plan); free users get the read-only [MealPlanPreview]. Uses [ProGate] unchanged. */
+@Composable
+internal fun MealPlanGate(
+    isPro: Boolean,
+    price: String?,
+    onOpenPro: () -> Unit,
+    modifier: Modifier = Modifier,
+    content: @Composable () -> Unit,
+) {
+    ProGate(
+        isPro = isPro,
+        onUpgrade = onOpenPro,
+        locked = { MealPlanPreview(price = price, onUnlock = onOpenPro, modifier = modifier) },
+        content = content,
+    )
+}
+
+private val previewMeals = listOf(
+    R.string.meal_plan_preview_meal_1,
+    R.string.meal_plan_preview_meal_2,
+    R.string.meal_plan_preview_meal_3,
+    R.string.meal_plan_preview_meal_4,
+    R.string.meal_plan_preview_meal_5,
+    R.string.meal_plan_preview_meal_6,
+    R.string.meal_plan_preview_meal_7,
+)
+
+/**
+ * What a free user sees: a read-only example week built from static localized text (not their recipes, nothing
+ * stored). No row is clickable; the only action is [onUnlock]. [price] is the Play price string, or null.
+ */
+@Composable
+internal fun MealPlanPreview(price: String?, onUnlock: () -> Unit, modifier: Modifier = Modifier) {
+    val locale = java.util.Locale.getDefault()
+    Column(modifier.fillMaxSize().testTag("meal_plan_preview")) {
+        LazyColumn(
+            Modifier.weight(1f).fillMaxWidth(),
+            contentPadding = PaddingValues(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            item {
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text(
+                        stringResource(R.string.meal_plan_preview_label),
+                        style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.primary,
+                    )
+                    Text(stringResource(R.string.meal_plan_preview_intro), style = MaterialTheme.typography.bodyLarge)
+                }
+            }
+            items(7) { i ->
+                Surface(
+                    shape = MaterialTheme.shapes.large,
+                    color = MaterialTheme.colorScheme.surfaceContainer,
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Text(
+                            java.time.DayOfWeek.of(i + 1).getDisplayName(java.time.format.TextStyle.FULL, locale),
+                            style = MaterialTheme.typography.titleMedium,
+                        )
+                        Text(stringResource(previewMeals[i]), style = MaterialTheme.typography.bodyLarge)
+                    }
+                }
+            }
+            item {
+                Text(
+                    stringResource(R.string.meal_plan_preview_never_locked),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+        Button(
+            onClick = onUnlock,
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp).heightIn(min = 48.dp),
+        ) {
+            // The price only ever comes from Play; until it loads, no price is shown.
+            Text(price?.let { stringResource(R.string.pro_buy, it) } ?: stringResource(R.string.pro_buy_no_price))
         }
     }
 }

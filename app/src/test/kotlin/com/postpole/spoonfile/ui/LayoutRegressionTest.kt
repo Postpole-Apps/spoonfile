@@ -359,6 +359,21 @@ class LayoutRegressionTest {
         rule.onNodeWithText(context.getString(R.string.last_time_show_more)).assertIsDisplayed()
     }
 
+    @Config(sdk = [34], qualifiers = "w360dp-h800dp-xhdpi")
+    @Test fun mealPlanPreview_labelAndCtaShowAtFontScale2() {
+        withFontScale(2.0f) {
+            Box(Modifier.size(width = 360.dp, height = 800.dp)) {
+                com.postpole.spoonfile.ui.mealplan.MealPlanPreview(price = "\$9.99", onUnlock = {})
+            }
+        }
+        rule.onNodeWithText(context.getString(R.string.meal_plan_preview_label)).assertIsDisplayed()
+        val cta = context.getString(R.string.pro_buy, "\$9.99")
+        val node = rule.onNodeWithText(cta).assertIsDisplayed().fetchSemanticsNode()
+        assertInsideScreen(node, cta)
+        val layout = layoutOf(node)
+        assertFalse("'$cta' must not be ellipsized", (0 until layout.lineCount).any { layout.isLineEllipsized(it) })
+    }
+
     @Test fun addSheetCopy_isTheSameSentenceInAllFourLocales() {
         val expected = mapOf(
             "en" to "Your data is stored on your device",
