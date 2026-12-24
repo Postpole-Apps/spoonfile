@@ -28,6 +28,7 @@ import com.postpole.spoonfile.data.RecipeWithDetails
 import com.postpole.spoonfile.data.ShoppingItemEntity
 import androidx.compose.ui.test.onNodeWithContentDescription
 import com.postpole.spoonfile.domain.CookTextSize
+import com.postpole.spoonfile.ui.recipe.CookFeedbackSheet
 import com.postpole.spoonfile.ui.recipe.CookPage
 import com.postpole.spoonfile.ui.recipe.CookPager
 import com.postpole.spoonfile.ui.recipes.RecipeGridCard
@@ -301,6 +302,17 @@ class LayoutRegressionTest {
         val minPx = with(rule.density) { 48.dp.toPx() }
         assertTrue("text size control stays at least 48dp tall", control.boundsInRoot.height >= minPx)
         assertTrue("text size control stays at least 48dp wide", control.boundsInRoot.width >= minPx)
+    }
+
+    @Config(sdk = [34], qualifiers = "w360dp-h800dp-xhdpi")
+    @Test fun cookFeedbackSheet_shareButtonShowsInFullAtFontScale2() {
+        withFontScale(2.0f) { CookFeedbackSheet(5, { _, _ -> }, {}, {}) }
+        val label = context.getString(R.string.cook_feedback_share)
+        val node = rule.onNodeWithText(label).performScrollTo().assertIsDisplayed().fetchSemanticsNode()
+        val layout = layoutOf(node)
+        assertFalse("share label must not be ellipsized", (0 until layout.lineCount).any { layout.isLineEllipsized(it) })
+        val minPx = with(rule.density) { 48.dp.toPx() }
+        assertTrue("share button stays at least 48dp tall", node.boundsInRoot.height >= minPx)
     }
 
     @Config(sdk = [34], qualifiers = "w840dp-h900dp-xhdpi")
