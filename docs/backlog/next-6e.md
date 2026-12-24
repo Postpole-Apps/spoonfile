@@ -2,12 +2,13 @@
 
 Each section is ready to paste as a GitHub issue. Same format as `next-6d.md`. Goal: installs, retention, crash safety, policy and Pro conversion (USD 9.99 one-time, 75-recipe free limit) at no running cost.
 
-**Duplicate check.** Written against `main` at 625345e (merge of #206). Sources checked:
-- *Merged history:* the full `git log` of `main` (every commit subject from the initial commit to #206), plus a search of `app/src/main` and `app/src/test` for the code each idea would touch.
-- *Earlier backlog docs:* `next-6.md`, `next-6b.md`, `next-6c.md` and `next-6d.md`. Every build issue of batch 4 has shipped: #183 quick-add suggestions, #195 Tell a friend, #196 shopping list share, #197 disk-full handling, #199 Data safety guard tests, #200 example week on the Meal plan, #201 last-time note. None is repeated here.
-- *Open and closed GitHub issues:* **not checked.** `gh` was not permitted in this job, so the issue list could not be queried. The check against issue titles is limited to the issue numbers in commit subjects and backlog docs. **A maintainer should skim the open and closed issue list once before filing; if a title below already exists, drop it.** Each spec also has an "Audit first" step: if the audit finds the behavior already present, the issue shrinks to the missing test or is dropped.
+**Duplicate check.** Written against `main` at 625345e (merge of #206), then revised after the review of #208. Searches actually run:
+- *Merged history:* the `git log` subjects of `main` (back to the #59 range), and a search of `app/src/main` and `app/src/test` for the symbols and strings each item would touch. The review round found that pasted page text already exists (see "Already in the app"), so the old item 1 was dropped and replaced.
+- *Earlier backlog docs:* `next-6.md`, `next-6b.md`, `next-6c.md` and `next-6d.md` (headings compared). Every build issue of batch 4 has shipped: #183 quick-add suggestions, #195 Tell a friend, #196 shopping list share, #197 disk-full handling, #199 Data safety guard tests, #200 example week on the Meal plan, #201 last-time note. None is repeated here.
+- *Open and closed GitHub issue titles:* **still not checked.** `gh issue list` was denied in the original job and again in this revision, so no issue title was compared. The only issue numbers known are those in commit subjects and backlog docs. **A maintainer should skim the open and closed issue list once before filing; if a title below already exists, drop it.** Each spec also has an "Audit first" step: if the audit finds the behavior already present, the issue shrinks to the missing test or is dropped.
+- *Paths:* every path in the "Files touched" sections was checked against `git ls-files` in this revision. New files are marked "new".
 
-Already in the app and not repeated: Cook again row, Cook step restore, merged week ingredients, share as image, migration chain test, large-font layouts, metric/US units, shopping sections, shopping quick-add suggestions, shopping list share, recipe filters, Pro meter tap, StrictMode and screen smoke test, Cook text size, keep-screen-on in Cook mode, edit shopping item, empty state, hardened link import, non-fatal reporting, disk-full handling, Free vs Pro comparison, wide layouts, Tell a friend, Data safety guard tests, example week for free users, last-time note, backup export and restore with reminders, Paprika/link/shared-URL/photo imports, In-App Review, in-app update, Pro prompts, the "Shared from Spoonfile" footer, and ingredient text in recipe search.
+Already in the app and not repeated: pasted recipe text (a paste field with Continue on the link import screen, run through `LineRoleGuesser` into cleanup with origin `PASTE`), Cook again row, Cook step restore, merged week ingredients, share as image, migration chain test, large-font layouts, metric/US units, shopping sections, shopping quick-add suggestions, shopping list share, recipe filters, Pro meter tap, StrictMode and screen smoke test, Cook text size, keep-screen-on in Cook mode, edit shopping item, empty state, hardened link import, non-fatal reporting, disk-full handling, Free vs Pro comparison, wide layouts, Tell a friend, Data safety guard tests, example week for free users, last-time note, backup export and restore with reminders, Paprika/link/shared-URL/photo imports, In-App Review, in-app update, Pro prompts, the "Shared from Spoonfile" footer, and ingredient text in recipe search.
 
 **Flagged changes.** None of the six needs a Room migration, a backup-format change, a billing change or a new permission. None adds an exported component, an intent filter or a manifest entry. Anything that did was left out (see "Considered and left out"). Each spec repeats its own "Do not touch" list.
 
@@ -17,31 +18,31 @@ Order is by expected impact.
 
 ---
 
-## 1. Installs: paste recipe text to start a recipe
+## 1. Installs: offer "Share this recipe" when a cook is finished
 
-**Problem.** Most people already have recipes as text: a note, a chat message, an email. Today the app imports from a link, a scan, a file or a photo. A new user who copies a recipe from a messaging app has no direct path, so they leave or retype. A "Paste text" path makes the first recipe a ten-second job, and the first saved recipe is the strongest retention signal.
+**Problem.** The best moment to share a recipe is right after cooking it and liking it. Today sharing sits in the detail screen menu, and the "How did it go?" sheet (#79) shown after Done has no share action. A quiet share button at that moment, using the image card that already carries the Play link (#148), is a free install channel.
 
 **Scope.**
-- Audit how `SharedTextUrl.kt` treats shared text (URLs only) and how `ScanViewModel`/`CleanupScreen.kt` use `LineRoleGuesser` to turn lines into ingredients and steps.
-- Add a "Paste text" action next to the existing add-recipe actions. It opens a plain multi-line field (the user pastes or types; the app never reads the clipboard on its own). On Continue, the text goes through `LineRoleGuesser` into the existing cleanup screen, then the normal preview and save.
-- Respect the free 75 limit exactly as the other imports do. Cap the pasted length (reuse the limits used by backup restore) and trim safely.
-- Log `import_started` and `import_saved` with the existing method param and a new value `paste`. No text in events.
-- Do not touch: Room schema, backup format, billing, `versionCode`/`versionName`, workflows, secrets, the manifest, the OCR engine, or link import.
-- Out of scope: automatic clipboard detection, a share-target for plain text (intent filter), and AI parsing.
+- Audit `CookFeedbackSheet` in `CookModeScreen.kt` (it takes `currentRating`, `onSave`, `onSkip` and has no share action) and `rememberShareImageLauncher` in `ShareLauncher.kt`, which the detail screen already uses for the image share.
+- Add one text button "Share this recipe" to the feedback sheet, shown only when the rating the user just chose is 4 or 5 stars (never after a bad cook). It reuses the existing safe image-share launcher, cache `FileProvider` path and disk-full handling. It does not save feedback and does not close the sheet; sharing and saving stay independent.
+- Reuse the existing `share` event with `content_type=recipe_image`. No new event and no new param value.
+- Free for everyone. No recipe is locked.
+- Do not touch: Room schema, backup format, billing, `versionCode`/`versionName`, workflows, secrets, the manifest, the recipe card layout, the Cook step flow, or the feedback save logic.
+- Out of scope: auto-sharing, share prompts at other times, and a second card design.
 
 **Acceptance criteria.**
-- Pasting a 6-line ingredient list and 4 steps reaches cleanup with lines pre-assigned, and saving creates a recipe.
-- Empty or whitespace-only text keeps Continue disabled. A huge paste is capped without a crash.
-- At the free limit the user sees the same Pro prompt path as other imports.
-- No clipping at font scale 2.0; all 6 locales and dark theme.
+- Choosing 4 or 5 stars shows the button; 0 to 3 stars hides it.
+- Tapping it opens the system share chooser with the image card. A render or write failure shows the existing handled message, and there is no crash with no share handler.
+- The sheet can still be saved or skipped as before; a rating and note typed before sharing are kept.
+- Readable at font scale 2.0, dark theme and in all 6 locales; touch target at least 48dp with a content description.
 
 **Tests.**
-- Unit test for the text-to-cleanup-lines mapping (empty, huge, mixed line endings, emoji).
-- ViewModel test: limit handling and the `paste` method value; no user text in analytics.
-- Compose test: Continue disabled until text exists; callback fires once.
-- `DataSafetyGuardTest` allow-list updated for the new method value, if it lists values.
+- Compose test in `CookFeedbackSheetTest.kt`: button hidden at 0 to 3 stars, shown at 4 and 5; callback fires once.
+- `RecipeDetailCookFeedbackTest.kt`: sharing neither saves nor skips feedback, and logs only the existing `share` event with no recipe text.
+- `LayoutRegressionTest` addition at `fontScale = 2.0f`.
+- `DataSafetyGuardTest` needs no change (no new event or value); confirm it still passes.
 
-**Files touched.** `ui/importer/` (new paste screen and ViewModel, small change to the cleanup entry), `ui/AppNavHost.kt`, `ui/recipes/` entry point, `analytics/Analytics.kt`, `res/values*/strings.xml`, tests above.
+**Files touched.** `ui/recipe/CookModeScreen.kt`, `ui/share/ShareLauncher.kt` (only if the launcher needs a small parameter change), `res/values*/strings.xml`, tests: `ui/recipe/CookFeedbackSheetTest.kt`, `ui/recipe/RecipeDetailCookFeedbackTest.kt`, `ui/LayoutRegressionTest.kt`.
 
 ---
 
@@ -50,7 +51,7 @@ Order is by expected impact.
 **Problem.** The most common reason to open a cooking app is not "find recipe X", it is "I do not know what to make". With a growing library, scrolling is the only answer. A one-tap suggestion gives a reason to open the app on an ordinary day.
 
 **Scope.**
-- Audit `RecipesScreen.kt`, the recipe filters (#161) and the last-cooked data (#63). Add a "Surprise me" action that picks one recipe at random from the current filtered list, preferring ones not cooked in the last 14 days, and opens its detail. A "Try another" action on a small result card re-rolls (never the same recipe twice in a row when more than one exists).
+- Audit `RecipeListScreen.kt`, `RecipeListViewModel.kt`, the recipe filters (#161) and the last-cooked data (#63). Add a "Surprise me" action that picks one recipe at random from the current filtered list, preferring ones not cooked in the last 14 days, and opens its detail. A "Try another" action on a small result card re-rolls (never the same recipe twice in a row when more than one exists).
 - Pure on-device logic. Uses stored data only; no new field.
 - Hidden when there are fewer than 2 recipes. Free for everyone. Log `recipe_pick` with no extra data.
 - Do not touch: Room schema, backup format, billing, `versionCode`/`versionName`, workflows, secrets, the filters' behavior, sorting, or the Pro prompts.
@@ -66,7 +67,7 @@ Order is by expected impact.
 - Compose test: action hidden with 0 or 1 recipes; callback fires once.
 - `LayoutRegressionTest` addition at `fontScale = 2.0f`.
 
-**Files touched.** new `domain/RecipePicker.kt`, `ui/recipes/RecipesScreen.kt`, `ui/recipes/RecipesViewModel.kt`, `analytics/Analytics.kt`, `res/values*/strings.xml`, tests above.
+**Files touched.** new `domain/RecipePicker.kt`, `ui/recipes/RecipeListScreen.kt`, `ui/recipes/RecipeListViewModel.kt`, `analytics/Analytics.kt`, `res/values*/strings.xml`, tests above.
 
 ---
 
@@ -154,7 +155,7 @@ Order is by expected impact.
 - Audit `ui/share/RecipeCardRenderer.kt`, `ui/mealplan/MealPlanShareText.kt` and the existing share overflow on the Meal plan screen. Add "Share as image" next to the text share (Pro only, same gate as the text share). Render a 7-day card with the same style, the app name and the Play link, from the week already on screen.
 - Reuse the safe share launcher, the cache `FileProvider` path and the disk-full handling from #197. No new provider, no new permission. Delete older share images from the cache as the recipe card does.
 - Titles are truncated to fit; an empty week disables the action.
-- Log `meal_plan_share_image` with no extra data (add to the `DataSafetyGuardTest` allow-list).
+- Analytics: do **not** add a `meal_plan_share_image` event. `Analytics.kt` logs shares as one `share` event with a `content_type` param (`recipe` | `shopping_list` | `meal_plan` | `recipe_image`) and a `footer` param, and `ShareViewModel` logs `recipe_image` that way. The name `meal_plan_share_image` is valid snake_case and fits the `meal_plan_*` prefix, but it would break the `share` + `content_type` convention (the one standalone share event, `shopping_list_share`, is the exception). Instead add `MEAL_PLAN_IMAGE("meal_plan_image")` to `ShareSource` and log `share` with `content_type=meal_plan_image`. Update the `CONTENT_TYPE` doc comment, and the `DataSafetyGuardTest` allow-list if it lists values.
 - Do not touch: Room schema, backup format, billing, `versionCode`/`versionName`, workflows, secrets, the manifest, the recipe card layout, or the text share.
 - Out of scope: custom themes for the card, and sharing to a specific app.
 
@@ -168,14 +169,14 @@ Order is by expected impact.
 - Renderer test with a failing output stream (follows `StorageFailureTest`).
 - Compose test: menu item present for Pro and gated for free; callback fires once.
 
-**Files touched.** `ui/share/RecipeCardRenderer.kt` (or a sibling `WeekCardRenderer.kt`), `ui/mealplan/MealPlanScreen.kt`, `ui/mealplan/MealPlanViewModel.kt`, `analytics/Analytics.kt`, `res/values*/strings.xml`, tests above.
+**Files touched.** `ui/share/RecipeCardRenderer.kt` (or a sibling `WeekCardRenderer.kt`), `ui/mealplan/MealPlanScreen.kt`, `ui/mealplan/MealPlanViewModel.kt`, `ui/share/ShareFooter.kt` (new `ShareSource` value), `ui/share/ShareViewModel.kt` and `ui/share/ShareLauncher.kt` (reuse), `analytics/Analytics.kt` (doc comment only), `res/values*/strings.xml`, tests above.
 
 ---
 
 ## Considered and left out
 
 - **Cook timer notification in the background.** Needs `POST_NOTIFICATIONS` and likely a foreground service. Left out.
-- **Share text or an image into Spoonfile (`SEND text/plain` for recipes, `SEND image/*`).** Adds an intent filter on the exported `MainActivity`. Left out; item 1 uses an in-app paste field instead.
+- **Share text or an image into Spoonfile (`SEND text/plain` for recipes, `SEND image/*`).** Adds an intent filter on the exported `MainActivity`. Left out. Pasted text already works from the link import screen.
 - **Per-app language picker.** Needs an `android:localeConfig` manifest entry. Left out.
 - **Home-screen widget or app shortcuts.** A widget adds an exported receiver; shortcuts are a manifest change.
 - **Favorites, tags or collections, cook count or history.** Need new columns or tables, a Room migration and a backup-format change.
