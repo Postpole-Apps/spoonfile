@@ -503,6 +503,10 @@
     <string name="share_image_more">+%1$d more</string>
     <string name="share_image_failed">Couldn\'t create the image</string>
     <string name="settings_share_footer">Add a Spoonfile link when sharing</string>
+    <string name="settings_tell_a_friend">Tell a friend</string>
+    <string name="settings_tell_a_friend_hint">Share a link to Spoonfile with a friend</string>
+    <string name="settings_tell_a_friend_cd">Recommend Spoonfile to a friend</string>
+    <string name="share_app_text">Spoonfile keeps my recipes in one place. Have a look:</string>
     <string name="settings_units">Ingredient units</string>
     <string name="settings_units_hint">Only changes how amounts are shown. Your recipes, backups and shared text stay as written.</string>
     <string name="units_as_written">As written</string>

@@ -122,6 +122,11 @@ class ShareViewModelTest {
         assertEquals(mapOf("content_type" to "recipe_image", "footer" to "off"), events[0].second)
     }
 
+    @Test fun onTellAFriend_logsShareAppWithNoParams() {
+        viewModel.onTellAFriend()
+        assertEquals(listOf("share_app" to emptyMap<String, Any>()), events.toList())
+    }
+
     @Test fun setFooterEnabled_updatesFlow_andLogsToggleOnce() = runBlocking {
         viewModel.setFooterEnabled(false)
         awaitEvents(1)

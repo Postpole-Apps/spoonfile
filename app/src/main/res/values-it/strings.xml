@@ -527,6 +527,10 @@
     <string name="share_image_more">+%1$d altri</string>
     <string name="share_image_failed">Impossibile creare l\'immagine</string>
     <string name="settings_share_footer">Aggiungi un link a Spoonfile quando condividi</string>
+    <string name="settings_tell_a_friend">Consiglia a un amico</string>
+    <string name="settings_tell_a_friend_hint">Condividi con un amico un link a Spoonfile</string>
+    <string name="settings_tell_a_friend_cd">Consiglia Spoonfile a un amico</string>
+    <string name="share_app_text">Spoonfile tiene le mie ricette in un unico posto. Dai un\'occhiata:</string>
     <string name="settings_units">Unità degli ingredienti</string>
     <string name="settings_units_hint">Cambia solo come vengono mostrate le quantità. Ricette, backup e testi condivisi restano come scritti.</string>
     <string name="units_as_written">Come scritto</string>

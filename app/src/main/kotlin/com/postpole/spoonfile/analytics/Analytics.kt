@@ -113,6 +113,9 @@ object AnalyticsEvents {
 
     /** The Settings switch really changed. Param: [AnalyticsParams.FOOTER] (`on` | `off`). */
     const val SHARE_FOOTER_TOGGLED = "share_footer_toggled"
+
+    /** The Settings "Tell a friend" row was tapped. No params. */
+    const val SHARE_APP = "share_app"
 }
 
 object AnalyticsParams {
