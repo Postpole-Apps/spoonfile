@@ -41,15 +41,18 @@ open class ImageStore(val dir: File) {
         val newName = "${UUID.randomUUID()}.jpg"
         val target = File(dir, newName)
         return try {
-            source.inputStream().use { input -> target.outputStream().use { input.copyTo(it) } }
+            source.inputStream().use { input -> writeAtomically(target) { input.copyTo(it) } }
             newName
         } catch (_: java.io.IOException) {
-            target.delete()
             null
         }
     }
 
-    /** Decodes image bytes, downsamples to at most [MAX_EDGE] px on the long edge, saves as JPEG. */
+    /**
+     * Decodes image bytes, downsamples to at most [MAX_EDGE] px on the long edge, saves as JPEG. Throws
+     * [java.io.IOException] if the write fails (no partial file remains).
+     */
+    @Throws(java.io.IOException::class)
     open fun save(bytes: ByteArray): String {
         val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
         BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
@@ -78,11 +81,18 @@ open class ImageStore(val dir: File) {
         return bitmap
     }
 
+    /**
+     * Writes [bitmap] as a new `<uuid>.jpg` through a temp file. Throws [java.io.IOException] when the write fails
+     * (for example the disk is full); no partial file is left behind.
+     */
+    @Throws(java.io.IOException::class)
     open fun saveBitmap(bitmap: Bitmap): String {
         val scaled = downsample(bitmap)
-        dir.mkdirs()
+        if (!dir.isDirectory && !dir.mkdirs()) throw java.io.IOException("Cannot create the photo folder")
         val name = "${UUID.randomUUID()}.jpg"
-        File(dir, name).outputStream().use { scaled.compress(Bitmap.CompressFormat.JPEG, JPEG_QUALITY, it) }
+        writeAtomically(File(dir, name)) { out ->
+            if (!scaled.compress(Bitmap.CompressFormat.JPEG, JPEG_QUALITY, out)) throw java.io.IOException("JPEG encode failed")
+        }
         return name
     }
 

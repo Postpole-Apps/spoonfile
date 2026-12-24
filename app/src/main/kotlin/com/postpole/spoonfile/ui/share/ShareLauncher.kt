@@ -55,7 +55,8 @@ fun rememberShareImageLauncher(): (details: RecipeWithDetails, loadPhoto: suspen
                     }
                 } catch (e: CancellationException) {
                     throw e
-                } catch (_: Exception) {
+                } catch (e: Exception) {
+                    viewModel.reportImageFailure(e)
                     null
                 }
                 if (file == null) {

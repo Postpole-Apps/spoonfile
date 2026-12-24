@@ -113,14 +113,26 @@ class RecipeRepository @Inject constructor(
         image?.let { deleteImage(it) }
     }
 
-    /** Decodes, downsamples and stores a photo off the main thread; returns the stored file name. */
-    suspend fun savePhoto(bytes: ByteArray): String = withContext(io) { images.save(bytes) }
+    /**
+     * Decodes, downsamples and stores a photo off the main thread; returns the stored file name, or null when the
+     * write fails (disk full, read-only): the caller keeps the recipe without the photo. An undecodable image still
+     * throws [IllegalArgumentException].
+     */
+    suspend fun savePhoto(bytes: ByteArray): String? = withContext(io) { saveOrNull { images.save(bytes) } }
+
+    private inline fun saveOrNull(save: () -> String?): String? = try {
+        save()
+    } catch (e: java.io.IOException) {
+        crashReporter.recordNonFatal(CrashTags.IMAGE_SAVE, e)
+        null
+    }
 
     /** Reads the stream (e.g. a Photo Picker uri) and stores it as a photo, all on the IO dispatcher. Null if unreadable. */
     suspend fun savePhotoFrom(open: () -> java.io.InputStream?): String? = withContext(io) {
         try {
-            loadOrPlaceholder(::reportImage) { open()?.use { images.save(it.readBytes()) } }
+            loadOrPlaceholder(::reportImage) { open()?.use { saveOrNull { images.save(it.readBytes()) } } }
         } catch (_: java.io.IOException) {
+            // Reading the source failed (not a write problem): same outcome, no photo.
             null
         }
     }
