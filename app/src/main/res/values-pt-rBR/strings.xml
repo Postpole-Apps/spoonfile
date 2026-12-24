@@ -549,4 +549,9 @@
     <string name="pro_compare_ads_free">Anúncios exibidos</string>
     <string name="pro_compare_ads_pro">Anúncios removidos</string>
     <string name="pro_compare_never_locked">Suas receitas existentes nunca são bloqueadas nem ocultadas, mesmo que você ultrapasse o limite grátis.</string>
+    <string name="last_time_title">Da última vez</string>
+    <string name="last_time_show_more">Ver mais</string>
+    <string name="last_time_show_less">Ver menos</string>
+    <string name="last_time_hint">Da última vez: %1$s</string>
+    <string name="last_time_dismiss">Dispensar lembrete</string>
 </resources>

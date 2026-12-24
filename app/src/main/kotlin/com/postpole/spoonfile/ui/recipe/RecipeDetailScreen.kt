@@ -423,6 +423,9 @@ internal fun DetailBody(
                 recipe.description?.let { Text(it, style = MaterialTheme.typography.bodyLarge) }
             }
         }
+        lastTime(recipe.lastCookedAt, recipe.rating, recipe.notes)?.let { lt ->
+            item { LastTimeCard(lt) }
+        }
         item { TimeGroup(recipe) }
         if (state.servings != null) {
             item { ServingsStepper(state.servings, onStep = onStepServings) }

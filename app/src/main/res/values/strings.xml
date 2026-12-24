@@ -527,4 +527,9 @@
     <string name="pro_compare_ads_free">Ads are shown</string>
     <string name="pro_compare_ads_pro">Ads removed</string>
     <string name="pro_compare_never_locked">Your existing recipes are never locked or hidden, even if you are over the free limit.</string>
+    <string name="last_time_title">Last time</string>
+    <string name="last_time_show_more">Show more</string>
+    <string name="last_time_show_less">Show less</string>
+    <string name="last_time_hint">Last time: %1$s</string>
+    <string name="last_time_dismiss">Dismiss last time hint</string>
 </resources>
