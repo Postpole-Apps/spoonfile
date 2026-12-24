@@ -2,6 +2,11 @@ package com.postpole.spoonfile.ui.mealplan
 
 import com.postpole.spoonfile.ui.share.ShareSource
 import com.postpole.spoonfile.ui.share.rememberShareLauncher
+import com.postpole.spoonfile.ui.share.rememberShareWeekImageLauncher
+import com.postpole.spoonfile.ui.share.WeekCardContent
+import androidx.compose.foundation.layout.Box
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -96,6 +101,8 @@ fun MealPlanScreen(
     val shareTitle = stringResource(R.string.meal_plan_share)
     val share = rememberShareLauncher()
     val currentShare by rememberUpdatedState(share)
+    val shareImage = rememberShareWeekImageLauncher()
+    val currentShareImage by rememberUpdatedState(shareImage)
     val dateFormat = remember { DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM) }
     val weekdayFormat = remember { DateTimeFormatter.ofPattern("EEEE") }
     val currentState by rememberUpdatedState(state)
@@ -135,6 +142,18 @@ fun MealPlanScreen(
                     )
                     currentShare(context.getString(R.string.nav_meal_plan), text, ShareSource.MEAL_PLAN, shareTitle)
                 }
+                MealPlanEvent.ShareWeekImage -> {
+                    val week = currentState
+                    val card = WeekCardContent.from(
+                        heading = context.getString(
+                            R.string.meal_plan_share_heading,
+                            week.weekStart.format(dateFormat),
+                            week.weekStart.plusDays(6).format(dateFormat),
+                        ),
+                        days = week.days.map { day -> day.date.format(weekdayFormat) to day.entries.map { it.recipeTitle } },
+                    )
+                    currentShareImage(card, context.getString(R.string.nav_meal_plan), shareTitle)
+                }
                 MealPlanEvent.RepeatEmpty -> snackbar.showLatestSnackbar(context.getString(R.string.meal_plan_repeat_empty))
                 MealPlanEvent.RepeatAlreadyPlanned -> snackbar.showLatestSnackbar(context.getString(R.string.meal_plan_repeat_already))
                 is MealPlanEvent.Repeated -> snackbar.showLatestSnackbar(
@@ -167,11 +186,12 @@ fun MealPlanScreen(
                     }
                 },
                 actions = {
-                    if (state.isPro) {
-                        IconButton(onClick = viewModel::shareWeek) {
-                            Icon(Icons.Filled.Share, contentDescription = shareTitle)
-                        }
-                    }
+                    MealPlanShareAction(
+                        isPro = state.isPro,
+                        hasMeals = state.days.any { it.entries.isNotEmpty() },
+                        onShareText = viewModel::shareWeek,
+                        onShareImage = viewModel::shareWeekImage,
+                    )
                 },
             )
         },
@@ -250,6 +270,38 @@ fun MealPlanScreen(
                 viewModel = viewModel,
             )
         }
+        }
+    }
+}
+
+/**
+ * The top-bar share button: Pro only (nothing for free users). It opens a menu with the text share and "Share as
+ * image"; the image item is disabled while the week has no meals.
+ */
+@Composable
+internal fun MealPlanShareAction(
+    isPro: Boolean,
+    hasMeals: Boolean,
+    onShareText: () -> Unit,
+    onShareImage: () -> Unit,
+) {
+    if (!isPro) return
+    var open by remember { mutableStateOf(false) }
+    val shareTitle = stringResource(R.string.meal_plan_share)
+    Box {
+        IconButton(onClick = { open = true }) {
+            Icon(Icons.Filled.Share, contentDescription = shareTitle)
+        }
+        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+            DropdownMenuItem(
+                text = { Text(shareTitle) },
+                onClick = { open = false; onShareText() },
+            )
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.detail_share_image)) },
+                enabled = hasMeals,
+                onClick = { open = false; onShareImage() },
+            )
         }
     }
 }

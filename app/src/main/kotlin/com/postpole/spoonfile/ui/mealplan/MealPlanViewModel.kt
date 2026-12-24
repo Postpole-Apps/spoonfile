@@ -82,6 +82,9 @@ sealed interface MealPlanEvent {
 
     /** The user asked to share the visible week as text (Pro only). */
     data object ShareWeek : MealPlanEvent
+
+    /** The user asked to share the visible week as an image card (Pro only, week not empty). */
+    data object ShareWeekImage : MealPlanEvent
 }
 
 /** First day of the week containing [date] under [firstDay]. */
@@ -233,6 +236,13 @@ class MealPlanViewModel @Inject constructor(
     fun shareWeek() {
         if (!requirePro()) return
         _events.trySend(MealPlanEvent.ShareWeek)
+    }
+
+    /** Asks the screen to share the visible week as an image. Does nothing unless Pro and the week has a meal. */
+    fun shareWeekImage() {
+        if (!requirePro()) return
+        if (state.value.days.all { it.entries.isEmpty() }) return
+        _events.trySend(MealPlanEvent.ShareWeekImage)
     }
 
     fun remove(entryId: Long) {

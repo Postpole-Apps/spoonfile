@@ -115,6 +115,12 @@ class ShareViewModelTest {
         assertEquals(mapOf("content_type" to "recipe_image", "footer" to "on"), events[0].second)
     }
 
+    @Test fun prepareImage_mealPlanSource_logsMealPlanImage_andUsesItsCampaign() = runBlocking {
+        val text = viewModel.prepareImage("Shared from Spoonfile", ShareSource.MEAL_PLAN_IMAGE)
+        assertEquals(true, text!!.endsWith("utm_campaign%3Dmeal_plan_image"))
+        assertEquals(mapOf("content_type" to "meal_plan_image", "footer" to "on"), events[0].second)
+    }
+
     @Test fun prepareImage_switchOff_hasNoLink() = runBlocking {
         settings.setShareFooter(false)
         assertEquals(null, viewModel.prepareImage("Shared from Spoonfile"))

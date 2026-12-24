@@ -81,6 +81,61 @@ fun rememberShareImageLauncher(): (details: RecipeWithDetails, loadPhoto: suspen
     }
 }
 
+/**
+ * Returns a function that renders the week card, writes it to the cache (deleting older cards) and opens the share
+ * chooser. Same handling as [rememberShareImageLauncher]: a render or write failure is reported once and shows a
+ * toast; a missing handler shows the "no app" toast. Logs `share` with `content_type=meal_plan_image`.
+ */
+@Composable
+fun rememberShareWeekImageLauncher(): (content: WeekCardContent, subject: String, chooserTitle: String) -> Unit {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val viewModel = hiltViewModel<ShareViewModel>()
+    val labels = WeekCardLabels(
+        more = { context.getString(R.string.share_image_more, it) },
+        footer = stringResource(R.string.app_name),
+    )
+    val currentLabels by rememberUpdatedState(labels)
+    val footerLine = stringResource(R.string.share_footer_line)
+    val currentFooterLine by rememberUpdatedState(footerLine)
+    val noAppMessage = stringResource(R.string.share_no_app)
+    val failedMessage = stringResource(R.string.share_image_failed)
+    return remember(context, scope, viewModel) {
+        { content, subject, chooserTitle ->
+            scope.launch {
+                val file = try {
+                    withContext(Dispatchers.Default) {
+                        val card = WeekCardRenderer.render(content, currentLabels)
+                        try {
+                            RecipeCardRenderer.writeToCache(context.cacheDir, card, prefix = "week-card")
+                        } finally {
+                            card.recycle()
+                        }
+                    }
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    viewModel.reportImageFailure(e)
+                    null
+                }
+                if (file == null) {
+                    Toast.makeText(context, failedMessage, Toast.LENGTH_SHORT).show()
+                    return@launch
+                }
+                val text = viewModel.prepareImage(currentFooterLine, ShareSource.MEAL_PLAN_IMAGE)
+                val launched = try {
+                    val send = RecipeCardRenderer.shareIntent(RecipeCardRenderer.uriFor(context, file), subject, text)
+                    safeLaunch(viewModel::reportLaunchFailure) { context.startActivity(Intent.createChooser(send, chooserTitle)) }
+                } catch (_: IllegalArgumentException) {
+                    false
+                }
+                if (!launched) Toast.makeText(context, noAppMessage, Toast.LENGTH_SHORT).show()
+            }
+            Unit
+        }
+    }
+}
+
 /** The "Tell a friend" share: one fixed sentence plus the Play link, nothing from the user's data. */
 object TellAFriend {
     fun text(sentence: String, applicationId: String): String =

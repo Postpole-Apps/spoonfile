@@ -163,7 +163,7 @@ object AnalyticsParams {
     /** Boolean on `recipe_duplicated`: the copy has a photo. */
     const val HAS_PHOTO = "has_photo"
 
-    /** `recipe` | `shopping_list` | `meal_plan` | `recipe_image` on `share`. */
+    /** `recipe` | `shopping_list` | `meal_plan` | `recipe_image` | `meal_plan_image` on `share`. */
     const val CONTENT_TYPE = "content_type"
 
     /** `on` | `off` on `share` and `share_footer_toggled`. */
