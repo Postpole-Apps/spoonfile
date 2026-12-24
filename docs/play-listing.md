@@ -205,3 +205,13 @@ https://developers.google.com/admob/android/privacy/play-data-disclosure.
 - Analytics events carry only types, counts and buckets, never URLs, domains, titles or ingredient text.
 - Fetching a recipe page connects the phone directly to that website. Mention this in the privacy policy.
 - No accounts and no backend: your recipes stay on your device.
+
+## Data safety source guards
+
+`DataSafetyGuardTest` (`app/src/test/kotlin/com/postpole/spoonfile/policy/`) fails when the code drifts from the answers above. It covers:
+
+- **Manifest:** every permission in the merged manifest and every exported component must be in an allow-list in the test; `AD_ID` must stay declared and no `tools:node="remove"` may appear in any manifest.
+- **Analytics:** every `AnalyticsEvents` and `AnalyticsParams` name must be in an allow-list in the test, no param name may look like user content (`title`, `url`, `note`, `name`, `text`, ...), and `logEvent` may not be called with a literal event name.
+- **This file:** it must still mention analytics, crash logs, device or other IDs, the Advertising ID and AdMob, and contain the `privacy_policy_url` from `app_config.xml`, which must be non-empty and `https`.
+
+When a guard fails, update the allow-list **and** the Data safety form and this file together.
