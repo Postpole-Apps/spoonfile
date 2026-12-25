@@ -64,14 +64,16 @@ class WeekCardRendererTest {
     }
 
     @Test fun fitted_longWeekday_shrinksToFitTheColumn_shortOneKeepsSize() {
-        val base = android.text.TextPaint().apply { textSize = 46f; typeface = android.graphics.Typeface.DEFAULT_BOLD }
+        // Robolectric has no real font metrics, so measure with a fake: 0.6 * textSize per character.
+        val base = android.text.TextPaint().apply { textSize = 46f }
         val width = 276
-        val long = "quarta-feira-quarta-feira"
-        assertTrue(base.measureText(long) > width)
-        val p = WeekCardRenderer.fitted(long, base, width)
+        val long = "quarta-feira"
+        fun fake(text: String): (android.text.TextPaint) -> Float = { it.textSize * 0.6f * text.length }
+        assertTrue(fake(long)(base) > width)
+        val p = WeekCardRenderer.fitted(long, base, width, fake(long))
         assertTrue(p.textSize < 46f)
-        assertTrue(p.measureText(long) <= width || p.textSize <= 24f)
-        assertEquals(46f, WeekCardRenderer.fitted("Mon", base, width).textSize, 0f)
+        assertTrue(fake(long)(p) <= width || p.textSize <= 24f)
+        assertEquals(46f, WeekCardRenderer.fitted("Mon", base, width, fake("Mon")).textSize, 0f)
         assertEquals(46f, base.textSize, 0f)
     }
 

@@ -69,9 +69,14 @@ object WeekCardRenderer {
     private const val MIN_DAY_SIZE = 24f
 
     /** [base] with its text size reduced until [text] fits [width] on one line (down to [MIN_DAY_SIZE]). */
-    internal fun fitted(text: String, base: TextPaint, width: Int): TextPaint {
+    internal fun fitted(
+        text: String,
+        base: TextPaint,
+        width: Int,
+        measure: (TextPaint) -> Float = { it.measureText(text) },
+    ): TextPaint {
         val p = TextPaint(base)
-        while (p.textSize > MIN_DAY_SIZE && p.measureText(text) > width) p.textSize -= 2f
+        while (p.textSize > MIN_DAY_SIZE && measure(p) > width) p.textSize -= 2f
         return p
     }
 
