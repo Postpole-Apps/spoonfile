@@ -180,7 +180,7 @@ class DataSafetyGuardTest {
             "remove_ads_paywall_view", "remove_ads_purchase_start", "remove_ads_purchase_success",
             "remove_ads_purchase_fail", "ad_paywall_entry", "recipe_import", "meal_plan_view", "meal_plan_add",
             "meal_plan_move", "meal_plan_remove_undo", "recipe_duplicated", "meal_plan_shop", "today_plan_tap",
-            "cook_again_tap", "filter_used", "pro_meter_tap", "empty_state_action", "cook_feedback_saved",
+            "cook_again_tap", "recipe_pick", "filter_used", "pro_meter_tap", "empty_state_action", "cook_feedback_saved",
             "cook_feedback_skipped", "cook_text_size", "pro_prompt_shown", "pro_prompt_dismissed",
             "pro_prompt_cta_tap", "review_prompt_requested", "shopping_items_removed", "shopping_remove_undone",
             "shopping_suggestion_tap", "shopping_list_share", "share", "share_footer_toggled", "share_app",

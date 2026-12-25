@@ -33,6 +33,7 @@ import com.postpole.spoonfile.ui.recipe.CookPage
 import com.postpole.spoonfile.ui.recipe.CookPager
 import com.postpole.spoonfile.ui.recipes.RecipeGridCard
 import com.postpole.spoonfile.ui.recipes.RecipeRow
+import com.postpole.spoonfile.ui.recipes.SurpriseMeRow
 import com.postpole.spoonfile.ui.shopping.ShoppingItemRow
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onNodeWithTag
@@ -203,6 +204,23 @@ class LayoutRegressionTest {
             Box(Modifier.size(width = 360.dp, height = 600.dp)) { RecipeRow(sampleRecipe, { _, _ -> null }, {}) }
         }
         assertTitleComplete("Lemon ricotta pancakes")
+    }
+
+    @Config(sdk = [34], qualifiers = "w360dp-h800dp-xhdpi")
+    @Test fun surpriseMe_actionShowsInFullAtFontScale2() {
+        withFontScale(2.0f) {
+            Box(Modifier.size(width = 360.dp, height = 600.dp)) { SurpriseMeRow(5, null, {}, {}) }
+        }
+        assertTitleComplete(context.getString(R.string.recipes_surprise_me))
+    }
+
+    @Config(sdk = [34], qualifiers = "w360dp-h800dp-xhdpi")
+    @Test fun surpriseMe_resultCardShowsInFullAtFontScale2() {
+        withFontScale(2.0f) {
+            Box(Modifier.size(width = 360.dp, height = 600.dp)) { SurpriseMeRow(5, sampleRecipe, {}, {}) }
+        }
+        assertTitleComplete("Lemon ricotta pancakes")
+        assertTitleComplete(context.getString(R.string.recipes_surprise_another))
     }
 
     @Config(sdk = [34], qualifiers = "w360dp-h800dp-xhdpi")

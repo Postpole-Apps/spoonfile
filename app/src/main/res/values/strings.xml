@@ -403,6 +403,11 @@
     <string name="recipes_backup_nudge">It\'s been a while since your last backup. Save a copy of your recipes and photos.</string>
     <string name="recipes_backup_nudge_dismiss">Not now</string>
     <string name="recipes_cook_again_title">Cook again</string>
+    <string name="recipes_surprise_me">Surprise me</string>
+    <string name="recipes_surprise_cd">Pick a random recipe from the list below</string>
+    <string name="recipes_surprise_title">Surprise pick</string>
+    <string name="recipes_surprise_open_cd">Open %1$s</string>
+    <string name="recipes_surprise_another">Try another</string>
     <string name="recipes_today_plan_title">Today\'s plan</string>
     <string name="recipes_today_plan_open_label">Open recipe</string>
     <string name="recipes_today_plan_cook_cd">Start cook mode for %1$s</string>

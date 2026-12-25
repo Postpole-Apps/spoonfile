@@ -22,6 +22,7 @@ import com.postpole.spoonfile.data.RecipeRepository
 import com.postpole.spoonfile.pro.NoOpProPromptSignals
 import com.postpole.spoonfile.pro.ProPromptSignals
 import com.postpole.spoonfile.data.RecipeSort
+import com.postpole.spoonfile.domain.RecipePicker
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -39,6 +40,7 @@ import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import java.time.LocalDate
+import kotlin.random.Random
 import javax.inject.Inject
 
 /** The ways to start a new recipe from the Add sheet / empty state. */
@@ -72,7 +74,12 @@ data class RecipeListUiState(
     val todayPlan: List<TodayPlanItem> = emptyList(),
     /** Most recently cooked recipes, newest first, at most [RecipeListViewModel.COOK_AGAIN_MAX]. */
     val recentlyCooked: List<RecipeEntity> = emptyList(),
+    /** The current "Surprise me" pick; null when none, or when the active filters no longer include it. */
+    val pick: RecipeEntity? = null,
 ) {
+    /** "Surprise me" needs at least two recipes in the current (filtered) list. */
+    val showSurpriseMe: Boolean get() = recipes.size >= 2
+
     /** Free "Cook again" row: needs [RecipeListViewModel.COOK_AGAIN_MIN] cooked recipes; hidden while filtering. */
     val showCookAgain: Boolean
         get() = recentlyCooked.size >= RecipeListViewModel.COOK_AGAIN_MIN && !hasActiveFilters
@@ -227,8 +234,19 @@ class RecipeListViewModel @Inject constructor(
 
     private val recentlyCooked = repository.observeRecentlyCooked(COOK_AGAIN_MAX)
 
-    val state: StateFlow<RecipeListUiState> = combine(base, showBackupNudge, todayPlan, recentlyCooked) { s, nudge, plan, cooked ->
-        s.copy(showBackupNudge = nudge, todayPlan = plan, recentlyCooked = cooked)
+    private val pickedId = MutableStateFlow<Long?>(null)
+
+    /** Random source and clock for "Surprise me"; replaceable in tests. */
+    internal var random: Random = Random.Default
+    internal var nowMillis: () -> Long = { System.currentTimeMillis() }
+
+    val state: StateFlow<RecipeListUiState> = combine(base, showBackupNudge, todayPlan, recentlyCooked, pickedId) { s, nudge, plan, cooked, picked ->
+        s.copy(
+            showBackupNudge = nudge,
+            todayPlan = plan,
+            recentlyCooked = cooked,
+            pick = picked?.let { id -> s.recipes.firstOrNull { it.id == id } },
+        )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), RecipeListUiState())
 
     /** A tap on the Today's plan card; [target] is a `TodayPlanTarget` value. */
@@ -239,6 +257,18 @@ class RecipeListViewModel @Inject constructor(
     /** A tap on a "Cook again" card. Logs no recipe data. */
     fun onCookAgainTap() {
         analytics.logEvent(AnalyticsEvents.COOK_AGAIN_TAP)
+    }
+
+    /**
+     * "Surprise me" / "Try another": picks from the current filtered list, never the same recipe twice in a row.
+     * Logs `recipe_pick` (no params) only when a pick was made.
+     */
+    fun onSurpriseMe() {
+        val current = state.value
+        if (!current.showSurpriseMe) return
+        val picked = RecipePicker.pick(current.recipes, nowMillis(), current.pick?.id, random) ?: return
+        pickedId.value = picked.id
+        analytics.logEvent(AnalyticsEvents.RECIPE_PICK)
     }
 
     fun dismissBackupNudge() {

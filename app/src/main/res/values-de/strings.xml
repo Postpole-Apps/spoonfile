@@ -414,6 +414,11 @@
     <string name="recipes_backup_nudge_dismiss">Nicht jetzt</string>
     <!-- Today's plan card (NEEDS NATIVE REVIEW) -->
     <string name="recipes_cook_again_title">Nochmal kochen</string>
+    <string name="recipes_surprise_me">Überrasch mich</string>
+    <string name="recipes_surprise_cd">Zufälliges Rezept aus der Liste wählen</string>
+    <string name="recipes_surprise_title">Überraschungsvorschlag</string>
+    <string name="recipes_surprise_open_cd">%1$s öffnen</string>
+    <string name="recipes_surprise_another">Anderes zeigen</string>
     <string name="recipes_today_plan_title">Heute geplant</string>
     <string name="recipes_today_plan_open_label">Rezept öffnen</string>
     <string name="recipes_today_plan_cook_cd">Kochmodus für %1$s starten</string>
