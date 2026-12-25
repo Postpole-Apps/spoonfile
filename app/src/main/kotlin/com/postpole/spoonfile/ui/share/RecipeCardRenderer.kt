@@ -178,15 +178,20 @@ object RecipeCardRenderer {
 
     /** Deletes every earlier card from the cache, then writes [bitmap] as a PNG there. Returns the new file. */
     @Throws(IOException::class)
-    fun writeToCache(cacheDir: File, bitmap: Bitmap): File {
+    fun writeToCache(cacheDir: File, bitmap: Bitmap, prefix: String = "recipe-card"): File =
+        writeToCache(cacheDir, prefix) { out -> bitmap.compress(Bitmap.CompressFormat.PNG, 100, out) }
+
+    /** As above, with the encoder passed in ([encode] returns false on failure), so tests can make the stream fail. */
+    @Throws(IOException::class)
+    internal fun writeToCache(cacheDir: File, prefix: String, encode: (java.io.OutputStream) -> Boolean): File {
         val dir = File(cacheDir, CARD_DIR)
         try {
             dir.listFiles()?.forEach { it.delete() }
             if (!dir.isDirectory && !dir.mkdirs()) throw IOException("Cannot create the card folder")
-            val file = File(dir, "recipe-card-${System.currentTimeMillis()}.png")
+            val file = File(dir, prefix + "-" + System.currentTimeMillis() + ".png")
             // Through a temp file, so a full disk never leaves a truncated PNG that the share sheet would send.
             writeAtomically(file) { out ->
-                if (!bitmap.compress(Bitmap.CompressFormat.PNG, 100, out)) throw IOException("PNG encode failed")
+                if (!encode(out)) throw IOException("PNG encode failed")
             }
             return file
         } catch (e: SecurityException) {

@@ -78,6 +78,12 @@ class ShareViewModelTest {
         assertEquals(false, sent.single().stackTraceToString().substringBefore("\n\tat ").contains(secret))
     }
 
+    @Test fun reportImageFailure_recordsExactlyOneShareImageNonFatal() {
+        viewModel.reportImageFailure(java.io.IOException("disk full"))
+        assertEquals(listOf(CrashTags.SHARE_IMAGE), crash.tags)
+        assertEquals(1, crash.reports.size)
+    }
+
     @Test fun prepare_defaultSetting_appendsFooter() = runBlocking {
         val result = viewModel.prepare("Soup\n", ShareSource.RECIPE, "Shared from Spoonfile")
         assertEquals("Soup\n\nShared from Spoonfile\n$expectedLink", result)
@@ -113,6 +119,14 @@ class ShareViewModelTest {
         awaitEvents(1)
         assertEquals("share", events[0].first)
         assertEquals(mapOf("content_type" to "recipe_image", "footer" to "on"), events[0].second)
+    }
+
+    @Test fun prepareImage_mealPlan_logsShareWithMealPlanImageContentType() = runBlocking {
+        val text = viewModel.prepareImage("F", ShareSource.MEAL_PLAN_IMAGE)
+        assertEquals("F\n" + ShareFooter.link(BuildConfig.APPLICATION_ID, ShareSource.MEAL_PLAN_IMAGE), text)
+        awaitEvents(1)
+        assertEquals("share", events[0].first)
+        assertEquals(mapOf("content_type" to "meal_plan_image", "footer" to "on"), events[0].second)
     }
 
     @Test fun prepareImage_switchOff_hasNoLink() = runBlocking {

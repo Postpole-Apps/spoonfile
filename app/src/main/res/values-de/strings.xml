@@ -92,6 +92,7 @@
         <item quantity="other">%1$d Mahlzeiten von letzter Woche kopiert</item>
     </plurals>
     <string name="meal_plan_share">Woche teilen</string>
+    <string name="meal_plan_share_as_text">Als Text teilen</string>
     <string name="meal_plan_share_heading">Essensplan · %1$s – %2$s</string>
     <string name="meal_plan_share_empty">Diese Woche sind keine Rezepte geplant.</string>
     <string name="meal_plan_share_day">%1$s: %2$s</string>
