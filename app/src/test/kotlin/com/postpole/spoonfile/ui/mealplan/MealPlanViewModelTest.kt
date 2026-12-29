@@ -695,6 +695,25 @@ class MealPlanViewModelTest {
     }
 
     @Test
+    fun shareWeekImage_asPro_withMeals_sendsEvent() = runTest {
+        makePro()
+        planEntry(monday, recipeId)
+        newVm()
+        awaitState { it.isPro && it.days.any { d -> d.entries.isNotEmpty() } }
+        vm.shareWeekImage()
+        assertEquals(MealPlanEvent.ShareWeekImage, vm.events.first())
+    }
+
+    @Test
+    fun shareWeekImage_free_opensPro() = runTest {
+        planEntry(monday, recipeId)
+        newVm()
+        awaitState { it.entitlementKnown }
+        vm.shareWeekImage()
+        assertEquals(MealPlanEvent.OpenPro, vm.events.first())
+    }
+
+    @Test
     fun shareText_emptyWeek_isHeadingAndEmptyLine() {
         val text = formatMealPlanShare("Plan", listOf("Monday" to emptyList(), "Tuesday" to emptyList()), "Nothing") { d, t -> "$d: $t" }
         assertEquals("Plan\nNothing", text)

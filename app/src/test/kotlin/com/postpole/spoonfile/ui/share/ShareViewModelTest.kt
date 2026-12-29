@@ -122,6 +122,14 @@ class ShareViewModelTest {
         assertEquals(mapOf("content_type" to "recipe_image", "footer" to "off"), events[0].second)
     }
 
+    @Test fun prepareImage_mealPlanImage_logsShareWithMealPlanImageContentType() = runBlocking {
+        val text = viewModel.prepareImage("F", ShareSource.MEAL_PLAN_IMAGE)
+        assertEquals("F\n" + ShareFooter.link(BuildConfig.APPLICATION_ID, ShareSource.MEAL_PLAN_IMAGE), text)
+        awaitEvents(1)
+        assertEquals("share", events[0].first)
+        assertEquals(mapOf("content_type" to "meal_plan_image", "footer" to "on"), events[0].second)
+    }
+
     @Test fun onTellAFriend_logsShareAppWithNoParams() {
         viewModel.onTellAFriend()
         assertEquals(listOf("share_app" to emptyMap<String, Any>()), events.toList())
