@@ -173,7 +173,7 @@ class MealPlanViewModel @Inject constructor(
             pickerQuery = pQuery,
             pickerRecipes = pList,
         )
-    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), MealPlanUiState(weekStart = weekStart.value))
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), MealPlanUiState(weekStart = weekStart.value, pickerDate = pickerDate.value, pickerQuery = pickerQuery.value))
 
     private val _pendingUndo = MutableStateFlow<PendingUndo?>(null)
 
