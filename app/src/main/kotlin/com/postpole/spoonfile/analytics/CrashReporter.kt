@@ -21,9 +21,12 @@ object CrashTags {
     const val IMAGE_LOAD = "image_load"
     const val IMAGE_SAVE = "image_save"
     const val SHARE_IMAGE = "share_image"
+    /** Saved UI state (after process death) that was missing, stale or of the wrong type. */
+    const val STATE_RESTORE = "state_restore"
 
     val ALL: Set<String> = setOf(
         IMPORT_LINK, SCAN, IMPORT_PAPRIKA, BACKUP_EXPORT, RESTORE, SHARE_LAUNCH, IMAGE_LOAD, IMAGE_SAVE, SHARE_IMAGE,
+        STATE_RESTORE,
     )
 }
 

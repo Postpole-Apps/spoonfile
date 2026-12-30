@@ -85,7 +85,7 @@ sealed interface ImportEvent {
 
 @HiltViewModel
 class ImportLinkViewModel @Inject constructor(
-    savedStateHandle: SavedStateHandle,
+    private val savedStateHandle: SavedStateHandle,
     private val repository: RecipeRepository,
     private val categoryDao: CategoryDao,
     private val billing: BillingRepository,
@@ -97,7 +97,9 @@ class ImportLinkViewModel @Inject constructor(
     private val _state = MutableStateFlow<ImportState>(ImportState.Input())
     val state: StateFlow<ImportState> = _state
 
-    private val _input = MutableStateFlow("")
+    // Only the (capped) link text survives process death. A fetched page, preview or photo does not, so a
+    // restored screen simply shows the link box again.
+    private val _input = MutableStateFlow(restoreInput())
     val input: StateFlow<String> = _input
 
     private val _pasted = MutableStateFlow("")
@@ -127,17 +129,31 @@ class ImportLinkViewModel @Inject constructor(
 
     init {
         // A shared link arrives as a route argument; start straight away since sharing is the user's own action.
-        val shared = savedStateHandle.get<String>("url").orEmpty()
-        if (shared.isNotEmpty()) {
-            _input.value = shared
+        // Only once: after a process death the same route argument comes back and must not fetch again.
+        val shared = safeGet<String>(KEY_URL).orEmpty()
+        if (shared.isNotEmpty() && safeGet<Boolean>(KEY_SHARED_HANDLED) != true) {
+            savedStateHandle[KEY_SHARED_HANDLED] = true
+            _input.value = shared.take(MAX_INPUT)
+            savedStateHandle[KEY_INPUT] = _input.value
             submit()
         }
     }
+
+    /** The saved value, or null when it is missing or of an unexpected type (reported, never thrown). */
+    private inline fun <reified T> safeGet(key: String): T? = try {
+        savedStateHandle.get<Any>(key) as T?
+    } catch (e: Exception) {
+        crashReporter.recordNonFatal(CrashTags.STATE_RESTORE, e)
+        null
+    }
+
+    private fun restoreInput(): String = safeGet<String>(KEY_INPUT).orEmpty().take(MAX_INPUT)
 
     suspend fun loadPhoto(name: String, maxEdge: Int): ImageBitmap? = repository.loadPhoto(name, maxEdge)?.asImageBitmap()
 
     fun onInputChange(value: String) {
         _input.value = value
+        savedStateHandle[KEY_INPUT] = value.take(MAX_INPUT)
         if ((_state.value as? ImportState.Input)?.invalid == true) _state.value = ImportState.Input()
     }
 
@@ -388,6 +404,11 @@ class ImportLinkViewModel @Inject constructor(
     }
 
     private companion object {
+        const val KEY_URL = "url"
+        const val KEY_INPUT = "import_link_input"
+        const val KEY_SHARED_HANDLED = "import_link_shared_handled"
+        /** A link is short; this keeps the saved state tiny whatever is typed or pasted. */
+        const val MAX_INPUT = 2_048
         const val SOURCE_WEB = "web"
         const val RESULT_OK = "ok"
         const val RESULT_NO_RECIPE = "no_recipe"
