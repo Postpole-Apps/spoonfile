@@ -90,26 +90,26 @@ Order is by expected impact.
 
 ## 4. Pro conversion: a clear stop when a Paprika import passes the free limit
 
-**Problem.** Importing a large Paprika export is the moment a new user has the most recipes and the most reason to pay. If the import silently stops at 75, or fails, the user sees a broken import instead of a choice.
+**Problem.** Importing a large Paprika export is the moment a new user has the most recipes and the most reason to pay. Today `PaprikaImportViewModel.kt` already handles the free limit: the preview stops ticking at the limit ("untick another first"), and the saved result carries `skipped` and `duplicatesSkipped` counts, so the import does not silently stop at 75. The missing piece is a "See Pro" button on that result, so a user who hit the limit gets a clear next step.
 
 **Scope.**
-- Audit `PaprikaImportViewModel.kt`, `PaprikaImportScreen.kt`, `ProGate.kt` and how `Limits.kt` is applied to a batch import.
-- For a free user, import up to the limit, then show a result line "Imported 75 of 212 recipes" with one "See Pro" button (existing Pro screen, existing Pro entry event with a new `source` value such as `import_limit`). Nothing already imported is removed and nothing is hidden. Pro users are unaffected.
+- Audit first: confirm what `PaprikaImportViewModel.kt` and `PaprikaImportScreen.kt` already show on the result (imported, `skipped`, `duplicatesSkipped`) and reuse it. Do not rebuild the limit handling; the work should shrink to the button, the analytics value and tests.
+- For a free user whose result has recipes skipped because of the free limit, show the existing result counts (e.g. "Imported 75 of 212 recipes") plus one "See Pro" button that opens the existing Pro screen. The Pro entry event is the existing `pro_screen_view`, which carries `AnalyticsParams.TRIGGER`. This item adds one new TRIGGER value, `import_limit`; no new event, and `SOURCE` is not used. Nothing already imported is removed and nothing is hidden. Pro users are unaffected.
 - Show the Play Billing price string on the Pro screen as today, never a hard-coded price.
 - Do not touch: Room schema, backup format, billing code, product ids, the price, the 75 limit, `versionCode`/`versionName`, workflows, secrets, `ProGate` rules, or other Pro prompts.
 - Out of scope: trials, discounts, countdowns and any dark pattern.
 
 **Acceptance criteria.**
-- A 212-recipe archive for a free user imports 75 (minus existing), shows the count line and the button, and the button opens the Pro screen with the new `source`.
+- A 212-recipe archive for a free user imports 75 (minus existing), shows the count line and the button, and the button opens the Pro screen, and `pro_screen_view` carries `trigger = import_limit`.
 - The skipped count is shown, and the user can import the rest after buying Pro by choosing the file again, without duplicates (existing dedupe).
 - Readable at font scale 2.0, dark theme and in all 6 locales.
 
 **Tests.**
-- ViewModel test: counts, no writes beyond the limit, analytics source carries no recipe text.
+- ViewModel test: counts, no writes beyond the limit, the analytics trigger carries no recipe text.
 - Compose test: line and button visible only when some were skipped.
-- `DataSafetyGuardTest` allow-list update for the new `source`; `LayoutRegressionTest` at `fontScale = 2.0f`.
+- `DataSafetyGuardTest` allow-list update for the new `trigger` value `import_limit`; `LayoutRegressionTest` at `fontScale = 2.0f`.
 
-**Files touched.** `ui/importer/PaprikaImportViewModel.kt`, `ui/importer/PaprikaImportScreen.kt`, `analytics/Analytics.kt` (a `source` constant), `res/values*/strings.xml`, tests above.
+**Files touched.** `ui/importer/PaprikaImportViewModel.kt`, `ui/importer/PaprikaImportScreen.kt`, `analytics/Analytics.kt` (the `import_limit` TRIGGER value and its KDoc), `res/values*/strings.xml`, tests above.
 
 ---
 
