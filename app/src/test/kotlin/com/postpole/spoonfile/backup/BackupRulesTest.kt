@@ -75,6 +75,17 @@ class BackupRulesTest {
     }
 
     @Test
+    fun excludeSetsMatchWhatTheDisclosureSays() {
+        val all = setOf("root", "file", "database", "sharedpref", "external")
+        fun domains(e: Element) = e.children("exclude").map { it.getAttribute("domain") }.toSet()
+        val hint = " Update that file AND re-check the Data safety backup answer and docs/play-listing.md."
+        val ext = root("xml/data_extraction_rules.xml")
+        assertEquals("res/xml/data_extraction_rules.xml cloud-backup no longer excludes everything.$hint", all, domains(ext.children("cloud-backup").single()))
+        assertEquals("res/xml/data_extraction_rules.xml cross-platform-transfer no longer excludes everything.$hint", all, domains(ext.children("cross-platform-transfer").single()))
+        assertEquals("res/xml/backup_rules.xml (Android 8) no longer excludes everything.$hint", all, domains(root("xml/backup_rules.xml")))
+    }
+
+    @Test
     fun manifest_pointsAtTheRulesWithoutABackupAgent() {
         val manifest = File("src/main/AndroidManifest.xml").takeIf { it.isFile } ?: File("app/src/main/AndroidManifest.xml")
         val text = manifest.readText()
