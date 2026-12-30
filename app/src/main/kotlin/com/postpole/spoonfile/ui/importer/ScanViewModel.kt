@@ -68,7 +68,8 @@ class ScanViewModel @Inject constructor(
     private val _events = Channel<ScanEvent>(Channel.BUFFERED)
     val events: Flow<ScanEvent> = _events.receiveAsFlow()
 
-    private var nextId = handle.get<Long>(KEY_NEXT_ID) ?: _state.value.lines.maxOfOrNull { it.id + 1 } ?: 0L
+    private var nextId = (try { handle.get<Long>(KEY_NEXT_ID) } catch (_: Exception) { null })
+        ?: _state.value.lines.maxOfOrNull { it.id + 1 } ?: 0L
 
     init {
         // Keep what survives process death up to date: pages, lines and roles, and the "use page photo" flag.
@@ -131,27 +132,37 @@ class ScanViewModel @Inject constructor(
         scanCache.clear()
     }
 
+    /** Saves small text only (page URIs, line text and roles; never a bitmap), capped so the bundle stays far under 1 MB. */
     private fun save(s: ScanUiState) {
-        handle[KEY_PAGES] = ArrayList(s.pages.map { it.toString() })
-        handle[KEY_IDS] = s.lines.map { it.id }.toLongArray()
-        handle[KEY_TEXTS] = ArrayList(s.lines.map { it.text })
-        handle[KEY_ROLES] = ArrayList(s.lines.map { it.role.name })
+        val lines = s.lines.take(MAX_SAVED_LINES)
+        handle[KEY_PAGES] = ArrayList(s.pages.take(MAX_PAGES).map { it.toString().take(MAX_URI_CHARS) })
+        handle[KEY_IDS] = lines.map { it.id }.toLongArray()
+        handle[KEY_TEXTS] = ArrayList(lines.map { it.text.take(MAX_LINE_CHARS) })
+        handle[KEY_ROLES] = ArrayList(lines.map { it.role.name })
         handle[KEY_USE_PHOTO] = s.usePagePhoto
         handle[KEY_NEXT_ID] = nextId
     }
 
-    private fun restore(): ScanUiState {
-        val ids = handle.get<LongArray>(KEY_IDS) ?: return ScanUiState()
+    /** Missing, mismatched or wrong-typed saved data returns the user to the first step instead of throwing. */
+    private fun restore(): ScanUiState = try {
+        val ids = handle.get<LongArray>(KEY_IDS)
         val texts = handle.get<ArrayList<String>>(KEY_TEXTS).orEmpty()
         val roles = handle.get<ArrayList<String>>(KEY_ROLES).orEmpty()
-        if (texts.size != ids.size || roles.size != ids.size) return ScanUiState()
-        return ScanUiState(
-            pages = handle.get<ArrayList<String>>(KEY_PAGES).orEmpty().map(Uri::parse),
-            lines = ids.indices.map { i ->
-                CleanupLine(ids[i], texts[i], LineRole.entries.firstOrNull { it.name == roles[i] } ?: LineRole.NOTE)
-            },
-            usePagePhoto = handle.get<Boolean>(KEY_USE_PHOTO) ?: false,
-        )
+        if (ids == null || texts.size != ids.size || roles.size != ids.size) {
+            ScanUiState()
+        } else {
+            ScanUiState(
+                pages = handle.get<ArrayList<String>>(KEY_PAGES).orEmpty().take(MAX_PAGES).map(Uri::parse),
+                lines = ids.indices.map { i ->
+                    CleanupLine(ids[i], texts[i], LineRole.entries.firstOrNull { it.name == roles[i] } ?: LineRole.NOTE)
+                },
+                usePagePhoto = handle.get<Boolean>(KEY_USE_PHOTO) ?: false,
+            )
+        }
+    } catch (e: Exception) {
+        // No saved text is reported.
+        crashReporter.recordNonFatal(CrashTags.STATE_RESTORE, e)
+        ScanUiState()
     }
 
     fun setUsePagePhoto(value: Boolean) = _state.update { it.copy(usePagePhoto = value) }
@@ -231,6 +242,9 @@ class ScanViewModel @Inject constructor(
 
     companion object {
         const val MAX_PAGES = 4
+        const val MAX_SAVED_LINES = 300
+        const val MAX_LINE_CHARS = 300
+        const val MAX_URI_CHARS = 1_000
         private const val KEY_PAGES = "scan_pages"
         private const val KEY_IDS = "scan_line_ids"
         private const val KEY_TEXTS = "scan_line_texts"

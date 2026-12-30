@@ -2,11 +2,15 @@ package com.postpole.spoonfile.ui.mealplan
 
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.postpole.spoonfile.analytics.Analytics
 import com.postpole.spoonfile.analytics.AnalyticsEvents
 import com.postpole.spoonfile.analytics.AnalyticsParams
+import com.postpole.spoonfile.analytics.CrashReporter
+import com.postpole.spoonfile.analytics.CrashTags
+import com.postpole.spoonfile.analytics.NoOpCrashReporter
 import com.postpole.spoonfile.billing.BillingRepository
 import com.postpole.spoonfile.data.MealPlanEntryEntity
 import com.postpole.spoonfile.data.MealPlanRepository
@@ -101,15 +105,21 @@ class MealPlanViewModel @Inject constructor(
     private val billing: BillingRepository,
     private val analytics: Analytics,
     private val proPrompts: ProPromptSignals = NoOpProPromptSignals,
+    private val savedState: SavedStateHandle = SavedStateHandle(),
+    private val crashReporter: CrashReporter = NoOpCrashReporter,
 ) : ViewModel() {
 
     /** Overridable in tests. */
     internal var today: () -> LocalDate = { LocalDate.now() }
     internal var firstDayOfWeek: DayOfWeek = WeekFields.of(Locale.getDefault()).firstDayOfWeek
 
-    private val weekStart = MutableStateFlow(weekStartOf(today(), firstDayOfWeek))
-    private val pickerDate = MutableStateFlow<LocalDate?>(null)
-    private val pickerQuery = MutableStateFlow("")
+    // Only small values are kept across process death: the visible week, the open picker's day and its search text.
+    // Anything unreadable or stale falls back to this week with the picker closed.
+    private val weekStart = MutableStateFlow(restoreDate(KEY_WEEK) ?: weekStartOf(today(), firstDayOfWeek))
+    private val pickerDate = MutableStateFlow(if (billing.isPro.value) restoreDate(KEY_PICKER_DATE) else null)
+    private val pickerQuery = MutableStateFlow(
+        if (pickerDate.value == null) "" else restoreText(KEY_PICKER_QUERY).take(MAX_QUERY),
+    )
 
     private val entries: Flow<List<MealPlanRow>> = combine(weekStart, billing.isProOrUnknown) { start, pro -> start to pro }
         .flatMapLatest { (start, pro) ->
@@ -151,6 +161,9 @@ class MealPlanViewModel @Inject constructor(
     val events: Flow<MealPlanEvent> = _events.receiveAsFlow()
 
     init {
+        viewModelScope.launch { weekStart.collect { savedState[KEY_WEEK] = it.toString() } }
+        viewModelScope.launch { pickerDate.collect { savedState[KEY_PICKER_DATE] = it?.toString() } }
+        viewModelScope.launch { pickerQuery.collect { savedState[KEY_PICKER_QUERY] = it.take(MAX_QUERY) } }
         viewModelScope.launch {
             if (billing.isProOrUnknown.filterNotNull().first()) {
                 val count = plan.observeRange(weekStart.value, weekStart.value.plusDays(6)).first().size
@@ -332,6 +345,28 @@ class MealPlanViewModel @Inject constructor(
     }
 
     private val shopLock = Mutex()
+
+    private fun restoreDate(key: String): LocalDate? = try {
+        savedState.get<String>(key)?.let(LocalDate::parse)
+    } catch (e: Exception) {
+        // A stale or wrong-typed value: start from today instead. The saved text is never reported.
+        crashReporter.recordNonFatal(CrashTags.STATE_RESTORE, e)
+        null
+    }
+
+    private fun restoreText(key: String): String = try {
+        savedState.get<String>(key).orEmpty()
+    } catch (e: Exception) {
+        crashReporter.recordNonFatal(CrashTags.STATE_RESTORE, e)
+        ""
+    }
+
+    internal companion object {
+        const val KEY_WEEK = "meal_plan_week"
+        const val KEY_PICKER_DATE = "meal_plan_picker_date"
+        const val KEY_PICKER_QUERY = "meal_plan_picker_query"
+        const val MAX_QUERY = 200
+    }
 
     private fun requirePro(): Boolean {
         if (billing.isPro.value) return true

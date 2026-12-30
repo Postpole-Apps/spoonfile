@@ -85,7 +85,7 @@ sealed interface ImportEvent {
 
 @HiltViewModel
 class ImportLinkViewModel @Inject constructor(
-    savedStateHandle: SavedStateHandle,
+    private val savedStateHandle: SavedStateHandle,
     private val repository: RecipeRepository,
     private val categoryDao: CategoryDao,
     private val billing: BillingRepository,
@@ -97,10 +97,12 @@ class ImportLinkViewModel @Inject constructor(
     private val _state = MutableStateFlow<ImportState>(ImportState.Input())
     val state: StateFlow<ImportState> = _state
 
-    private val _input = MutableStateFlow("")
+    // Only the two text boxes survive process death (capped). A fetched page, the preview and the photo do not:
+    // after a restore the user is back at the link box with their text, never on a screen with missing data.
+    private val _input = MutableStateFlow(restoreText(KEY_INPUT))
     val input: StateFlow<String> = _input
 
-    private val _pasted = MutableStateFlow("")
+    private val _pasted = MutableStateFlow(restoreText(KEY_PASTED))
     val pastedText: StateFlow<String> = _pasted
 
     private val _form = MutableStateFlow(RecipeEditForm(loaded = true))
@@ -127,11 +129,26 @@ class ImportLinkViewModel @Inject constructor(
 
     init {
         // A shared link arrives as a route argument; start straight away since sharing is the user's own action.
-        val shared = savedStateHandle.get<String>("url").orEmpty()
-        if (shared.isNotEmpty()) {
-            _input.value = shared
+        // After a restore the saved box text wins and nothing is fetched again until the user asks.
+        val shared = try {
+            savedStateHandle.get<String>("url").orEmpty()
+        } catch (e: Exception) {
+            crashReporter.recordNonFatal(CrashTags.STATE_RESTORE, e)
+            ""
+        }
+        if (shared.isNotEmpty() && !savedStateHandle.contains(KEY_INPUT)) {
+            _input.value = shared.take(MAX_TEXT)
             submit()
         }
+        viewModelScope.launch { _input.collect { savedStateHandle[KEY_INPUT] = it.take(MAX_TEXT) } }
+        viewModelScope.launch { _pasted.collect { savedStateHandle[KEY_PASTED] = it.take(MAX_TEXT) } }
+    }
+
+    private fun restoreText(key: String): String = try {
+        savedStateHandle.get<String>(key).orEmpty().take(MAX_TEXT)
+    } catch (e: Exception) {
+        crashReporter.recordNonFatal(CrashTags.STATE_RESTORE, e)
+        ""
     }
 
     suspend fun loadPhoto(name: String, maxEdge: Int): ImageBitmap? = repository.loadPhoto(name, maxEdge)?.asImageBitmap()
@@ -395,6 +412,11 @@ class ImportLinkViewModel @Inject constructor(
         const val RESULT_TIMEOUT = "timeout"
         const val RESULT_TOO_BIG = "too_big"
         const val PREVIEW_EDGE = 1000
+        const val KEY_INPUT = "import_link_input"
+        const val KEY_PASTED = "import_link_pasted"
+
+        /** Saved text is capped so the saved state stays small whatever was pasted (the box itself is unlimited). */
+        const val MAX_TEXT = 20_000
 
         fun hostOf(url: String?): String? = try {
             url?.let { java.net.URI(it).host?.removePrefix("www.") }
