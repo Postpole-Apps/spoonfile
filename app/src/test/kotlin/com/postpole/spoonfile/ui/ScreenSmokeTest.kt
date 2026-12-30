@@ -245,7 +245,7 @@ class ScreenSmokeTest(private val screen: SmokeScreen, private val fixture: Smok
                 expectText(if (r == null) str(R.string.empty_title) else r.title)
             }
             SmokeScreen.DETAIL -> {
-                launch { RecipeDetailScreen({}, {}, {}, {}, {}, {}) }
+                launch { RecipeDetailScreen({}, {}, {}, {}, {}, {}, {}) }
                 expectText(if (r == null) str(R.string.detail_not_found) else r.title)
             }
             SmokeScreen.EDIT -> {

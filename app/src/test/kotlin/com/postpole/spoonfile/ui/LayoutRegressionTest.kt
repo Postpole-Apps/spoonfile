@@ -404,6 +404,18 @@ class LayoutRegressionTest {
         assertFalse("'$cta' must not be ellipsized", (0 until layout.lineCount).any { layout.isLineEllipsized(it) })
     }
 
+    @Config(sdk = [34], qualifiers = "w360dp-h800dp-xhdpi")
+    @Test fun mealPlanDemoSheet_pitchAndCtaReachableAtFontScale2() {
+        withFontScale(2.0f) {
+            com.postpole.spoonfile.ui.recipe.MealPlanDemoSheet(title = "Lemon soup", onSeePro = {}, onDismiss = {})
+        }
+        val pitch = context.getString(R.string.detail_meal_plan_demo_pitch)
+        rule.onNodeWithText(pitch).assertIsDisplayed()
+        val cta = context.getString(R.string.pro_prompt_see_pro)
+        // The sheet is its own window, so onRoot() is ambiguous; assertIsDisplayed checks the node is on screen.
+        rule.onNodeWithText(cta).assertIsDisplayed()
+    }
+
     @Test fun addSheetCopy_isTheSameSentenceInAllFourLocales() {
         val expected = mapOf(
             "en" to "Your data is stored on your device",

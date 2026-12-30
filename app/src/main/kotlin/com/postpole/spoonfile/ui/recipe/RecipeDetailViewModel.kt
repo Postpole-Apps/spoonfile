@@ -69,6 +69,12 @@ sealed interface RecipeDetailEvent {
     /** Adding to the meal plan is a Pro feature and the user is not Pro. */
     data object OpenPro : RecipeDetailEvent
 
+    /** A Pro user tapped "Add to meal plan": show the day picker. */
+    data object PickMealPlanDay : RecipeDetailEvent
+
+    /** A free user tapped "Add to meal plan": show the example-week demo sheet (nothing is written). */
+    data object ShowMealPlanDemo : RecipeDetailEvent
+
     /** The recipe was planned on [date]. */
     data class AddedToMealPlan(val date: LocalDate) : RecipeDetailEvent
 
@@ -152,6 +158,21 @@ class RecipeDetailViewModel @Inject constructor(
     fun weekDays(): List<LocalDate> {
         val start = weekStartOf(today(), firstDayOfWeek)
         return List(7) { start.plusDays(it.toLong()) }
+    }
+
+    /**
+     * The "Add to meal plan" tap. Waits for the entitlement to be known; Pro users get the day picker, free users the
+     * demo sheet. Writes nothing and logs nothing.
+     */
+    fun requestAddToMealPlan() {
+        viewModelScope.launch {
+            if (billing.isProOrUnknown.filterNotNull().first()) {
+                _events.send(RecipeDetailEvent.PickMealPlanDay)
+            } else {
+                proPrompts.recordHardGate()
+                _events.send(RecipeDetailEvent.ShowMealPlanDemo)
+            }
+        }
     }
 
     /**
@@ -273,5 +294,8 @@ class RecipeDetailViewModel @Inject constructor(
     companion object {
         const val MIN_RATING = 0
         const val MAX_RATING = 5
+
+        /** `trigger` of the Pro screen view opened from the demo sheet (the existing `pro_screen_view` event). */
+        const val DEMO_PRO_TRIGGER = "detail_meal_plan"
     }
 }

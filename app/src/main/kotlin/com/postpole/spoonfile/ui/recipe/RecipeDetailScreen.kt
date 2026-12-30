@@ -46,6 +46,10 @@ import androidx.compose.material3.HorizontalFloatingToolbar
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Button
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.rememberModalBottomSheetState
+import com.postpole.spoonfile.ui.mealplan.exampleWeekItems
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -125,6 +129,7 @@ fun RecipeDetailScreen(
     onOpenShopping: () -> Unit,
     onOpenMealPlan: () -> Unit,
     onOpenPro: () -> Unit,
+    onOpenProFromMealPlanDemo: () -> Unit,
     viewModel: RecipeDetailViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -141,6 +146,7 @@ fun RecipeDetailScreen(
     val shareImage = rememberShareImageLauncher()
     val viewList = stringResource(R.string.shopping_view_list)
     var showPickDay by rememberSaveable { mutableStateOf(false) }
+    var showMealPlanDemo by rememberSaveable { mutableStateOf(false) }
     val currentOnOpenPro by rememberUpdatedState(onOpenPro)
     val currentOnEdit by rememberUpdatedState(onEdit)
     val currentOnOpenMealPlan by rememberUpdatedState(onOpenMealPlan)
@@ -148,6 +154,8 @@ fun RecipeDetailScreen(
         viewModel.events.collectLatest { event ->
             when (event) {
                 RecipeDetailEvent.OpenPro -> currentOnOpenPro()
+                RecipeDetailEvent.PickMealPlanDay -> showPickDay = true
+                RecipeDetailEvent.ShowMealPlanDemo -> showMealPlanDemo = true
                 RecipeDetailEvent.AlreadyInMealPlan ->
                     snackbar.showLatestSnackbar(context.getString(R.string.detail_meal_plan_already))
                 is RecipeDetailEvent.AddedToMealPlan -> {
@@ -206,7 +214,7 @@ fun RecipeDetailScreen(
                                     modifier = Modifier.semantics { contentDescription = addToPlanCd },
                                     onClick = {
                                         menu = false
-                                        showPickDay = true
+                                        viewModel.requestAddToMealPlan()
                                     },
                                 )
                                 DropdownMenuItem(
@@ -326,6 +334,16 @@ fun RecipeDetailScreen(
                 viewModel.addToMealPlan(date)
             },
             onDismiss = { showPickDay = false },
+        )
+    }
+    if (showMealPlanDemo && details != null) {
+        MealPlanDemoSheet(
+            title = details.recipe.title,
+            onSeePro = {
+                showMealPlanDemo = false
+                onOpenProFromMealPlanDemo()
+            },
+            onDismiss = { showMealPlanDemo = false },
         )
     }
     if (showAddToShopping && details != null) {
@@ -646,6 +664,37 @@ private fun AddToShoppingDialog(
 }
 
 /** The 7 days of this week; each row is at least 48 dp and the list scrolls at large font sizes. */
+/**
+ * What a free user gets from "Add to meal plan": the shared read-only example week with this recipe's [title] in one
+ * sample slot, a one-line pitch and a "See Pro" button. Nothing is written. Dismiss with Back, the scrim or a swipe.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+internal fun MealPlanDemoSheet(title: String, onSeePro: () -> Unit, onDismiss: () -> Unit) {
+    // Fully expanded so the pitch and button are always on screen, even at large font scales.
+    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
+        Column(Modifier.testTag("meal_plan_demo_sheet")) {
+            LazyColumn(
+                Modifier.weight(1f, fill = false).fillMaxWidth(),
+                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                exampleWeekItems(sampleTitle = title)
+            }
+            Text(
+                stringResource(R.string.detail_meal_plan_demo_pitch),
+                style = MaterialTheme.typography.titleMedium,
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+            )
+            Button(
+                onClick = onSeePro,
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp).heightIn(min = 48.dp)
+                    .navigationBarsPadding(),
+            ) { Text(stringResource(R.string.pro_prompt_see_pro)) }
+        }
+    }
+}
+
 @Composable
 private fun PickDayDialog(days: List<LocalDate>, today: LocalDate, onPick: (LocalDate) -> Unit, onDismiss: () -> Unit) {
     val dateFormat = remember { DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM) }
