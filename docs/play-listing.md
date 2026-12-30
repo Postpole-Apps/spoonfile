@@ -215,3 +215,10 @@ https://developers.google.com/admob/android/privacy/play-data-disclosure.
 - **This file:** it must still mention analytics, crash logs, device or other IDs, the Advertising ID and AdMob, and contain the `privacy_policy_url` from `app_config.xml`, which must be non-empty and `https`.
 
 When a guard fails, update the allow-list **and** the Data safety form and this file together.
+
+`ReleaseConfigGuardTest` (same folder) guards build and manifest settings that keep these answers true:
+
+- **Network:** no `usesCleartextTraffic="true"` and no network security config, so plain `http` stays blocked.
+- **Release build:** no `android:debuggable` or `isDebuggable = true`; `isMinifyEnabled` and `isShrinkResources` stay on; Crashlytics `mappingFileUploadEnabled` stays on.
+- **SDK levels:** `compileSdk` and `targetSdk` stay at 36 or higher.
+- **Backup:** `BackupRulesTest` pins the backup and data-extraction rules (cloud backup excludes everything; device transfer carries only the database and `images/`).
