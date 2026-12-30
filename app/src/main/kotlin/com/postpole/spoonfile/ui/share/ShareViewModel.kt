@@ -55,13 +55,13 @@ class ShareViewModel @Inject constructor(
      * Text sent with a shared recipe card: the footer line and Play link when the switch is on, else null (no text
      * at all). Reads the setting now and logs the `share` event for [ShareSource.RECIPE_IMAGE].
      */
-    suspend fun prepareImage(footerLine: String): String? {
+    suspend fun prepareImage(footerLine: String, source: ShareSource = ShareSource.RECIPE_IMAGE): String? {
         val on = settings.shareFooter.first()
         analytics.logEvent(
             AnalyticsEvents.SHARE,
-            mapOf(AnalyticsParams.CONTENT_TYPE to ShareSource.RECIPE_IMAGE.id, AnalyticsParams.FOOTER to onOff(on)),
+            mapOf(AnalyticsParams.CONTENT_TYPE to source.id, AnalyticsParams.FOOTER to onOff(on)),
         )
-        return if (on) footerLine + "\n" + ShareFooter.link(BuildConfig.APPLICATION_ID, ShareSource.RECIPE_IMAGE) else null
+        return if (on) footerLine + "\n" + ShareFooter.link(BuildConfig.APPLICATION_ID, source) else null
     }
 
     /** The "Tell a friend" row was tapped. Logs `share_app` with no params. */
