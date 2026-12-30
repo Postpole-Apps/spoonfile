@@ -68,7 +68,12 @@ class ScanViewModel @Inject constructor(
     private val _events = Channel<ScanEvent>(Channel.BUFFERED)
     val events: Flow<ScanEvent> = _events.receiveAsFlow()
 
-    private var nextId = handle.get<Long>(KEY_NEXT_ID) ?: _state.value.lines.maxOfOrNull { it.id + 1 } ?: 0L
+    private var nextId = (try {
+        handle.get<Long>(KEY_NEXT_ID)
+    } catch (e: Exception) {
+        crashReporter.recordNonFatal(CrashTags.STATE_RESTORE, e)
+        null
+    }) ?: _state.value.lines.maxOfOrNull { it.id + 1 } ?: 0L
 
     init {
         // Keep what survives process death up to date: pages, lines and roles, and the "use page photo" flag.
@@ -132,6 +137,11 @@ class ScanViewModel @Inject constructor(
     }
 
     private fun save(s: ScanUiState) {
+        // Too much text for the saved-state bundle: keep nothing, so a restore starts the scan over.
+        if (s.lines.sumOf { it.text.length } > MAX_SAVED_CHARS) {
+            listOf(KEY_PAGES, KEY_IDS, KEY_TEXTS, KEY_ROLES).forEach { handle.remove<Any>(it) }
+            return
+        }
         handle[KEY_PAGES] = ArrayList(s.pages.map { it.toString() })
         handle[KEY_IDS] = s.lines.map { it.id }.toLongArray()
         handle[KEY_TEXTS] = ArrayList(s.lines.map { it.text })
@@ -140,7 +150,15 @@ class ScanViewModel @Inject constructor(
         handle[KEY_NEXT_ID] = nextId
     }
 
-    private fun restore(): ScanUiState {
+    private fun restore(): ScanUiState = try {
+        restoreOrThrow()
+    } catch (e: Exception) {
+        // Stale or malformed saved data: start the scan over rather than crash.
+        crashReporter.recordNonFatal(CrashTags.STATE_RESTORE, e)
+        ScanUiState()
+    }
+
+    private fun restoreOrThrow(): ScanUiState {
         val ids = handle.get<LongArray>(KEY_IDS) ?: return ScanUiState()
         val texts = handle.get<ArrayList<String>>(KEY_TEXTS).orEmpty()
         val roles = handle.get<ArrayList<String>>(KEY_ROLES).orEmpty()
@@ -231,6 +249,8 @@ class ScanViewModel @Inject constructor(
 
     companion object {
         const val MAX_PAGES = 4
+        /** Total line text kept in saved state (about 200 KB as UTF-16), far below the 1 MB bundle limit. */
+        internal const val MAX_SAVED_CHARS = 100_000
         private const val KEY_PAGES = "scan_pages"
         private const val KEY_IDS = "scan_line_ids"
         private const val KEY_TEXTS = "scan_line_texts"
