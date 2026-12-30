@@ -141,6 +141,41 @@ class RecipeDetailMealPlanTest {
     }
 
     @Test
+    fun freeUser_requestAdd_showsDemo_writesNothing_andLogsNothing() = runTest {
+        val vm = newVm()
+        vm.requestAddToMealPlan()
+
+        assertEquals(RecipeDetailEvent.ShowMealPlanDemo, vm.nextEvent())
+        assertEquals(0, db.mealPlanDao().getAll().size)
+        assertEquals(0, analytics.events.size)
+    }
+
+    @Test
+    fun proUser_requestAdd_picksDay_notDemo() = runTest {
+        makePro()
+        val vm = newVm()
+        vm.requestAddToMealPlan()
+
+        assertEquals(RecipeDetailEvent.PickMealPlanDay, vm.nextEvent())
+        assertEquals(0, db.mealPlanDao().getAll().size)
+    }
+
+    @Test
+    fun demoProEntry_usesNewTrigger_andCarriesNoTitle() = runTest {
+        assertEquals("detail_meal_plan", RecipeDetailViewModel.DEMO_PRO_TRIGGER)
+        val main = com.postpole.spoonfile.ui.MainViewModel(
+            com.postpole.spoonfile.data.SettingsRepository(dataStore),
+            analytics,
+        )
+        main.onScreen(com.postpole.spoonfile.ui.Routes.PRO, RecipeDetailViewModel.DEMO_PRO_TRIGGER)
+
+        val (name, params) = analytics.events.single()
+        assertEquals(AnalyticsEvents.PRO_SCREEN_VIEW, name)
+        assertEquals(mapOf<String, Any>("trigger" to "detail_meal_plan"), params)
+        assertEquals(0, db.mealPlanDao().getAll().size)
+    }
+
+    @Test
     fun revokedPro_isTreatedAsFree() = runTest {
         makePro()
         dataStore.edit { it[booleanPreferencesKey("is_pro")] = false }

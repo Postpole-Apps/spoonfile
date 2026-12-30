@@ -536,6 +536,7 @@
     <string name="detail_meal_plan_added">Ajouté à %1$s</string>
     <string name="detail_meal_plan_already">Cette recette est déjà prévue ce jour-là</string>
     <string name="detail_meal_plan_view">Voir le planning</string>
+    <string name="detail_meal_plan_demo_pitch">Planifiez votre semaine avec Pro</string>
     <!-- NEEDS NATIVE REVIEW -->
     <string name="share_footer_line">Partagé depuis Spoonfile</string>
     <string name="share_no_app">Aucune application disponible pour partager</string>

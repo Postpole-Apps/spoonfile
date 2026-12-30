@@ -24,6 +24,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -330,51 +331,71 @@ private val previewMeals = listOf(
     R.string.meal_plan_preview_meal_7,
 )
 
+/** Index (0 = Monday) of the example day that shows [exampleWeekItems]' `sampleTitle`. */
+private const val SAMPLE_DAY_INDEX = 2
+
+/**
+ * The read-only example week as list items, shared by [MealPlanPreview] and the recipe detail demo sheet. Static
+ * localized text only. When [sampleTitle] is given it replaces one sample day's meal; nothing is stored.
+ */
+internal fun LazyListScope.exampleWeekItems(sampleTitle: String? = null) {
+    val locale = java.util.Locale.getDefault()
+    item {
+        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text(
+                stringResource(R.string.meal_plan_preview_label),
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.primary,
+            )
+            Text(stringResource(R.string.meal_plan_preview_intro), style = MaterialTheme.typography.bodyLarge)
+        }
+    }
+    items(7) { i ->
+        Surface(
+            shape = MaterialTheme.shapes.large,
+            color = MaterialTheme.colorScheme.surfaceContainer,
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(
+                    java.time.DayOfWeek.of(i + 1).getDisplayName(java.time.format.TextStyle.FULL, locale),
+                    style = MaterialTheme.typography.titleMedium,
+                )
+                if (i == SAMPLE_DAY_INDEX && sampleTitle != null) {
+                    Text(
+                        truncateTitle(sampleTitle),
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.testTag("example_week_sample"),
+                    )
+                } else {
+                    Text(stringResource(previewMeals[i]), style = MaterialTheme.typography.bodyLarge)
+                }
+            }
+        }
+    }
+    item {
+        Text(
+            stringResource(R.string.meal_plan_preview_never_locked),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+}
+
 /**
  * What a free user sees: a read-only example week built from static localized text (not their recipes, nothing
  * stored). No row is clickable; the only action is [onUnlock]. [price] is the Play price string, or null.
  */
 @Composable
 internal fun MealPlanPreview(price: String?, onUnlock: () -> Unit, modifier: Modifier = Modifier) {
-    val locale = java.util.Locale.getDefault()
     Column(modifier.fillMaxSize().testTag("meal_plan_preview")) {
         LazyColumn(
             Modifier.weight(1f).fillMaxWidth(),
             contentPadding = PaddingValues(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            item {
-                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text(
-                        stringResource(R.string.meal_plan_preview_label),
-                        style = MaterialTheme.typography.labelLarge,
-                        color = MaterialTheme.colorScheme.primary,
-                    )
-                    Text(stringResource(R.string.meal_plan_preview_intro), style = MaterialTheme.typography.bodyLarge)
-                }
-            }
-            items(7) { i ->
-                Surface(
-                    shape = MaterialTheme.shapes.large,
-                    color = MaterialTheme.colorScheme.surfaceContainer,
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
-                    Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Text(
-                            java.time.DayOfWeek.of(i + 1).getDisplayName(java.time.format.TextStyle.FULL, locale),
-                            style = MaterialTheme.typography.titleMedium,
-                        )
-                        Text(stringResource(previewMeals[i]), style = MaterialTheme.typography.bodyLarge)
-                    }
-                }
-            }
-            item {
-                Text(
-                    stringResource(R.string.meal_plan_preview_never_locked),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
+            exampleWeekItems()
         }
         Button(
             onClick = onUnlock,

@@ -26,6 +26,7 @@ import com.postpole.spoonfile.ui.mealplan.MealPlanScreen
 import com.postpole.spoonfile.ui.pro.ProScreen
 import com.postpole.spoonfile.ui.recipe.CookModeScreen
 import com.postpole.spoonfile.ui.recipe.RecipeDetailScreen
+import com.postpole.spoonfile.ui.recipe.RecipeDetailViewModel
 import com.postpole.spoonfile.ui.recipe.RecipeEditScreen
 import com.postpole.spoonfile.ui.recipes.RecipeListScreen
 import com.postpole.spoonfile.ui.shopping.ShoppingListScreen
@@ -167,6 +168,9 @@ fun AppNavHost(
                 onOpenShopping = { navController.navigate(Routes.SHOPPING) },
                 onOpenMealPlan = { navController.navigate(Routes.MEAL_PLAN) },
                 onOpenPro = { openPro() },
+                onOpenProFromMealPlanDemo = {
+                    navController.navigate(Routes.pro(RecipeDetailViewModel.DEMO_PRO_TRIGGER))
+                },
             )
         }
         composable(Routes.COOK, arguments = idArg) {
