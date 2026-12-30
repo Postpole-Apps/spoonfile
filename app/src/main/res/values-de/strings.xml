@@ -284,7 +284,9 @@
     <string name="detail_duplicate_failed">Das Rezept konnte nicht dupliziert werden. Bitte versuche es noch einmal.</string>
     <string name="detail_delete">Rezept löschen</string>
     <string name="detail_delete_title">Dieses Rezept löschen?</string>
-    <string name="detail_delete_message">Das Rezept und sein Foto werden von deinem Gerät entfernt. Das lässt sich nicht rückgängig machen.</string>
+    <string name="detail_delete_message">Das Rezept und sein Foto werden von deinem Gerät entfernt.</string>
+    <string name="recipe_deleted">Rezept gelöscht</string>
+    <string name="recipe_deleted_undo">Rückgängig</string>
     <string name="detail_not_found">Dieses Rezept gibt es nicht mehr.</string>
     <string name="detail_source">Quelle: %1$s</string>
     <string name="detail_time_total">Gesamt</string>

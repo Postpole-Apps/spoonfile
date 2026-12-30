@@ -6,8 +6,14 @@ import com.postpole.spoonfile.analytics.NoOpCrashReporter
 import com.postpole.spoonfile.di.IoDispatcher
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.getAndUpdate
 import kotlinx.coroutines.withContext
 import java.util.UUID
 import javax.inject.Inject
@@ -29,7 +35,10 @@ class RecipeRepository @Inject constructor(
         categoryId: Long? = null,
         favoritesOnly: Boolean = false,
         sort: RecipeSort = RecipeSort.RECENT,
-    ): Flow<List<RecipeEntity>> = dao.observeList(escapeLike(query.trim()), categoryId, favoritesOnly, sort)
+    ): Flow<List<RecipeEntity>> =
+        combine(dao.observeList(escapeLike(query.trim()), categoryId, favoritesOnly, sort), pending) { list, hidden ->
+            if (hidden == null) list else list.filterNot { it.id == hidden }
+        }
 
     fun observeDetails(id: Long): Flow<RecipeWithDetails?> = dao.observeDetails(id)
 
@@ -111,6 +120,40 @@ class RecipeRepository @Inject constructor(
         val image = dao.getById(id)?.imageFile
         dao.delete(id)
         image?.let { deleteImage(it) }
+    }
+
+    private val pending = MutableStateFlow<Long?>(null)
+
+    /** The recipe whose delete is waiting for Undo: hidden from [observeList], but row and photo still exist. */
+    val pendingDelete: StateFlow<Long?> = pending
+
+    /**
+     * Starts a delete that can still be undone: only hides recipe [id] from the list. Nothing is removed until
+     * [commitDelete]. A delete already waiting for another recipe is committed now (one Undo at a time).
+     */
+    suspend fun scheduleDelete(id: Long) {
+        val previous = pending.getAndUpdate { id }
+        if (previous != null && previous != id) commitSafely(previous)
+    }
+
+    /** Cancels the waiting delete of [id]. Nothing was removed, so nothing is re-inserted. */
+    fun undoDelete(id: Long): Boolean = pending.compareAndSet(id, null)
+
+    /** Removes row and photo of [id] if its delete is still waiting; a no-op after Undo or an earlier commit. */
+    suspend fun commitDelete(id: Long) {
+        if (pending.compareAndSet(id, null)) commitSafely(id)
+    }
+
+    /** Never throws: a failure is reported with a fixed tag, and the recipe then simply still exists. */
+    private suspend fun commitSafely(id: Long) {
+        try {
+            // Not cancellable: a cancel between the row and the photo would leave a half-deleted recipe.
+            withContext(NonCancellable) { delete(id) }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            crashReporter.recordNonFatal(CrashTags.RECIPE_DELETE, e)
+        }
     }
 
     /**

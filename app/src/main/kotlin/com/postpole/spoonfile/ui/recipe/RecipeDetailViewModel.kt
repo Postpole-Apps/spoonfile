@@ -272,9 +272,19 @@ class RecipeDetailViewModel @Inject constructor(
     /** Rating is always kept within 0..5. */
     fun setRating(rating: Int) = update { it.copy(rating = rating.coerceIn(MIN_RATING, MAX_RATING)) }
 
+    /**
+     * Confirmed delete: hides the recipe, then calls [onDone] to leave this screen. Row and photo are removed later,
+     * when the list's Undo snackbar times out or is dismissed (see [RecipeRepository.commitDelete]).
+     */
     fun delete(onDone: () -> Unit) {
         viewModelScope.launch {
-            repository.delete(recipeId)
+            try {
+                repository.scheduleDelete(recipeId)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                analytics.recordNonFatal(e)
+            }
             onDone()
         }
     }

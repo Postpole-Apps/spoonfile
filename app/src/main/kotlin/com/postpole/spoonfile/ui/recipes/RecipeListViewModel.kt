@@ -280,6 +280,19 @@ class RecipeListViewModel @Inject constructor(
 
     suspend fun loadPhoto(name: String, maxEdge: Int): ImageBitmap? = repository.loadPhoto(name, maxEdge)?.asImageBitmap()
 
+    /** The recipe whose delete is waiting for Undo (hidden from the list; still stored and still counted). */
+    val pendingDelete: StateFlow<Long?> = repository.pendingDelete
+
+    /** Undo was tapped: the delete is cancelled and the recipe is back untouched. */
+    fun undoDelete(id: Long) {
+        repository.undoDelete(id)
+    }
+
+    /** The Undo window ended (timeout, dismissal or leaving the list): removes row and photo for good. */
+    fun commitDelete(id: Long) {
+        viewModelScope.launch { repository.commitDelete(id) }
+    }
+
     fun setQuery(query: String) = filters.update { it.copy(query = query) }
 
     fun toggleFavoritesOnly() = filters.update { it.copy(favoritesOnly = !it.favoritesOnly) }

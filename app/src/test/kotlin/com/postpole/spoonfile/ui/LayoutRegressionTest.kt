@@ -207,6 +207,20 @@ class LayoutRegressionTest {
     }
 
     @Config(sdk = [34], qualifiers = "w360dp-h800dp-xhdpi")
+    @Test fun recipeDeletedSnackbar_messageAndUndoReachableAtFontScale2() {
+        withFontScale(2.0f) {
+            Box(Modifier.size(width = 360.dp, height = 600.dp)) {
+                val host = androidx.compose.runtime.remember { androidx.compose.material3.SnackbarHostState() }
+                com.postpole.spoonfile.ui.recipes.RecipeDeletedSnackbarEffect(1L, host, {}, {})
+                androidx.compose.material3.SnackbarHost(host, Modifier.align(Alignment.BottomCenter))
+            }
+        }
+        rule.onNodeWithText(context.getString(R.string.recipe_deleted)).assertIsDisplayed()
+        val undo = rule.onNodeWithText(context.getString(R.string.recipe_deleted_undo)).assertIsDisplayed().fetchSemanticsNode()
+        assertInsideScreen(undo, "Undo")
+    }
+
+    @Config(sdk = [34], qualifiers = "w360dp-h800dp-xhdpi")
     @Test fun surpriseMe_actionShowsInFullAtFontScale2() {
         withFontScale(2.0f) {
             Box(Modifier.size(width = 360.dp, height = 600.dp)) { SurpriseMeRow(5, null, {}, {}) }

@@ -23,10 +23,12 @@ object CrashTags {
     const val SHARE_IMAGE = "share_image"
     /** Saved UI state (after process death) that was missing, stale or of the wrong type. */
     const val STATE_RESTORE = "state_restore"
+    /** Removing a recipe (row or photo) failed after its Undo window. */
+    const val RECIPE_DELETE = "recipe_delete"
 
     val ALL: Set<String> = setOf(
         IMPORT_LINK, SCAN, IMPORT_PAPRIKA, BACKUP_EXPORT, RESTORE, SHARE_LAUNCH, IMAGE_LOAD, IMAGE_SAVE, SHARE_IMAGE,
-        STATE_RESTORE,
+        STATE_RESTORE, RECIPE_DELETE,
     )
 }
 

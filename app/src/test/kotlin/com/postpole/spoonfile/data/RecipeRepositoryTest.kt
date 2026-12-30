@@ -164,6 +164,96 @@ class RecipeRepositoryTest {
         assertEquals(0, db.recipeDao().countNow())
     }
 
+    private suspend fun seedWithPhoto(uid: String): Pair<Long, File> {
+        val photo = File(imageDir, "$uid.jpg").also { it.writeText("x") }
+        val id = repo.upsertWithChildren(
+            RecipeEntity(uid = uid, title = uid, imageFile = photo.name, createdAt = 1, updatedAt = 1),
+            listOf(IngredientEntity(position = 0, text = "egg")),
+            listOf(StepEntity(position = 0, text = "stir")),
+            emptyList(),
+        )
+        return id to photo
+    }
+
+    @Test
+    fun scheduledDelete_hidesFromList_butKeepsRowAndPhotoUntilCommit() = runBlocking {
+        val (id, photo) = seedWithPhoto("a")
+
+        repo.scheduleDelete(id)
+
+        assertEquals(id, repo.pendingDelete.value)
+        assertTrue(repo.observeList().first().isEmpty())
+        assertTrue(photo.exists())
+        assertEquals(1, db.recipeDao().countNow())
+
+        repo.commitDelete(id)
+
+        assertFalse(photo.exists())
+        assertEquals(0, db.recipeDao().countNow())
+        assertNull(repo.pendingDelete.value)
+    }
+
+    @Test
+    fun undo_leavesRecipeStepsIngredientsAndPhotoUntouched() = runBlocking {
+        val (id, photo) = seedWithPhoto("a")
+        val before = repo.observeDetails(id).first()
+
+        repo.scheduleDelete(id)
+        assertTrue(repo.undoDelete(id))
+        repo.commitDelete(id) // a late commit after Undo must do nothing
+
+        assertEquals(before, repo.observeDetails(id).first())
+        assertEquals(1, repo.observeList().first().size)
+        assertTrue(photo.exists())
+    }
+
+    @Test
+    fun secondScheduledDelete_commitsTheFirst() = runBlocking {
+        val (first, firstPhoto) = seedWithPhoto("a")
+        val (second, secondPhoto) = seedWithPhoto("b")
+
+        repo.scheduleDelete(first)
+        repo.scheduleDelete(second)
+
+        assertFalse(firstPhoto.exists())
+        assertNull(repo.observeDetails(first).first())
+        assertTrue(secondPhoto.exists())
+        assertEquals(second, repo.pendingDelete.value)
+        assertEquals(1, db.recipeDao().countNow())
+    }
+
+    @Test
+    fun meter_countsDeletedRecipeOnlyAfterCommit() = runBlocking {
+        fill(75)
+        val id = db.recipeDao().observeList("", null, false, RecipeSort.RECENT).first().first().id
+
+        repo.scheduleDelete(id)
+        assertFalse(repo.canAdd(isPro = false))
+
+        repo.undoDelete(id)
+        assertFalse(repo.canAdd(isPro = false))
+
+        repo.scheduleDelete(id)
+        repo.commitDelete(id)
+        assertTrue(repo.canAdd(isPro = false))
+    }
+
+    @Test
+    fun failedCommit_reportsFixedTag_andDoesNotThrow() = runBlocking {
+        val failing = RecipeRepository(
+            db.recipeDao(),
+            object : ImageStore(imageDir) {
+                override fun delete(name: String): Boolean = throw java.io.IOException("/data/Grandma Secret Pie.jpg")
+            },
+            crashReporter = crash,
+        )
+        val (id, _) = seedWithPhoto("a")
+        failing.scheduleDelete(id)
+        failing.commitDelete(id)
+        assertEquals(listOf(com.postpole.spoonfile.analytics.CrashTags.RECIPE_DELETE), crash.tags)
+        assertNull(failing.pendingDelete.value)
+    }
+
     @Test
     fun replacingPhoto_removesOldFile() = runBlocking {
         val old = File(imageDir, "old.jpg").also { it.writeText("x") }
