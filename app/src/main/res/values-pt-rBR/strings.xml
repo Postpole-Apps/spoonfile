@@ -263,6 +263,8 @@
     <string name="file_summary_title">Importação concluída</string>
     <string name="file_summary_imported">Importadas: %d</string>
     <string name="file_summary_skipped">Ignoradas: %d</string>
+    <string name="file_summary_limit">%1$d de %2$d receitas importadas</string>
+    <string name="file_see_pro">Ver o Pro</string>
     <plurals name="file_summary_duplicates">
         <item quantity="one">%d duplicada ignorada</item>
         <item quantity="many">%d duplicadas ignoradas</item>

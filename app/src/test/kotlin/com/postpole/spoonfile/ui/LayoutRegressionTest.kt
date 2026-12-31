@@ -442,4 +442,17 @@ class LayoutRegressionTest {
             assertEquals(tag, text, context.createConfigurationContext(config).getString(R.string.add_privacy))
         }
     }
+
+    @Test fun importLimitResult_countLineAndSeeProButtonAreReadable_at2x() {
+        withFontScale(2.0f) {
+            com.postpole.spoonfile.ui.importer.SummaryDialog(
+                com.postpole.spoonfile.ui.importer.PaprikaSummary(
+                    imported = 75, skipped = 137, duplicatesSkipped = 0, unreadable = emptyMap(), saveFailed = 0, limitSkipped = 137,
+                ),
+                onDone = {},
+            )
+        }
+        rule.onNodeWithText(context.getString(R.string.file_summary_limit, 75, 212)).assertIsDisplayed()
+        rule.onNodeWithText(context.getString(R.string.file_see_pro)).assertIsDisplayed()
+    }
 }

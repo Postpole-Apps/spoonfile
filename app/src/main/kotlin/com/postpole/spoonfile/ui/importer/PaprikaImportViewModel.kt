@@ -67,8 +67,25 @@ data class PaprikaSummary(
     val unreadable: Map<PaprikaFailure, Int>,
     /** Recipes that were read but couldn't be saved. */
     val saveFailed: Int,
+    /** New recipes left out because a free user hit the free limit; always 0 for Pro. Duplicates are not counted. */
+    val limitSkipped: Int = 0,
 ) {
     val failed: Int get() = unreadable.values.sum() + saveFailed
+
+    /** Recipes the file offered that were new (imported or held back by the limit): the "of N" in "Imported 75 of N". */
+    val limitTotal: Int get() = imported + limitSkipped
+}
+
+/**
+ * New recipes a free user could not import because of the free limit: the file had more new recipes than free
+ * slots, so the ones not ticked are the ones that did not fit. 0 for Pro and when everything fit.
+ */
+internal fun limitSkippedCount(items: List<PaprikaItem>, ticked: Set<Int>, isPro: Boolean, remaining: Int): Int {
+    if (isPro) return 0
+    val newItems = items.count { !it.duplicate }
+    // Free slots left over means the user unticked by choice; the limit was not what stopped them.
+    if (newItems <= remaining || ticked.size < remaining) return 0
+    return items.count { !it.duplicate && it.index !in ticked }
 }
 
 sealed interface PaprikaState {
@@ -243,6 +260,7 @@ class PaprikaImportViewModel @Inject constructor(
                 duplicatesSkipped = duplicatesSkipped,
                 unreadable = saved.unreadable,
                 saveFailed = saved.failed,
+                limitSkipped = limitSkippedCount(preview.items, ticked, preview.isPro, preview.remaining),
             )
             logResult(if (saved.imported > 0) RESULT_OK else RESULT_NONE)
             // A whole-file import is one engaged event, however many recipes it brought in.
@@ -346,17 +364,20 @@ class PaprikaImportViewModel @Inject constructor(
         )
     }
 
-    private companion object {
-        const val SOURCE_FILE = "recipe_file"
-        const val RESULT_OK = "ok"
-        const val RESULT_NONE = "none"
-        const val RESULT_EMPTY = "empty"
-        const val RESULT_NOT_ZIP = "not_zip"
-        const val RESULT_UNREADABLE = "unreadable"
-        const val MAX_THUMBNAILS = 2_000
-        const val THUMB_EDGE = 192
+    companion object {
+        /** `pro_screen_view` TRIGGER when "See Pro" is tapped on an import result that stopped at the free limit. */
+        const val IMPORT_LIMIT_TRIGGER = "import_limit"
 
-        fun makeThumbnail(bytes: ByteArray): ByteArray? {
+        private const val SOURCE_FILE = "recipe_file"
+        private const val RESULT_OK = "ok"
+        private const val RESULT_NONE = "none"
+        private const val RESULT_EMPTY = "empty"
+        private const val RESULT_NOT_ZIP = "not_zip"
+        private const val RESULT_UNREADABLE = "unreadable"
+        private const val MAX_THUMBNAILS = 2_000
+        private const val THUMB_EDGE = 192
+
+        private fun makeThumbnail(bytes: ByteArray): ByteArray? {
             val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
             BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
             if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return null

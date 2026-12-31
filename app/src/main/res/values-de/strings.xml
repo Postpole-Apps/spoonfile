@@ -259,6 +259,8 @@
     <string name="file_summary_title">Import abgeschlossen</string>
     <string name="file_summary_imported">Importiert: %d</string>
     <string name="file_summary_skipped">Übersprungen: %d</string>
+    <string name="file_summary_limit">%1$d von %2$d Rezepten importiert</string>
+    <string name="file_see_pro">Pro ansehen</string>
     <plurals name="file_summary_duplicates">
         <item quantity="one">%d Duplikat übersprungen</item>
         <item quantity="other">%d Duplikate übersprungen</item>

@@ -265,6 +265,8 @@
     <string name="file_summary_title">Importazione terminata</string>
     <string name="file_summary_imported">Importate: %d</string>
     <string name="file_summary_skipped">Saltate: %d</string>
+    <string name="file_summary_limit">Importate %1$d ricette su %2$d</string>
+    <string name="file_see_pro">Scopri Pro</string>
     <plurals name="file_summary_duplicates">
         <item quantity="one">%d duplicato saltato</item>
         <item quantity="many">%d duplicati saltati</item>
