@@ -85,16 +85,38 @@ class RecipeBackupZipTest {
         assertReason(BackupRejection.NOT_BACKUP) { read(zipOf("other.txt" to ByteArray(1))) }
     }
 
-    @Test fun read_zipSlipNames_areIgnoredButCounted() {
-        val slip = listOf("images/../x.jpg", "../x.jpg", "images/a/b.jpg", "images/.").map { it to ByteArray(1) }
-        val c = read(zipOf("backup.json" to json(2), *slip.take(3).toTypedArray()))
-        assertTrue(c.imageNames.isEmpty())
-        assertFalse(File(tmp.root, "x.jpg").exists())
-        // 1 json + 4 ignored = 5 entries is the limit; one more is rejected.
-        read(zipOf("backup.json" to json(2), *slip.toTypedArray()))
-        assertReason(BackupRejection.TOO_LARGE) {
-            read(zipOf("backup.json" to json(2), *slip.toTypedArray(), "images/../y" to ByteArray(1)))
+    @Test fun read_traversalAndAbsoluteNames_areRejectedAndWriteNothing() {
+        for (bad in listOf("images/../x.jpg", "../x.jpg", "/abs/x.jpg", "images/..\\x.jpg", "..\\x.jpg")) {
+            assertReason(BackupRejection.INVALID_DATA) { read(zipOf("backup.json" to json(2), bad to ByteArray(1))) }
+            assertFalse(File(tmp.root, "x.jpg").exists())
+            assertFalse(File(tmp.root, "abs").exists())
         }
+    }
+
+    @Test fun read_nestedOrDotPhotoNames_areIgnoredButCounted() {
+        val odd = listOf("images/a/b.jpg", "images/.").map { it to ByteArray(1) }
+        val c = read(zipOf("backup.json" to json(2), *odd.toTypedArray()))
+        assertTrue(c.imageNames.isEmpty())
+        assertTrue(File(tmp.root, "temp").list()!!.isEmpty())
+    }
+
+    @Test fun read_zipBomb_withDefaultLimits_isRefusedWithoutWritingItAll() {
+        // 17 MB of zeros deflates to a few KB; the photo cap is 16 MB.
+        val bomb = zipOf("backup.json" to json(2), "images/bomb.jpg" to ByteArray(17 shl 20))
+        assertTrue(bomb.size < 100_000)
+        assertReason(BackupRejection.TOO_LARGE) { read(bomb, BackupLimits.DEFAULT) }
+        assertTrue(File(tmp.root, "temp/bomb.jpg").length() <= BackupLimits.DEFAULT.maxImageBytes)
+    }
+
+    @Test fun read_tooManyEntries_withDefaultLimits_isRefused() {
+        val out = ByteArrayOutputStream()
+        ZipOutputStream(out).use { z ->
+            for (i in 0..BackupLimits.DEFAULT.maxEntries) {
+                z.putNextEntry(ZipEntry("junk/$i"))
+                z.closeEntry()
+            }
+        }
+        assertReason(BackupRejection.TOO_LARGE) { read(out.toByteArray(), BackupLimits.DEFAULT) }
     }
 
     @Test fun read_defaultLimits_areTheDocumentedOnes() {
