@@ -30,6 +30,7 @@ import com.postpole.spoonfile.data.AppDatabase
 import com.postpole.spoonfile.data.CategoryDao
 import com.postpole.spoonfile.data.MealPlanDao
 import com.postpole.spoonfile.data.RecipeDao
+import com.postpole.spoonfile.data.settingsCorruptionHandler
 import com.postpole.spoonfile.data.ShoppingDao
 import dagger.Module
 import dagger.Provides
@@ -117,6 +118,10 @@ object AppModule {
 
     @Provides
     @Singleton
-    fun provideDataStore(@ApplicationContext context: Context): DataStore<Preferences> =
-        PreferenceDataStoreFactory.create { context.preferencesDataStoreFile("settings") }
+    fun provideDataStore(
+        @ApplicationContext context: Context,
+        crashReporter: CrashReporter,
+    ): DataStore<Preferences> = PreferenceDataStoreFactory.create(
+        corruptionHandler = settingsCorruptionHandler(crashReporter),
+    ) { context.preferencesDataStoreFile("settings") }
 }
