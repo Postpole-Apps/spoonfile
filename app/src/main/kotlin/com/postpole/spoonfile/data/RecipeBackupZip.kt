@@ -64,6 +64,10 @@ object RecipeBackupZip {
                     if (entry.isDirectory) continue
                     if (++entries > limits.maxEntries) throw tooLarge("The archive has too many entries")
                     val name = entry.name.replace('\\', '/')
+                    // A file made by this app never has these; refuse it before anything is replaced.
+                    if (name.startsWith("/") || '\u0000' in name || name.split('/').any { it == ".." }) {
+                        throw InvalidBackupException("Unsafe entry name in the archive")
+                    }
                     when {
                         name == JSON_ENTRY -> json = readJson(zip, limits.maxJsonBytes)
                         name.startsWith(IMAGES_PREFIX) -> {

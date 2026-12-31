@@ -358,4 +358,31 @@ class BackupRepositoryTest {
         assertArrayEquals(byteArrayOf(4, 2), File(imagesDir, "keep.jpg").readBytes())
         assertEquals(listOf("images"), imagesDir.parentFile!!.list()!!.toList())
     }
+
+    @Test
+    fun importZip_hostileArchives_areRefused_dataKept_nothingOutsideAppFolder() = runBlocking {
+        File(imagesDir, "keep.jpg").writeBytes(byteArrayOf(4, 2))
+        addRecipe("keep", "Keep", image = "keep.jpg")
+        val before = snapshot()
+        val json = backupJson().toString().toByteArray()
+        val manyEntries = ByteArrayOutputStream().also { out ->
+            ZipOutputStream(out).use { z ->
+                z.putNextEntry(ZipEntry("backup.json")); z.write(json); z.closeEntry()
+                for (i in 0..20_000) { z.putNextEntry(ZipEntry("junk/$i")); z.closeEntry() }
+            }
+        }.toByteArray()
+        val cases = listOf(
+            BackupRejection.INVALID_DATA to zipOf("backup.json" to json, "../evil.jpg" to byteArrayOf(1)),
+            BackupRejection.TOO_LARGE to zipOf("backup.json" to json, "images/bomb.jpg" to ByteArray(17 shl 20)),
+            BackupRejection.TOO_LARGE to manyEntries,
+        )
+        val outsideBefore = tmp.root.walkTopDown().toList()
+        for ((reason, bytes) in cases) {
+            val e = assertThrows(InvalidBackupException::class.java) { runBlocking { import(bytes) } }
+            assertEquals(reason, e.reason)
+            assertEquals(before, snapshot())
+            assertArrayEquals(byteArrayOf(4, 2), File(imagesDir, "keep.jpg").readBytes())
+            assertEquals(outsideBefore, tmp.root.walkTopDown().toList())
+        }
+    }
 }
