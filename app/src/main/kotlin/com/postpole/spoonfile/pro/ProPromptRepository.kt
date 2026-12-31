@@ -5,6 +5,9 @@ import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.longPreferencesKey
+import com.postpole.spoonfile.analytics.CrashReporter
+import com.postpole.spoonfile.analytics.NoOpCrashReporter
+import com.postpole.spoonfile.data.safeData
 import kotlinx.coroutines.flow.first
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -33,11 +36,13 @@ object NoOpProPromptSignals : ProPromptSignals {
 class ProPromptRepository(
     private val dataStore: DataStore<Preferences>,
     private val clock: ProPromptClock,
+    private val crashReporter: CrashReporter = NoOpCrashReporter,
 ) : ProPromptSignals {
-    @Inject constructor(dataStore: DataStore<Preferences>) : this(dataStore, SystemProPromptClock)
+    @Inject constructor(dataStore: DataStore<Preferences>, crashReporter: CrashReporter) :
+        this(dataStore, SystemProPromptClock, crashReporter)
 
     suspend fun history(): ProPromptHistory {
-        val prefs = dataStore.data.first()
+        val prefs = dataStore.safeData(crashReporter).first()
         val triggers = ProPromptTrigger.entries.map { it.id }
         return ProPromptHistory(
             lastSheetAt = prefs[LAST_SHEET_AT],

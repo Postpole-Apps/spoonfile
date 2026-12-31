@@ -1,15 +1,22 @@
 package com.postpole.spoonfile.data
 
 import androidx.datastore.core.DataStore
+import androidx.datastore.core.handlers.ReplaceFileCorruptionHandler
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
+import com.postpole.spoonfile.analytics.CrashReporter
+import com.postpole.spoonfile.analytics.CrashTags
+import com.postpole.spoonfile.analytics.NoOpCrashReporter
 import com.postpole.spoonfile.domain.CookTextSize
 import com.postpole.spoonfile.domain.UnitSystem
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.map
+import java.io.IOException
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -39,43 +46,64 @@ object BackupNudge {
     }
 }
 
+/**
+ * Resets only the settings file to defaults when it cannot be parsed. Recipes (Room) and photos are never touched.
+ * Reports once through [reporter] under a fixed tag; the exception text is never sent.
+ */
+fun settingsCorruptionHandler(reporter: CrashReporter): ReplaceFileCorruptionHandler<Preferences> =
+    ReplaceFileCorruptionHandler { e ->
+        reporter.recordNonFatal(CrashTags.SETTINGS_CORRUPT, e)
+        emptyPreferences()
+    }
+
+/** The store's data, where an [IOException] on read yields defaults (empty preferences) instead of crashing. */
+internal fun DataStore<Preferences>.safeData(reporter: CrashReporter): Flow<Preferences> =
+    data.catch { e ->
+        if (e !is IOException) throw e
+        reporter.recordNonFatal(CrashTags.SETTINGS_IO, e)
+        emit(emptyPreferences())
+    }
+
 @Singleton
 class SettingsRepository @Inject constructor(
     private val dataStore: DataStore<Preferences>,
+    crashReporter: CrashReporter = NoOpCrashReporter,
 ) {
-    val themeMode: Flow<ThemeMode> = dataStore.data.map { prefs ->
+    private val safeData: Flow<Preferences> = dataStore.safeData(crashReporter)
+
+    val themeMode: Flow<ThemeMode> = safeData.map { prefs ->
         prefs[THEME_MODE]?.let { name -> ThemeMode.entries.firstOrNull { it.name == name } } ?: ThemeMode.SYSTEM
     }
 
     /** Time of the last "Back up now" `.zip`, or null if never. */
-    val lastBackupAt: Flow<Long?> = dataStore.data.map { it[LAST_BACKUP_AT] }
+    val lastBackupAt: Flow<Long?> = safeData.map { it[LAST_BACKUP_AT] }
 
     /** Time of the last backup or recipe-file export, whichever is newer, or null if never. */
-    val lastExportAt: Flow<Long?> = dataStore.data.map { prefs ->
+    val lastExportAt: Flow<Long?> = safeData.map { prefs ->
         listOfNotNull(prefs[LAST_BACKUP_AT], prefs[LAST_RECIPE_FILE_AT]).maxOrNull()
     }
 
-    val remindBackup: Flow<Boolean> = dataStore.data.map { it[REMIND_BACKUP] ?: true }
+    val remindBackup: Flow<Boolean> = safeData.map { it[REMIND_BACKUP] ?: true }
 
     /** True (default) when shared text ends with the "Shared from Spoonfile" line and Play link. */
-    val shareFooter: Flow<Boolean> = dataStore.data.map { it[SHARE_FOOTER] ?: true }
+    val shareFooter: Flow<Boolean> = safeData.map { it[SHARE_FOOTER] ?: true }
 
-    val nudgeDismissedAt: Flow<Long?> = dataStore.data.map { it[NUDGE_DISMISSED_AT] }
+    val nudgeDismissedAt: Flow<Long?> = safeData.map { it[NUDGE_DISMISSED_AT] }
 
     /** The Recipes list sort, kept between launches. Unknown stored values read as Recent. */
-    val recipeSort: Flow<RecipeSort> = dataStore.data.map { RecipeSort.fromStored(it[RECIPE_SORT]) }
+    val recipeSort: Flow<RecipeSort> = safeData.map { RecipeSort.fromStored(it[RECIPE_SORT]) }
 
     /** True when the Recipes list is shown as a grid. */
-    val recipeGrid: Flow<Boolean> = dataStore.data.map { it[RECIPE_GRID] ?: false }
+    val recipeGrid: Flow<Boolean> = safeData.map { it[RECIPE_GRID] ?: false }
 
     /** How ingredient amounts are displayed; unknown stored values read as "As written". */
-    val unitSystem: Flow<UnitSystem> = dataStore.data.map { UnitSystem.fromStored(it[UNIT_SYSTEM]) }
+    val unitSystem: Flow<UnitSystem> = safeData.map { UnitSystem.fromStored(it[UNIT_SYSTEM]) }
 
     /** True (default) when the shopping list is grouped by store section. */
-    val shoppingGroupByAisle: Flow<Boolean> = dataStore.data.map { it[SHOPPING_GROUP_BY_AISLE] ?: true }
+    val shoppingGroupByAisle: Flow<Boolean> = safeData.map { it[SHOPPING_GROUP_BY_AISLE] ?: true }
 
     /** Cook mode text size, shared across recipes; unknown stored values read as Normal. */
-    val cookTextSize: Flow<CookTextSize> = dataStore.data.map { CookTextSize.fromStored(it[COOK_TEXT_SIZE]) }
+    val cookTextSize: Flow<CookTextSize> = safeData.map { CookTextSize.fromStored(it[COOK_TEXT_SIZE]) }
 
     suspend fun setCookTextSize(size: CookTextSize) {
         dataStore.edit { it[COOK_TEXT_SIZE] = size.name }

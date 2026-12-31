@@ -25,10 +25,14 @@ object CrashTags {
     const val STATE_RESTORE = "state_restore"
     /** Removing a recipe (row or photo) failed after its Undo window. */
     const val RECIPE_DELETE = "recipe_delete"
+    /** The settings file was unreadable (corrupt) and was reset to defaults. */
+    const val SETTINGS_CORRUPT = "settings_corrupt"
+    /** Reading or writing the settings file failed with an I/O error; defaults were used. */
+    const val SETTINGS_IO = "settings_io"
 
     val ALL: Set<String> = setOf(
         IMPORT_LINK, SCAN, IMPORT_PAPRIKA, BACKUP_EXPORT, RESTORE, SHARE_LAUNCH, IMAGE_LOAD, IMAGE_SAVE, SHARE_IMAGE,
-        STATE_RESTORE, RECIPE_DELETE,
+        STATE_RESTORE, RECIPE_DELETE, SETTINGS_CORRUPT, SETTINGS_IO,
     )
 }
 
