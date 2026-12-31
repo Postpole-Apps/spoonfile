@@ -278,7 +278,9 @@
     <string name="detail_duplicate_failed">Couldn\'t duplicate the recipe. Please try again.</string>
     <string name="detail_delete">Delete recipe</string>
     <string name="detail_delete_title">Delete this recipe?</string>
-    <string name="detail_delete_message">This removes the recipe and its photo from your device. This can\'t be undone.</string>
+    <string name="detail_delete_message">This removes the recipe and its photo from your device.</string>
+    <string name="recipe_deleted">Recipe deleted</string>
+    <string name="recipe_deleted_undo">Undo</string>
     <string name="detail_not_found">This recipe no longer exists.</string>
     <string name="detail_source">Source: %1$s</string>
     <string name="detail_time_total">Total</string>

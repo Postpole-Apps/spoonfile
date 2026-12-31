@@ -289,7 +289,9 @@
     <string name="detail_duplicate_failed">Impossible de dupliquer la recette. Veuillez réessayer.</string>
     <string name="detail_delete">Supprimer la recette</string>
     <string name="detail_delete_title">Supprimer cette recette ?</string>
-    <string name="detail_delete_message">La recette et sa photo sont supprimées de votre appareil. Cette action est irréversible.</string>
+    <string name="detail_delete_message">La recette et sa photo sont supprimées de votre appareil.</string>
+    <string name="recipe_deleted">Recette supprimée</string>
+    <string name="recipe_deleted_undo">Annuler</string>
     <string name="detail_not_found">Cette recette n\'existe plus.</string>
     <string name="detail_source">Source : %1$s</string>
     <string name="detail_time_total">Total</string>

@@ -61,6 +61,14 @@ import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.ui.platform.LocalContext
+import com.postpole.spoonfile.ui.findActivity
+import com.postpole.spoonfile.ui.showLatestSnackbar
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -120,6 +128,26 @@ internal fun sortLabelRes(sort: RecipeSort): Int = when (sort) {
 internal fun sortHeadingRes(sort: RecipeSort): Int =
     if (sort == RecipeSort.RECENT) R.string.recipes_recent else sortLabelRes(sort)
 
+/**
+ * Shows "Recipe deleted" with Undo while [pendingId] is set. Undo calls [onUndo] once; the snackbar timing out or
+ * being dismissed calls [onCommit] once. A new [pendingId] replaces the snackbar (the repository commits the old one).
+ */
+@Composable
+internal fun RecipeDeletedSnackbarEffect(
+    pendingId: Long?,
+    snackbar: SnackbarHostState,
+    onUndo: (Long) -> Unit,
+    onCommit: (Long) -> Unit,
+) {
+    val message = stringResource(R.string.recipe_deleted)
+    val undo = stringResource(R.string.recipe_deleted_undo)
+    LaunchedEffect(pendingId) {
+        val id = pendingId ?: return@LaunchedEffect
+        val result = snackbar.showLatestSnackbar(message, undo, duration = SnackbarDuration.Long)
+        if (result == SnackbarResult.ActionPerformed) onUndo(id) else onCommit(id)
+    }
+}
+
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun RecipeListScreen(
@@ -174,7 +202,23 @@ fun RecipeListScreen(
     // True only while the banner actually occupies the bottom slot (false after no-fill / ads off / Pro).
     var showBanner by remember { mutableStateOf(false) }
 
+    // A recipe deleted from its detail page: Undo until the snackbar goes away, then it is removed for good.
+    val snackbar = remember { SnackbarHostState() }
+    val pendingDelete by viewModel.pendingDelete.collectAsStateWithLifecycle()
+    val context = LocalContext.current
+    RecipeDeletedSnackbarEffect(pendingDelete, snackbar, onUndo = viewModel::undoDelete, onCommit = viewModel::commitDelete)
+    val activity = context.findActivity()
+    DisposableEffect(viewModel) {
+        onDispose {
+            // Rotation keeps the pending delete; leaving the list commits it.
+            if (activity?.isChangingConfigurations != true) {
+                viewModel.pendingDelete.value?.let { viewModel.commitDelete(it) }
+            }
+        }
+    }
+
     Scaffold(
+        snackbarHost = { SnackbarHost(snackbar) },
         // Reserved slot under the list: the banner never overlays rows, the toolbar or the FAB, and sits
         // above the navigation bar.
         bottomBar = {

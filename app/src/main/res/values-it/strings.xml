@@ -291,7 +291,9 @@
     <string name="detail_duplicate_failed">Impossibile duplicare la ricetta. Riprova.</string>
     <string name="detail_delete">Elimina ricetta</string>
     <string name="detail_delete_title">Eliminare questa ricetta?</string>
-    <string name="detail_delete_message">Questo rimuove la ricetta e la sua foto dal tuo dispositivo. L\'operazione non può essere annullata.</string>
+    <string name="detail_delete_message">Questo rimuove la ricetta e la sua foto dal tuo dispositivo.</string>
+    <string name="recipe_deleted">Ricetta eliminata</string>
+    <string name="recipe_deleted_undo">Annulla</string>
     <string name="detail_not_found">Questa ricetta non esiste più.</string>
     <string name="detail_source">Fonte: %1$s</string>
     <string name="detail_time_total">Totale</string>
