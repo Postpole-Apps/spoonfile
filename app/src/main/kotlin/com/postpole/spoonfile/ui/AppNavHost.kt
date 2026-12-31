@@ -21,6 +21,7 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.postpole.spoonfile.ui.importer.ImportLinkScreen
 import com.postpole.spoonfile.ui.importer.PaprikaImportScreen
+import com.postpole.spoonfile.ui.importer.PaprikaImportViewModel
 import com.postpole.spoonfile.ui.importer.ScanScreen
 import com.postpole.spoonfile.ui.mealplan.MealPlanScreen
 import com.postpole.spoonfile.ui.pro.ProScreen
@@ -245,7 +246,11 @@ fun AppNavHost(
             )
         }
         composable(Routes.IMPORT_FILE) {
-            PaprikaImportScreen(onBack = { navController.popBackStack() }, onOpenPro = { openPro() })
+            PaprikaImportScreen(
+                onBack = { navController.popBackStack() },
+                onOpenPro = { openPro() },
+                onOpenProFromImportLimit = { navController.navigate(Routes.pro(PaprikaImportViewModel.IMPORT_LIMIT_TRIGGER)) },
+            )
         }
     }
     // After the NavHost so its graph is set before the first navigate (a link can arrive on a cold start).

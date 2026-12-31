@@ -12,6 +12,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -63,6 +65,7 @@ import kotlinx.coroutines.withContext
 fun PaprikaImportScreen(
     onBack: () -> Unit,
     onOpenPro: () -> Unit,
+    onOpenProFromImportLimit: () -> Unit = onOpenPro,
     viewModel: PaprikaImportViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -134,7 +137,7 @@ fun PaprikaImportScreen(
             text = { LinearProgressIndicator(progress = { if (s.total == 0) 0f else s.done.toFloat() / s.total }, modifier = Modifier.fillMaxWidth()) },
             confirmButton = {},
         )
-        is PaprikaState.Done -> SummaryDialog(s.summary, onDone = onBack)
+        is PaprikaState.Done -> SummaryDialog(s.summary, onDone = onBack, onSeePro = onOpenProFromImportLimit)
         else -> Unit
     }
 }
@@ -247,13 +250,17 @@ private fun PreviewRow(item: PaprikaItem, checked: Boolean, canTick: Boolean, vi
 }
 
 @Composable
-private fun SummaryDialog(summary: PaprikaSummary, onDone: () -> Unit) {
+internal fun SummaryDialog(summary: PaprikaSummary, onDone: () -> Unit, onSeePro: () -> Unit = {}) {
     AlertDialog(
         onDismissRequest = onDone,
         title = { Text(stringResource(R.string.file_summary_title)) },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp), modifier = Modifier.verticalScroll(rememberScrollState())) {
                 Text(stringResource(R.string.file_summary_imported, summary.imported))
+                if (summary.limitSkipped > 0) {
+                    Text(stringResource(R.string.file_summary_limit, summary.imported, summary.limitTotal))
+                    OutlinedButton(onClick = onSeePro) { Text(stringResource(R.string.file_see_pro)) }
+                }
                 Text(stringResource(R.string.file_summary_skipped, summary.skipped))
                 if (summary.duplicatesSkipped > 0) {
                     Text(pluralStringResource(R.plurals.file_summary_duplicates, summary.duplicatesSkipped, summary.duplicatesSkipped))

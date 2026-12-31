@@ -254,6 +254,8 @@
     <string name="file_summary_title">Import finished</string>
     <string name="file_summary_imported">Imported: %d</string>
     <string name="file_summary_skipped">Skipped: %d</string>
+    <string name="file_summary_limit">Imported %1$d of %2$d recipes</string>
+    <string name="file_see_pro">See Pro</string>
     <plurals name="file_summary_duplicates">
         <item quantity="one">%d duplicate skipped</item>
         <item quantity="other">%d duplicates skipped</item>

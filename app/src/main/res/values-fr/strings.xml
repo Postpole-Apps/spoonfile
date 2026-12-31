@@ -263,6 +263,8 @@
     <string name="file_summary_title">Import terminé</string>
     <string name="file_summary_imported">Importées : %d</string>
     <string name="file_summary_skipped">Ignorées : %d</string>
+    <string name="file_summary_limit">%1$d recettes importées sur %2$d</string>
+    <string name="file_see_pro">Voir Pro</string>
     <plurals name="file_summary_duplicates">
         <item quantity="one">%d doublon ignoré</item>
         <item quantity="other">%d doublons ignorés</item>

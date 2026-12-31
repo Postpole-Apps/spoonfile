@@ -264,6 +264,8 @@
     <string name="file_summary_title">Importación terminada</string>
     <string name="file_summary_imported">Importadas: %d</string>
     <string name="file_summary_skipped">Omitidas: %d</string>
+    <string name="file_summary_limit">Importadas %1$d de %2$d recetas</string>
+    <string name="file_see_pro">Ver Pro</string>
     <plurals name="file_summary_duplicates">
         <item quantity="one">%d duplicada omitida</item>
         <item quantity="other">%d duplicadas omitidas</item>
